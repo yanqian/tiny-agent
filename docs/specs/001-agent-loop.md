@@ -1,0 +1,3 @@
+# Phase 1 — Agent Loop
+
+Implementation draft; runtime verification pending. Go CLI with an in-memory message history, Chat Completions adapter, two synthetic read-only tools, serial execution and matching tool call IDs. Default budget: eight model calls, 60-second deadline. Stop on nonempty final assistant text, cancellation, invalid protocol response, model failure or exhausted budget. Do not execute calls on the final allowed model invocation. Unknown tools and handler failures return correlated error observations unless the context is canceled. No persistent memory, general authorization, streaming, token budget or steering. Tests use a scripted model. Live API and Go checks remain to be run. See the [article](../../articles/01-agent-loop.md).
