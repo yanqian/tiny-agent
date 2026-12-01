@@ -1,91 +1,194 @@
-# 01 — Agent Loop：从一次模型调用到可执行的循环
+# Designing a Tiny Agent from Scratch — Part 1: The Agent Loop
 
-> 初稿。本文的示例和伪代码用于讨论设计。Go 实现、实验结果和计划版本 `v0.1.0` 待补。
+Building an AI agent is surprisingly easy. Building one that is reliable, controllable, and extensible is a different engineering problem.
 
-## 从一次模型调用说起
+As a backend engineer, I want to understand the software around the model rather than start with a framework. How does an agent decide when to stop? What happens when its context grows? Who decides whether a proposed action is allowed?
 
-假设我在做一个处理本地故障记录的 CLI，输入是「读一下 demo-42 的记录，告诉我用户受到了什么影响，以及还有什么没确认。」
+These are familiar systems engineering questions. This series starts with a small Go implementation and introduces new components only when we encounter problems that require them.
 
-如果程序已经知道要读哪份记录，可以先用 Go 读出内容，再交给模型总结。一次模型调用就够了。现在给同一个 CLI 另一条输入：「把这句话改得更简洁。」这次甚至不用读取记录。如果 CLI 允许模型根据请求决定是否查询，以及拿到记录后是否需要查更多信息，程序就需要处理一件新的事：模型这一轮返回的可能是一个待执行的动作，而这个动作的结果会决定下一轮怎么走。
+> This is a first implementation draft. The execution trace below is illustrative; automated tests are included but their execution and a live model experiment have not yet been verified.
 
-这就是我想用 Tiny Agent 验证的最小场景。第一篇先追踪一条工具调用，从模型提出请求，到 Go 程序执行，再到模型根据实际结果给出回答。
+## 1. From a single model call to an agent
 
-## 先走完一次循环
+Imagine a CLI that answers questions about incident records. A user asks:
 
-以读取故障记录为例。这里用 `read_incident` 作为演示工具名，`demo-42` 是假想的本地记录。
+> Investigate demo-42. What was the impact, and what remains unknown? Look up the related metric if available.
 
-| 顺序 | 谁在做什么 | 产生的信息 |
-| --- | --- | --- |
-| 1 | CLI 把用户请求和工具描述发送给模型 | 用户想知道影响范围和待确认的问题 |
-| 2 | 模型返回一条工具请求 | 调用 `read_incident`，参数为 `id=demo-42` |
-| 3 | Go 程序识别工具、校验参数并读取记录 | 部分结账请求返回错误，影响用户数待确认 |
-| 4 | 程序把工具请求及对应的执行结果带入下一次模型调用 | 模型能看到具体查了哪份记录、查到了什么 |
-| 5 | 模型给出回答，程序结束本次运行 | 部分用户无法完成结账，受影响用户数仍待确认 |
+If we know in advance which records are needed, we can retrieve them in Go and send the data to a model once. For a fixed task this is often the simplest solution. A loop is not inherently better.
 
-第 4 步是循环成立的地方。工具结果回到模型的输入后，模型才有机会根据真实数据决定下一步。如果结果是「记录不存在」，下一轮也应看到这个结果，才能据此说明缺少哪项信息。要是第 2 步直接得到可返回的回答，整个运行只需要调用一次模型。
+But suppose we want the same CLI to handle a variety of requests. Some require no external information. Others require a record whose contents determine which metric to query next. The sequence of actions is no longer fixed by the application.
 
-## 一轮做什么，整个运行管什么
+The model needs a way to propose an action. The application needs a way to execute that action and return its result.
 
-先用两个概念来拆开代码的职责。一步消耗一次模型调用。模型若请求工具，这一步还要处理该请求，并把结果带回运行历史。整个运行负责重复推进、管理预算，并决定是返回回答还是以其他原因停止。是否需要把这两层拆成两个 Go 函数，可以等实现时再看。
+This is where tool calling enters the picture.
 
-下面只演示单个工具调用的路径。伪代码把模型调用次数作为上限，具体策略还需要确认。
+## 2. The first tool call
 
-```text
-历史 ← [用户请求]
+Our example exposes two read-only tools backed by synthetic data:
 
-在模型调用预算内：
-    检查运行是否已取消
-    回复 ← 调用模型(历史, 工具描述)
-    模型调用失败时，返回错误
+- `read_incident(id)`: retrieve an incident record.
+- `read_metric(name)`: retrieve a related metric.
 
-    把回复追加到历史
-    如果回复包含工具请求：
-        校验请求并执行允许的工具
-        把与请求对应的工具结果追加到历史
-        进入下一轮
+Each tool has a name, description and JSON parameter schema. The model receives these definitions along with the conversation. It may return a structured request instead of a final answer.
 
-    如果回复包含可返回的回答：
-        返回回答
+For example, the model might request:
 
-    返回意外响应错误
-
-返回模型调用预算耗尽
+```json
+{
+  "id": "call_1",
+  "type": "function",
+  "function": {
+    "name": "read_incident",
+    "arguments": "{\"id\":\"demo-42\"}"
+  }
+}
 ```
 
-这里有两个容易混在一起的判断。第一，模型请求调用工具时，由程序判断工具是否可用、参数是否合法、动作能否执行。第二，模型给出回答时，程序可以结束这次运行。如果任务有独立的验收条件，例如必须生成某个文件，是否满足条件还要由程序检查实际结果。在故障记录的例子里，「影响人数仍待确认」本身可以是有用且完整的回答。
+Notice the separation of responsibilities. The model has not read a record. It has merely requested that the application read one.
 
-## 给循环加上停止条件
+The Go program looks up the requested tool in a registry, validates the arguments and executes the handler. The record says some checkout requests failed, the number of affected users is unknown, and the related metric is named checkout_errors.
 
-最朴素的循环里，模型每次都可以继续请求工具。即使每次调用都成功，模型也可能反复读取同一份记录。用调用次数限制可以保证循环最多向模型发出指定数量的请求。若每次请求本身可能长时间挂起，还需要用超时或取消机制控制等待时间。调用次数、运行时间和 Token 用量各自约束不同的资源。
+We could return that record directly. But the user asked us to investigate, and the newly discovered metric may provide additional evidence. Who decides what to do next?
 
-上限还有一个容易漏掉的边界。如果最后一次模型调用返回工具请求，程序可以执行工具并以预算耗尽结束，也可以在执行前停止，避免做完以后没有模型调用额度来消化结果。演示用的是只读工具，但如果工具以后会修改外部状态，两种做法对用户的影响就不同。
+## 3. The missing loop
 
-工具失败同样需要一条清楚的路径。以「记录不存在」为例，可以把它作为工具结果交给模型，让模型据实回答。对于程序无法继续处理的响应或运行错误，则可以由 Harness 直接停止。第一版需要明确哪些情况进入哪条路径，以及预算耗尽后 CLI 会显示什么。
+Instead of ending after executing a tool, we append its result to the conversation and call the model again. The model can use the new information to answer or propose another action.
 
-## Go 实现候选
+```mermaid
+flowchart TD
+    A[User input] --> B[Call model with history and tool definitions]
+    B --> C{Tool calls?}
+    C -->|No| D[Return answer]
+    C -->|Yes| E{Budget for another model call?}
+    E -->|No| F[Stop: budget exhausted]
+    E -->|Yes| G[Execute registered tools]
+    G --> H[Append tool results to history]
+    H --> B
+```
 
-可以先用 CLI 接收一条请求，在运行期间用一份内存消息历史保存用户输入、模型回复和工具结果。模型适配层负责和选定的 API 交换消息。Go 程序提供一个只读工具，从固定的演示数据读取故障记录。这个例子能演示工具调用、结果回填和失败路径，也容易复现。
+Errors and cancellation are omitted from the diagram for clarity.
 
-在动手之前，需要确认演示工具、模型 API、消息映射、预算边界及工具失败策略。模型调用次数可以先作为便于验证的限制。取消和超时的处理范围，以及是否需要单独的 Token 预算，留待规格讨论。
+A single iteration is not the whole agent. It consists of one model invocation, possibly followed by tool execution. The outer loop determines whether another iteration is needed.
 
-## 实验与验证
+We can now see the important distinction between an ordinary model invocation and this agent: the latter implements a feedback loop between model decisions and external observations.
 
-先用可控的模型替身检查 Go 程序的行为，再用选定的模型 API 跑一次同样的场景。以下是预期现象，实际结果待实现后记录。
+## 4. Building the minimal loop in Go
 
-| 场景 | 要观察什么 |
-| --- | --- |
-| 模型直接回答 | 只调用模型一次，工具执行次数为零 |
-| 模型先查记录，再回答 | 第二次模型请求携带原始工具请求及对应结果，用户能看到基于记录的回答 |
-| 模型反复查同一条记录 | 模型调用次数停在上限，CLI 给出预算耗尽的原因 |
-| 工具报告记录不存在 | 按确认的策略返回失败，或把失败结果传给模型 |
-| 模型请求失败或运行被取消 | 返回相应的停止原因，循环结束 |
+The model boundary is deliberately small:
 
-## 取舍与下一篇
+```go
+type Model interface {
+    Generate(context.Context, []Message, []Tool) (Message, error)
+}
+```
 
-这个设计把工具结果直接放回下一轮的消息历史，执行过程容易追踪。随着调用增加，历史也会增长。第一篇先用短任务观察循环行为，后续再讨论如何挑选模型实际需要看到的历史。在工具数量增加之前，另一个问题会先出现：程序如何统一描述工具、校验参数并把结果关联到对应的请求？这是第二篇的起点。
+This interface gives us a way to replace the real model with a deterministic test double. The actual implementation uses the Chat Completions message format, which keeps the example short at the cost of some provider-specific coupling.
 
-## 讨论材料
+Here is an abridged version of the loop in [agent.go](../internal/agent/agent.go):
 
-- [Agent Loop 讨论笔记](../docs/research/01-agent-loop.md)
-- [工程问题清单](../docs/questions.md)
-- [外部资料登记](../docs/references.md)，模型 API 和源码的证据待选型后补齐。
+```go
+for step := 1; step <= a.MaxSteps; step++ {
+    reply, err := a.Model.Generate(ctx, history, definitions)
+    if err != nil {
+        return "", err
+    }
+    history = append(history, reply)
+
+    if len(reply.ToolCalls) == 0 {
+        return reply.Content, nil
+    }
+    if step == a.MaxSteps {
+        return "", ErrBudget
+    }
+
+    // For every validated tool request:
+    // execute its registered handler and append a tool message
+    // with the matching call ID.
+}
+```
+
+The full code also checks cancellation, validates assistant responses and tool call IDs, and handles tool failures.
+
+Why do we store the assistant message as well as the tool result? A tool result is not just an arbitrary string in a conversation. It answers a particular request. The call ID establishes that relationship, especially when several tools are requested in one response.
+
+Our history is a slice of messages. It is runtime state, not a persistent memory system. Every subsequent model request includes the accumulated history.
+
+The loop has no independent planner. The model chooses the next action, and the harness controls how that action is executed.
+
+## 5. When should the agent stop?
+
+A naive loop could run indefinitely. A model might repeatedly request the same record, or alternate between two tools without making progress.
+
+We impose a maximum number of model calls and a total deadline. These are separate constraints: a small iteration budget does not prevent an individual network request from hanging. Go's context propagates cancellation to the HTTP request and cooperative tool handlers.
+
+One subtle boundary deserves attention. If the final permitted model call asks for another tool, should we execute it? In this version, no. We stop before executing it because there is no remaining model-call budget to consume the observation. This becomes particularly important when tools eventually have external side effects.
+
+We also distinguish recoverable tool errors from errors that terminate the run. A missing record or unknown tool becomes a tool result, giving the model a chance to choose an alternative or explain the limitation. A failed model request, malformed protocol response or cancellation stops the run.
+
+A response without tool calls is treated as completion only if it contains nonempty text. That is a protocol-level stopping condition, not proof that the user's goal has been satisfied. Tasks with independently verifiable outcomes will need additional completion checks.
+
+## 6. A small experiment
+
+The following is an illustrative trace, not a captured live-model response.
+
+| Model invocation | Proposed action | Observation |
+| --- | --- | --- |
+| 1 | read_incident(demo-42) | Checkout failures; related metric checkout_errors |
+| 2 | read_metric(checkout_errors) | 120 failed requests in five minutes; unique users unknown |
+| 3 | Return answer | No further tool call |
+
+A suitable answer would explain that some checkout attempts failed, report the 120 failed requests, and explicitly distinguish that number from the count of affected users.
+
+The exact tool sequence is not guaranteed for a real model. It could request multiple tools together, answer earlier, or fail to produce a useful response. That is why the deterministic test and the live experiment serve different purposes.
+
+To run the live experiment with a model that supports Chat Completions tool calling:
+
+```bash
+export OPENAI_MODEL=your-tool-capable-model
+# Supply OPENAI_API_KEY securely through your environment.
+go run ./cmd/tiny-agent -steps 8 -timeout 60s \
+  "Investigate demo-42. Report impact and unknowns. Look up its related metric."
+```
+
+The CLI prints step numbers and tool names to stderr and the final answer to stdout. It deliberately does not log credentials or message contents.
+
+## 7. Testing the harness
+
+The [test suite](../internal/agent/agent_test.go) substitutes a scripted model for the real API. This isolates the control flow from model variability.
+
+It checks direct answers, a multi-tool sequence with correlated observations, missing records, model failures, cancellation and exhaustion of the model-call budget. In particular, the budget test checks that the last requested tool is not executed.
+
+```bash
+go fmt ./...
+go test ./...
+go vet ./...
+```
+
+These are the validation commands, not a claim that they have already passed. A live experiment additionally requires credentials and a compatible model.
+
+## 8. What is still missing?
+
+The implementation makes several trade-offs. Tools execute sequentially to simplify ordering and failure handling. History is kept entirely in memory. There is no persistent session or general authorization policy. The fixed, read-only demo registry deliberately avoids arbitrary shell commands and external side effects.
+
+As the agent grows, these simplifications become engineering problems:
+
+- How do we register and validate a larger set of tools?
+- What happens when the message history exceeds the context window?
+- How can a user change the task while the model is running?
+- How should permission checks and human approvals work?
+- How can we recover after a process crash without repeating a side effect?
+- What information should survive across sessions?
+
+We do not need to solve all of these problems today. A tiny agent is useful precisely because it gives us a small system in which we can investigate each problem independently.
+
+In the next article, we will focus on the tool system: how to define, register, validate and execute tools reliably.
+
+Building an AI agent is not just an AI problem. It is a systems engineering problem.
+
+## References and further reading
+
+- [Implementation](../internal/agent/agent.go)
+- [Phase 1 behavior specification](../docs/specs/001-agent-loop.md)
+- [OpenAI function calling guide](https://platform.openai.com/docs/guides/function-calling)
+- [Go context package](https://pkg.go.dev/context)
+- [Original Chinese research draft](../docs/research/01-agent-loop-draft-zh.md)
