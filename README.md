@@ -17,14 +17,14 @@
 
 ## 当前状态
 
-项目已完成目录和文档初始化，尚未实现 CLI 或 Agent。当前没有可运行版本，也没有发布版本标签。Go Module 暂为 `tiny-agent`，确定 GitHub 地址后再修改。
+第一篇 Agent Loop 的 Go 实现与英文文章已提交至开发分支，运行验证仍待完成，尚未发布版本标签。
 
 本机初始化使用 Go 1.26.1；模块的 Go 版本要求见 [go.mod](go.mod)。
 
 ## 目录
 
 ```text
-cmd/tiny-agent/    未来的 CLI 入口
+cmd/tiny-agent/    CLI 入口
 internal/agent/   Agent Loop
 internal/llm/     LLM API 适配
 internal/tool/    工具接口与注册
@@ -33,7 +33,7 @@ docs/             架构、资料、问题与设计决策
 examples/         随实现加入可运行示例
 ```
 
-空目录用 `.gitkeep` 保留，尚未添加占位实现。
+第一阶段使用固定的只读演示工具，其他模块仍未实现。
 
 ## 研究与写作
 
@@ -44,7 +44,7 @@ examples/         随实现加入可运行示例
 - [规格说明](docs/specs/README.md)
 - [设计决策](docs/decisions/README.md)
 - [系列路线图](ROADMAP.md)
-- [第一篇文章大纲](articles/01-agent-loop.md)
+- [第一篇文章](articles/01-agent-loop.md)
 - [研究资料](docs/references.md)
 - [开放问题](docs/questions.md)
 - [架构边界](docs/architecture.md)
@@ -53,3 +53,15 @@ examples/         随实现加入可运行示例
 发布时为验证通过的提交创建对应标签。未来读者可用 `git checkout v0.1.0` 回到 Agent Loop 阶段；该标签对应的运行方式由该版本 README 记录。初始化阶段不创建标签，不自动推送或发布。
 
 `docs/questions.md` 是持续维护的 Research Backlog。研究笔记保留讨论、假设与验证计划；只有用户确认的决策才记录为已采纳。文章采用 Problem → Naive Implementation → Limitations → Design Alternatives → Implementation → Experiments & Tests → Trade-offs → References 的结构。
+
+## Run Part 1
+
+```bash
+export OPENAI_MODEL=your-tool-capable-model
+# Supply OPENAI_API_KEY securely in your environment.
+go run ./cmd/tiny-agent -steps 8 -timeout 60s 'Investigate demo-42 and its related metric.'
+go test ./...
+go vet ./...
+```
+
+The sample records are synthetic. Tests and the live API experiment have not yet been run. See [Part 1](articles/01-agent-loop.md).
