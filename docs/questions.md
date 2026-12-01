@@ -2,6 +2,10 @@
 
 > 从零设计 Agent Harness 过程中产生的工程问题。每个问题都是后续研究、架构设计、代码实现和文章写作的起点。
 
+本文件作为 Research Backlog，保留已有问题，按需逐项研究，不要求一次性回答。新增交接信息见 [handoff.md](handoff.md)，讨论整理见 [研究索引](research/README.md)。问题中的框架机制与术语仍需验证，不代表已确认事实或选定架构。
+
+解决问题时在对应条目下记录来源与版本、实验结果、设计决策和文章链接；验证后再勾选。设计倾向保留未完成状态。
+
 ## 01. Agent Loop
 
 - [ ] Agent 与普通 LLM API 调用的本质区别是什么？
@@ -33,6 +37,8 @@
 - [ ] 如何避免重复压缩已经处理过的历史？
 - [ ] 如何为工具输出和模型输出预留 Token Budget？
 - [ ] 如何利用 Prefix Caching 降低重复推理成本？
+
+- [ ] 如何通过实验验证历史追加下的输入 Token 增长与累计成本，缓存会改变什么？
 
 ## 04. Steering & Interruptions
 
@@ -69,6 +75,8 @@
 - [ ] 如何限制 Subagent 的权限？
 - [ ] 如何记录和审计 Agent 的权限决策？
 
+- [ ] Persistent 授权应如何保存、过期与撤销，并在恢复执行时重新校验？
+
 ## 06. Session & State Management
 
 - [ ] Agent Session 应该维护哪些状态？
@@ -98,6 +106,9 @@
 - [ ] 如何处理重复、矛盾和过时的记忆？
 - [ ] 如何避免 Agent 保存错误或不可信的信息？
 - [ ] 用户如何查看、修改和删除记忆？
+
+- [ ] BM25、Vector Search 与 MMR 如何组合，各自解决什么问题？
+- [ ] Agent Loop、Memory Subsystem 与 Dreaming Loop 应如何划分边界？
 
 ## 08. Skills & Learning
 

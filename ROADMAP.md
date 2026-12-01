@@ -26,3 +26,13 @@
 5. 发布前检查敏感信息、运行说明与版本映射；经用户明确授权后提交、打标签、推送或发布。
 
 不为每篇文章复制整套代码。后续版本继续演进同一份实现，历史标签保留各阶段代码。
+
+## 当前研究阶段
+
+交接背景见 [handoff.md](docs/handoff.md)，讨论整理见 [研究索引](docs/research/README.md)，问题统一维护在 [Research Backlog](docs/questions.md)。当前没有已确认的实现规格或新增架构决策；不将讨论中的组件列表直接转为实现任务。
+
+下一步先讨论第一篇的最小场景、模型 API、消息结构与停止语义，再形成规格、实现及验证。后续主题的研究可提前记录，模块随实际需要引入。
+
+## 文章结构
+
+每篇尽量覆盖 Problem、Naive Implementation、Limitations、Design Alternatives、Implementation、Experiments & Tests、Trade-offs、References。研究问题不必一次性回答；每解决一项，再关联证据、实验、决策和文章。

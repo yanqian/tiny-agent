@@ -6,7 +6,7 @@ Tiny Agent 是 Go 工程实验室及配套技术文章系列。用户负责提�
 
 ## 开始工作
 
-- 阅读 README.md、ROADMAP.md 以及本次任务相关的文章和研究笔记。
+- 阅读 README.md、ROADMAP.md、docs/handoff.md 以及本次任务相关的文章和研究笔记。
 - 检查 Git 状态，保留已有工作。
 - 本项目暂不采用 ai-agent-harness 工作流，不自动引入其脚本或状态文件。
 
@@ -17,6 +17,7 @@ Tiny Agent 是 Go 工程实验室及配套技术文章系列。用户负责提�
 - 暂不引入持久化、向量数据库或复杂工作流引擎。
 - 只实现当前文章需要的功能，不提前建立 memory、permission、steering 等模块。
 - 保持代码直接、可读；在实际需求出现后再抽象。
+- 优先使用确定性代码解决工程问题，仅在需要语义理解和推理时引入 LLM。LLM 的决策不能绕过 Harness 的控制和权限边界。
 - 凭据从本地配置或环境变量读取，不写入源码、文章或 Git。
 - 对已实现行为做有意义的验证，优先使用 Go 标准 testing；不为占位目录添加测试。
 - 有 Go 包后运行 `go fmt`、`go test ./...` 和 `go vet ./...`，按实际执行报告结果。源码审阅不能等同于运行验证。
@@ -27,7 +28,9 @@ Tiny Agent 是 Go 工程实验室及配套技术文章系列。用户负责提�
 - 在 docs/questions.md 记录真实疑问；在 docs/references.md 记录来源、版本和证据位置。
 - 区分已验证事实、推断、设计建议和开放问题。未读过的资料不能标为已调研。
 - 需要长期保留的设计取舍记入 docs/decisions/，包含问题、选项、决定、原因与后果。
-- 文章用 Markdown，解释问题、约束与取舍，不只是罗列代码。
+- 在 docs/research/ 整理讨论、来源、假设和验证计划；具体行为规格放在 docs/specs/。未经讨论确认，不把研究倾向写成已采纳决策。
+- 重要架构决策先与用户讨论，再记录和实现，不直接跳到完整实现。
+- 文章用 Markdown，解释问题、约束与取舍，不只是罗列代码。尽量采用 Problem、Naive Implementation、Limitations、Design Alternatives、Implementation、Experiments & Tests、Trade-offs、References 结构。
 - 不将未提供的历史讨论写成事实；需要时先收集原始笔记。
 
 ## 版本与外部操作
