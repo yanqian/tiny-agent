@@ -6,7 +6,7 @@
 
 | 文章 | 计划标签 | 核心问题 | 状态 |
 | --- | --- | --- | --- |
-| 01 Agent Loop | `v0.1.0` | 模型、工具执行与循环终止如何协作？ | 大纲 |
+| 01 Agent Loop | `v0.1.0` | 模型、工具执行与循环终止如何协作？ | 实现与文章初稿，待验证 |
 | 02 Tool System | `v0.2.0` | 工具如何定义、注册、校验并返回结果？ | 待研究 |
 | 03 Context Management | `v0.3.0` | 有限上下文如何承载持续增长的历史？ | 待研究 |
 | 04 Steering & Interruptions | `v0.4.0` | 用户消息何时进入循环，运行中的工作如何中断？ | 待研究 |
@@ -29,9 +29,9 @@
 
 ## 当前研究阶段
 
-交接背景见 [handoff.md](docs/handoff.md)，讨论整理见 [研究索引](docs/research/README.md)，问题统一维护在 [Research Backlog](docs/questions.md)。当前没有已确认的实现规格或新增架构决策；不将讨论中的组件列表直接转为实现任务。
+交接背景见 [handoff.md](docs/handoff.md)，讨论整理见 [研究索引](docs/research/README.md)，问题统一维护在 [Research Backlog](docs/questions.md)。第一阶段已形成 [行为规格](docs/specs/001-agent-loop.md)；不将后续讨论中的组件列表直接转为实现任务。
 
-下一步先讨论第一篇的最小场景、模型 API、消息结构与停止语义，再形成规格、实现及验证。后续主题的研究可提前记录，模块随实际需要引入。
+下一步运行 Go 检查与真实 API 实验，再决定是否创建发布标签。后续主题的研究可提前记录，模块随实际需要引入。
 
 ## 文章结构
 
