@@ -1,0 +1,140 @@
+# Tiny Agent — Engineering Questions
+
+> 从零设计 Agent Harness 过程中产生的工程问题。每个问题都是后续研究、架构设计、代码实现和文章写作的起点。
+
+## 01. Agent Loop
+
+- [ ] Agent 与普通 LLM API 调用的本质区别是什么？
+- [ ] 为什么 Agent 需要一个 Loop？
+- [ ] `_step()` 和 `run()` 分别承担什么职责？
+- [ ] 如何判断 Agent 是否已经完成任务？
+- [ ] 如何避免 Agent 陷入无限循环？
+- [ ] 如何限制执行次数、执行时间和 Token 成本？
+
+## 02. Tool System
+
+- [ ] 如何设计统一的 Tool Interface？
+- [ ] 如何向 LLM 描述工具及其参数？
+- [ ] 如何校验 LLM 生成的工具参数？
+- [ ] 多个 Tool Calls 应该串行还是并行执行？
+- [ ] 工具执行失败后，应该由 Harness 重试还是由 LLM 重新决策？
+- [ ] 如何保证具有副作用的工具调用的幂等性？
+- [ ] 如何处理工具返回的大量数据？
+
+## 03. Context Management
+
+- [ ] Memory 一直追加，Context 不会爆炸吗？
+- [ ] Memory 和 Context 是否应该是两个独立的概念？
+- [ ] ContextManager 应该承担哪些职责？
+- [ ] ContextManager 是否需要与 LLM 交互？
+- [ ] 哪些 Context 操作可以通过确定性代码完成？
+- [ ] 什么时候应该触发 Compaction？
+- [ ] 如何避免压缩过程中丢失重要信息？
+- [ ] 如何避免重复压缩已经处理过的历史？
+- [ ] 如何为工具输出和模型输出预留 Token Budget？
+- [ ] 如何利用 Prefix Caching 降低重复推理成本？
+
+## 04. Steering & Interruptions
+
+- [ ] Agent 正在执行时，用户的新输入应该放在哪里？
+- [ ] 用户输入能否影响正在进行的 LLM 推理？
+- [ ] 为什么 Agent Loop 可以设计成内外两层循环？
+- [ ] Steering Queue 和 Follow-up Queue 的区别是什么？
+- [ ] 如何判断用户输入应该进入哪个 Queue？
+- [ ] 消息路由应该由 UI、程序逻辑还是 LLM 决定？
+- [ ] 应该在什么位置设置 Safe Point？
+- [ ] 用户要求不要执行某些操作时，如何拦截尚未执行的 Tool Call？
+- [ ] 如何取消正在执行的 Tool Call？
+- [ ] 如何处理已经产生的外部副作用？
+- [ ] 如何避免 Agent 退出与用户新消息到达之间的 Race Condition？
+
+## 05. Permission & Security
+
+- [ ] Agent 的权限管理应该如何设计？
+- [ ] LLM 是否应该参与权限决策？
+- [ ] 权限应该绑定到 Tool、Action、Resource，还是具体参数？
+- [ ] RBAC、ABAC 和 Capability-based Authorization 哪种更适合 Agent？
+- [ ] 如何设计 Allow / Ask / Deny 决策机制？
+- [ ] 如何定义系统策略、用户策略和任务策略的优先级？
+- [ ] 用户授权是否应该具有生命周期？
+- [ ] 如何支持一次性授权、Task 授权和 Session 授权？
+- [ ] 如何防止一次性授权被并发重复消费？
+- [ ] 用户授权后，如何保证实际执行的操作与审批内容一致？
+- [ ] Agent 等待用户授权时，应该阻塞还是保存状态并退出？
+- [ ] PermissionManager 和 Sandbox 的职责有什么区别？
+- [ ] 如何限制 Shell Command 的实际能力？
+- [ ] 如何防止 Prompt Injection 导致越权操作？
+- [ ] 用户能否在 Agent 执行过程中撤销权限？
+- [ ] Steering 和 Permission Revocation 应该如何协作？
+- [ ] 如何限制 Subagent 的权限？
+- [ ] 如何记录和审计 Agent 的权限决策？
+
+## 06. Session & State Management
+
+- [ ] Agent Session 应该维护哪些状态？
+- [ ] 如何将 Agent Loop 设计成可恢复的状态机？
+- [ ] 应该在哪些位置创建 Checkpoint？
+- [ ] Agent 执行到一半发生进程崩溃，如何恢复？
+- [ ] 如何避免恢复过程中重复执行具有副作用的工具？
+- [ ] 如何支持长时间等待人工审批？
+- [ ] Event Log 和 Session Snapshot 应该如何配合？
+
+## 07. Memory Lifecycle
+
+- [ ] Working Memory 和 Long-term Memory 有什么区别？
+- [ ] Context Compaction 和 Memory Consolidation 有什么区别？
+- [ ] Agent 如何判断哪些信息值得长期保存？
+- [ ] 为什么 Hermes 使用 Markdown 文件保存记忆？
+- [ ] Memory 文件不断增长，如何控制大小？
+- [ ] OpenClaw 的 Memory Lifecycle 是如何设计的？
+- [ ] Memory Flush 为什么发生在 Context Compaction 之前？
+- [ ] Daily Memory 和 Long-term Memory 分别承担什么职责？
+- [ ] 如何设计 Memory Search 和 Hybrid RAG？
+- [ ] 为什么需要 Recency Decay？
+- [ ] 记忆的时间衰减是否意味着删除记忆？
+- [ ] Dreaming 应该在什么时间触发？
+- [ ] Dreaming 的哪些环节需要 LLM，哪些可以使用确定性算法？
+- [ ] 如何将短期经历晋升为长期知识？
+- [ ] 如何处理重复、矛盾和过时的记忆？
+- [ ] 如何避免 Agent 保存错误或不可信的信息？
+- [ ] 用户如何查看、修改和删除记忆？
+
+## 08. Skills & Learning
+
+- [ ] Memory 和 Skill 的区别是什么？
+- [ ] Agent 如何从成功的任务执行过程中提取 Skill？
+- [ ] Skill 应该使用自然语言描述还是可执行代码？
+- [ ] 如何发现并加载与当前任务相关的 Skill？
+- [ ] 如何验证 Agent 自动生成的 Skill？
+- [ ] 如何管理 Skill 的版本与权限？
+
+## 09. Subagents & Delegation
+
+- [ ] 为什么需要 Subagent？
+- [ ] 什么时候应该创建 Subagent？
+- [ ] Subagent 应该继承哪些 Context？
+- [ ] 如何实现 Context Isolation？
+- [ ] 如何限制 Subagent 的执行预算？
+- [ ] 如何实现权限继承与最小权限原则？
+- [ ] 如何聚合多个 Subagent 的执行结果？
+
+## 10. Reliability & Observability
+
+- [ ] 如何追踪 Agent 的完整执行过程？
+- [ ] 如何记录每次 LLM 和 Tool Call 的成本及延迟？
+- [ ] 如何区分模型决策错误和 Harness 实现错误？
+- [ ] 如何实现 Agent Execution Replay？
+- [ ] 如何测试具有不确定性的 Agent？
+- [ ] 如何评估 Agent Harness 的设计是否真正改善了任务完成率？
+
+---
+
+## Research Principles
+
+- 从真实的工程问题出发。
+- 先实现最简单的可运行方案。
+- 通过实验发现设计的局限。
+- 优先使用确定性的工程逻辑。
+- 仅在需要语义理解和推理时引入 LLM。
+- 区分现有框架的实现、自己的设计与尚未验证的假设。
+- 每个架构决策都应该能够解释其必要性和 Trade-offs。

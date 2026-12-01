@@ -1,0 +1,13 @@
+# Local credentials and configuration
+.env
+.env.*
+!.env.example
+
+# Build and test artifacts
+/bin/
+/dist/
+*.test
+coverage.out
+
+# macOS
+.DS_Store
