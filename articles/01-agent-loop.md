@@ -135,17 +135,98 @@ Our history is a slice of messages. It is runtime state, not a persistent memory
 
 The loop has no independent planner. The model chooses the next action, and the harness controls how that action is executed.
 
-## 5. When should the agent stop?
+## 5. Making the Agent Loop Bounded
 
-A naive loop could run indefinitely. A model might repeatedly request the same record, or alternate between two tools without making progress.
+So far, the model decides whether to answer or request another tool. But should the harness always let it continue?
 
-We impose a maximum number of model calls and a total deadline. These are separate constraints: a small iteration budget does not prevent an individual network request from hanging. Go's context propagates cancellation to the HTTP request and cooperative tool handlers.
+A useful agent loop needs both a normal stopping condition and limits that prevent it from running indefinitely.
 
-One subtle boundary deserves attention. If the final permitted model call asks for another tool, should we execute it? In this version, no. We stop before executing it because there is no remaining model-call budget to consume the observation. This becomes particularly important when tools eventually have external side effects.
+### 5.1. Normal termination
 
-We also distinguish recoverable tool errors from errors that terminate the run. A missing record or unknown tool becomes a tool result, giving the model a chance to choose an alternative or explain the limitation. A failed model request, malformed protocol response or cancellation stops the run.
+When the model returns a nonempty answer without any further tool calls, our agent ends the run.
 
-A response without tool calls is treated as completion only if it contains nonempty text. That is a protocol-level stopping condition, not proof that the user's goal has been satisfied. Tasks with independently verifiable outcomes will need additional completion checks.
+```go
+if len(reply.ToolCalls) == 0 {
+    if strings.TrimSpace(reply.Content) == "" {
+        return "", errors.New("empty final response")
+    }
+    return reply.Content, nil
+}
+```
+
+This is a protocol-level stopping condition, not proof that the user's goal has been achieved. For example, a coding agent might claim that it has modified a file without actually doing so. Tasks with independently verifiable outcomes need additional completion checks.
+
+### 5.2. Maximum iterations
+
+What if the model never returns a final answer? It might repeatedly request the same incident record without making progress.
+
+An unbounded loop would keep consuming time and tokens. Instead, we limit the number of model invocations:
+
+```go
+for step := 1; step <= a.MaxSteps; step++ {
+    // Invoke the model and process its response.
+}
+```
+
+One subtle question is what to do when the last permitted model invocation requests a tool.
+
+Suppose the budget is three model calls:
+
+| Step | Model response | Harness action |
+| --- | --- | --- |
+| 1 | Request an incident record | Execute the tool and append its result |
+| 2 | Request a related metric | Execute the tool and append its result |
+| 3 | Request another tool | Stop: model-call budget exhausted |
+
+There is no fourth model invocation available to process another observation. We therefore choose not to execute the last tool request.
+
+```go
+if step == a.MaxSteps {
+    return "", ErrBudget
+}
+```
+
+This check comes after normal termination, so the model can still return a final answer on its last permitted invocation.
+
+This is a deliberate design choice, not a universal rule. Another harness could execute the tool and preserve its result for a later run. Avoiding the extra execution is particularly useful once tools have external side effects.
+
+### 5.3. Timeout and cancellation
+
+An iteration limit controls how many times we call the model, not how long each call takes. Even a single network request could hang.
+
+The CLI therefore creates a context with a deadline:
+
+```go
+ctx, cancel := context.WithTimeout(ctx, *timeout)
+defer cancel()
+```
+
+The default is eight model calls and a total deadline of 60 seconds. The context is passed to the model adapter and tool handlers. The CLI also listens for Ctrl+C to request cancellation.
+
+Cancellation is cooperative: the HTTP request and tool handlers must respect the context. It does not automatically undo an action that has already taken effect.
+
+### 5.4. Handling failures
+
+Not every error should terminate the entire run.
+
+For example, if the model requests `read_incident("demo-99")` and the record does not exist, the harness can return the error as an observation:
+
+```text
+error: incident not found
+```
+
+The model can then try another available action or explain that the requested information is unavailable.
+
+| Failure | Behavior in Tiny Agent |
+| --- | --- |
+| Unknown tool, invalid arguments, or missing record | Return an error observation to the model |
+| Model request failure or invalid protocol response | Stop the run and return an error |
+| Deadline exceeded or cancellation | Stop the run and return an error |
+| Model-call budget exhausted | Stop before executing further tools |
+
+We deliberately leave automatic retries, recovery and more sophisticated execution budgets for later articles.
+
+The important distinction is that the model decides whether it wants to continue, while the harness decides whether it is allowed to continue.
 
 ## 6. A small experiment
 
