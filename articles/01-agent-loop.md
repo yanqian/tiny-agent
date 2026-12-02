@@ -8,7 +8,29 @@ These are familiar systems engineering questions. This series starts with a smal
 
 > This is a first implementation draft. The execution trace below is illustrative; automated tests are included but their execution and a live model experiment have not yet been verified.
 
-## 1. From a single model call to an agent
+## 0. Start with a single LLM invocation
+
+Before building an agent, let's start with the simplest possible application: a user sends a message to an LLM, and the application returns the response.
+
+![User Input → LLM → Response](assets/00-single-llm.svg)
+
+For example, ask the model to explain what HTTP 500 means. The model can answer using its existing knowledge and the information in the prompt. The application does not need to execute any external action.
+
+In Go, the interaction can be expressed as a single call (using the model interface introduced later):
+
+```go
+reply, err := model.Generate(ctx, []llm.Message{
+    {Role: "user", Content: "What does HTTP 500 mean?"},
+}, nil)
+```
+
+There are no tools and no agent loop here. For many tasks, this is all we need.
+
+But what if the question is not what HTTP 500 means, but how many checkout requests failed in our own system? The model cannot reliably know that information unless we provide it. We could fetch it ourselves and put it into the prompt. Alternatively, we could let the model request the information it needs.
+
+That is the problem tool calling solves.
+
+## 1. Why do we need tool calling?
 
 Imagine a CLI that answers questions about incident records. A user asks:
 
@@ -22,7 +44,7 @@ The model needs a way to propose an action. The application needs a way to execu
 
 This is where tool calling enters the picture.
 
-## 2. The first tool call
+## 2. A single tool call
 
 Our example exposes two read-only tools backed by synthetic data:
 
@@ -48,15 +70,23 @@ Notice the separation of responsibilities. The model has not read a record. It h
 
 The Go program looks up the requested tool in a registry, validates the arguments and executes the handler. The record says some checkout requests failed, the number of affected users is unknown, and the related metric is named checkout_errors.
 
-We could return that record directly. But the user asked us to investigate, and the newly discovered metric may provide additional evidence. Who decides what to do next?
+For a simple question about this incident alone, the application can send the assistant's tool request and the corresponding tool result back to the model, then return its final answer.
 
-## 3. The missing loop
+![User input, model, tool execution, observation and final response](assets/01-single-tool-call.svg)
+
+This example uses two model invocations and one tool execution. We could implement this as a fixed sequence without a general-purpose loop if we knew there would be exactly one tool call.
+
+But the investigation request is different: the incident record reveals the name of a related metric. We do not necessarily know the next tool or its arguments before seeing the first result. What if the second result reveals that yet another lookup is needed?
+
+A fixed sequence no longer fits. We need a way to repeat the decision-and-observation cycle.
+
+## 3. From one tool call to an agent loop
 
 Instead of ending after executing a tool, we append its result to the conversation and call the model again. The model can use the new information to answer or propose another action.
 
 ![A minimal agent loop: model decisions, tool execution and observations](assets/01-agent-loop.svg)
 
-*Figure 1. The minimal agent loop.* The diagram shows the normal execution path. Budget checks, error handling and cancellation are enforced by the harness but omitted from the main flow for clarity. The assistant's tool-call message is also appended to history before executing tools.
+*Figure 3. The minimal agent loop.* The diagram shows the normal execution path. Budget checks, error handling and cancellation are enforced by the harness but omitted from the main flow for clarity. The assistant's tool-call message is also appended to history before executing tools.
 
 A single iteration is not the whole agent. It consists of one model invocation, possibly followed by tool execution. The outer loop determines whether another iteration is needed.
 
