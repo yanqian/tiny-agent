@@ -13,13 +13,13 @@ import (
 var ErrBudget = errors.New("model call budget exhausted")
 
 type Agent struct {
-	Model llm.Model
-	Tools []tool.Entry
+	Model    llm.Model
+	Tools    []tool.Entry
 	MaxSteps int
 	// Trace logs execution metadata. DebugTools additionally logs raw tool inputs and outputs.
 	// Enable DebugTools only with non-sensitive data.
 	DebugTools bool
-	Trace func(string)
+	Trace      func(string)
 }
 
 func (a Agent) Run(ctx context.Context, input string) (string, error) {
@@ -30,7 +30,9 @@ func (a Agent) Run(ctx context.Context, input string) (string, error) {
 	definitions := make([]llm.Tool, 0, len(a.Tools))
 	for _, t := range a.Tools {
 		name := t.Definition.Function.Name
-		if name == "" || t.Execute == nil || registry[name] != nil { return "", errors.New("invalid or duplicate tool") }
+		if name == "" || t.Execute == nil || registry[name] != nil {
+			return "", errors.New("invalid or duplicate tool")
+		}
 		registry[name] = t.Execute
 		definitions = append(definitions, t.Definition)
 	}
@@ -39,27 +41,43 @@ func (a Agent) Run(ctx context.Context, input string) (string, error) {
 		{Role: "user", Content: input},
 	}
 	for step := 1; step <= a.MaxSteps; step++ {
-		if err := ctx.Err(); err != nil { return "", err }
+		if err := ctx.Err(); err != nil {
+			return "", err
+		}
 		a.log(fmt.Sprintf("step %d: model", step))
 		reply, err := a.Model.Generate(ctx, history, definitions)
-		if err != nil { return "", err }
-		if err := ctx.Err(); err != nil { return "", err }
-		if reply.Role != "assistant" { return "", errors.New("unexpected model role") }
+		if err != nil {
+			return "", err
+		}
+		if err := ctx.Err(); err != nil {
+			return "", err
+		}
+		if reply.Role != "assistant" {
+			return "", errors.New("unexpected model role")
+		}
 		history = append(history, reply)
 		a.log(fmt.Sprintf("step %d: tool calls=%d", step, len(reply.ToolCalls)))
 		if len(reply.ToolCalls) == 0 {
-			if strings.TrimSpace(reply.Content) == "" { return "", errors.New("empty final response") }
+			if strings.TrimSpace(reply.Content) == "" {
+				return "", errors.New("empty final response")
+			}
 			return reply.Content, nil
 		}
 		// Do not execute tools if we cannot send their results back to the model.
-		if step == a.MaxSteps { return "", ErrBudget }
+		if step == a.MaxSteps {
+			return "", ErrBudget
+		}
 		seen := make(map[string]bool)
 		for _, call := range reply.ToolCalls {
-			if call.ID == "" || seen[call.ID] || call.Type != "function" { return "", errors.New("invalid tool call") }
+			if call.ID == "" || seen[call.ID] || call.Type != "function" {
+				return "", errors.New("invalid tool call")
+			}
 			seen[call.ID] = true
 		}
 		for _, call := range reply.ToolCalls {
-			if err := ctx.Err(); err != nil { return "", err }
+			if err := ctx.Err(); err != nil {
+				return "", err
+			}
 			a.log("tool: " + call.Function.Name)
 			if a.DebugTools {
 				a.log(fmt.Sprintf("  call_id=%q arguments=%q", call.ID, call.Function.Arguments))
@@ -68,8 +86,12 @@ func (a Agent) Run(ctx context.Context, input string) (string, error) {
 			result := "error: unknown tool"
 			if handler != nil {
 				result, err = handler(ctx, call.Function.Arguments)
-				if ctx.Err() != nil { return "", ctx.Err() }
-				if err != nil { result = "error: " + err.Error() }
+				if ctx.Err() != nil {
+					return "", ctx.Err()
+				}
+				if err != nil {
+					result = "error: " + err.Error()
+				}
 			}
 			if a.DebugTools {
 				a.log(fmt.Sprintf("  observation[%s]=%q", call.ID, result))
@@ -81,5 +103,7 @@ func (a Agent) Run(ctx context.Context, input string) (string, error) {
 }
 
 func (a Agent) log(s string) {
-	if a.Trace != nil { a.Trace(s) }
+	if a.Trace != nil {
+		a.Trace(s)
+	}
 }
