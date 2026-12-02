@@ -6,6 +6,8 @@ As a backend engineer, I want to understand the software around the model rather
 
 These are familiar systems engineering questions. This series starts with a small Go implementation and introduces new components only when we encounter problems that require them.
 
+If you want to follow along with the code, use the [Part 1 hands-on workshop](../workshops/01-agent-loop.md). It includes setup, unit tests, live exercises and troubleshooting.
+
 > This is a first implementation draft. Section 6 records two real local API experiments using synthetic incident data. Automated test execution remains unverified.
 
 ## 0. Start with a single LLM invocation
@@ -24,7 +26,7 @@ reply, err := model.Generate(ctx, []llm.Message{
 }, nil)
 ```
 
-There are no tools and no agent loop here. For many tasks, this is all we need.
+There are no tools and no agent loop in this illustrative direct invocation. The workshop uses the zero-tool-call path of our final CLI, which still offers tool definitions to the model. For many tasks, one model call is all we need.
 
 But what if the question is not what HTTP 500 means, but how many checkout requests failed in our own system? The model cannot reliably know that information unless we provide it. We could fetch it ourselves and put it into the prompt. Alternatively, we could let the model request the information it needs.
 
@@ -78,7 +80,7 @@ This example uses two model invocations and one tool execution. We could impleme
 
 But the investigation request is different: the incident record reveals the name of a related metric. We do not necessarily know the next tool or its arguments before seeing the first result. What if the second result reveals that yet another lookup is needed?
 
-A fixed sequence no longer fits. We need a way to repeat the decision-and-observation cycle.
+A fixed two-call sequence no longer fits if the number of required actions is not known in advance. A task-specific workflow could still encode known dependencies, but here we want the model to choose the next action dynamically. We need a way to repeat the decision-and-observation cycle.
 
 ## 3. From one tool call to an agent loop
 
@@ -127,7 +129,7 @@ for step := 1; step <= a.MaxSteps; step++ {
 }
 ```
 
-The full code also checks cancellation, validates assistant responses and tool call IDs, and handles tool failures.
+The full code also checks cancellation, validates assistant responses and tool call IDs, and handles tool failures. The loop can process several tool requests from one model response. They execute sequentially, and their observations become available to the model on its next invocation.
 
 Why do we store the assistant message as well as the tool result? A tool result is not just an arbitrary string in a conversation. It answers a particular request. The call ID establishes that relationship, especially when several tools are requested in one response.
 
@@ -344,7 +346,7 @@ The model reported 120 failed checkout requests in the last five minutes and cor
 | Correct metric retrieved | No | Yes |
 | Investigation complete | No | Yes |
 
-These are individual observed runs, not a benchmark or a guarantee that the revised prompt will always succeed. The exact model identifier and sampling configuration were not recorded here.
+These are individual observed runs, not a benchmark or a guarantee that the revised prompt will always succeed. The exact model identifier and sampling configuration were not recorded here. To reproduce the exercises and record your own results, follow the [hands-on workshop](../workshops/01-agent-loop.md).
 
 The experiment demonstrates the core feedback mechanism: a model can use a tool observation to decide what to do next. It also shows that a valid final response is not sufficient evidence of task completion.
 
@@ -465,6 +467,7 @@ Building an AI agent is not just an AI problem. It is a systems engineering prob
 
 ## References and further reading
 
+- [Hands-on workshop](../workshops/01-agent-loop.md)
 - [Implementation](../internal/agent/agent.go)
 - [Phase 1 behavior specification](../docs/specs/001-agent-loop.md)
 - [OpenAI function calling guide](https://platform.openai.com/docs/guides/function-calling)
