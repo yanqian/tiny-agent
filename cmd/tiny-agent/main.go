@@ -22,6 +22,7 @@ func run() error {
 	steps := flag.Int("steps", 8, "maximum model calls")
 	timeout := flag.Duration("timeout", 60*time.Second, "total run deadline")
 	model := flag.String("model", os.Getenv("OPENAI_MODEL"), "model supporting Chat Completions tools")
+	debug := flag.Bool("debug", false, "log raw tool arguments and observations (synthetic data only)")
 	flag.Parse()
 	key := os.Getenv("OPENAI_API_KEY")
 	if key == "" || *model == "" || *timeout <= 0 { return fmt.Errorf("set OPENAI_API_KEY and OPENAI_MODEL; timeout must be positive") }
@@ -33,6 +34,7 @@ func run() error {
 		Model: llm.OpenAI{APIKey: key, Model: *model},
 		Tools: tool.Demo(),
 		MaxSteps: *steps,
+		DebugTools: *debug,
 		Trace: func(s string) { fmt.Fprintln(os.Stderr, s) },
 	}
 	answer, err := a.Run(ctx, strings.Join(flag.Args(), " "))
