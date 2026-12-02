@@ -8,7 +8,7 @@ These are familiar systems engineering questions. This series starts with a smal
 
 If you want to follow along with the code, use the [Part 1 hands-on workshop](../workshops/01-agent-loop.md). It includes setup, unit tests, live exercises and troubleshooting.
 
-> This is a first implementation draft. Section 6 records two real local API experiments using synthetic incident data. Automated test execution remains unverified.
+> Section 6 records two real local API experiments using synthetic incident data. Local Go validation was confirmed by the project author.
 
 ## 0. Start with a single LLM invocation
 
@@ -403,7 +403,7 @@ go test -v ./...
 go vet ./...
 ```
 
-The tests are implemented, but their execution has not yet been confirmed for this revision.
+The project author confirmed that local validation passed. These checks establish the tested harness behavior, not the reliability of every possible model response.
 
 ### 7.3. Testing actual agent behavior
 
