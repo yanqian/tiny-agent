@@ -16,8 +16,9 @@ In this workshop you will run the Go implementation, observe how the model calls
 For a new checkout:
 
 ```bash
-git clone --branch part-01-agent-loop https://github.com/yanqian/tiny-agent.git
+git clone https://github.com/yanqian/tiny-agent.git
 cd tiny-agent
+git switch --detach v0.1.0
 go version
 ```
 
@@ -25,12 +26,11 @@ For an existing checkout, first make sure your local work is saved:
 
 ```bash
 git status
-git fetch origin
-git switch part-01-agent-loop
-git pull --ff-only
+git fetch origin --tags
+git switch --detach v0.1.0
 ```
 
-If the local branch does not yet exist, use `git switch --track origin/part-01-agent-loop` instead of the switch command above. The release tag is not yet available; this workshop targets the development branch.
+The v0.1.0 tag preserves the original Part 1 implementation. A detached HEAD is expected when following a tagged workshop. If you prefer subsequent formatting and CI improvements, use the main branch; return to the tag for the original implementation.
 
 ## 2. Verify the harness without an API key
 
@@ -217,7 +217,7 @@ Optional: repeat C and D several times and compare outcomes rather than treating
 
 | Symptom | Check |
 | --- | --- |
-| Branch not found | Run git fetch origin and use the tracking-branch command in Step 1. |
+| Tag not found | Run git fetch origin --tags and retry the checkout in Step 1. |
 | Go version mismatch | Check go version against go.mod. |
 | set OPENAI_API_KEY and OPENAI_MODEL | Both variables must be set and timeout must be positive. |
 | model HTTP status 401 | Check the key, account/project access, and whether the key is for the OpenAI endpoint. |
