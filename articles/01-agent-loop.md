@@ -358,36 +358,108 @@ For now, I will keep the execution logic unchanged. The purpose of this first ar
 
 This gives us a concrete starting point for the next article: how should we design a tool system so that the model can use tools correctly without requiring the user to understand the implementation?
 
-## 7. Testing the harness
+## 7. Testing a Non-deterministic System
 
-The [test suite](../internal/agent/agent_test.go) substitutes a scripted model for the real API. This isolates the control flow from model variability.
+The experiments in Section 6 raise another engineering question: how do we test a system whose decisions are made by a model that may return different responses to the same input?
 
-It checks direct answers, a multi-tool sequence with correlated observations, missing records, model failures, cancellation and exhaustion of the model-call budget. In particular, the budget test checks that the last requested tool is not executed.
+We need to distinguish the correctness of the harness from the quality of the agent's decisions.
+
+### 7.1. Separate the model from the harness
+
+Earlier, we introduced a small model interface:
+
+```go
+type Model interface {
+    Generate(context.Context, []Message, []Tool) (Message, error)
+}
+```
+
+This boundary is useful not only for replacing the model provider, but also for testability. We can substitute a scripted model that returns known responses and then verify how the harness reacts.
+
+![Testing the harness with a scripted model and observing agent behavior with a real model](assets/01-testing-harness.svg)
+
+*Figure 5. Separating deterministic harness tests from live model experiments.*
+
+### 7.2. Testing deterministic behavior
+
+The [test suite](../internal/agent/agent_test.go) uses a scripted model instead of making external API requests.
+
+| Test | What it verifies |
+| --- | --- |
+| `TestDirect` | A final answer without tool calls ends the run. |
+| `TestLoop` | Tool observations are passed to subsequent model calls with matching call IDs. |
+| `TestBudgetSkipsFinalTool` | A tool requested on the final allowed model call is not executed. |
+| `TestToolFailure` | A missing record is returned to the model as an error observation. |
+| `TestCancelled` | An already-canceled context prevents the model from being called. |
+| `TestModelFailure` | A model failure terminates the run and propagates the error. |
+
+These tests do not require an API key. They check how our Go code handles specific model responses, rather than whether a real model will choose those responses.
 
 ```bash
 go fmt ./...
-go test ./...
+go test -v ./...
 go vet ./...
 ```
 
-These are the validation commands, not a claim that they have already passed. The local live API experiments in Section 6 do not replace automated test verification. The optional -debug flag prints raw tool arguments and observations; enable it only for non-sensitive data.
+The tests are implemented, but their execution has not yet been confirmed for this revision.
 
-## 8. What is still missing?
+### 7.3. Testing actual agent behavior
 
-The implementation makes several trade-offs. Tools execute sequentially to simplify ordering and failure handling. History is kept entirely in memory. There is no persistent session or general authorization policy. The fixed, read-only demo registry deliberately avoids arbitrary shell commands and external side effects.
+A scripted model cannot tell us whether a real model will choose the correct tool, produce valid arguments, recover from errors, or recognize that a task is incomplete.
 
-As the agent grows, these simplifications become engineering problems:
+That is why the live experiments in Section 6 matter.
 
-- How do we register and validate a larger set of tools?
-- What happens when the message history exceeds the context window?
-- How can a user change the task while the model is running?
-- How should permission checks and human approvals work?
-- How can we recover after a process crash without repeating a side effect?
-- What information should survive across sessions?
+| | Unit tests | Live experiments |
+| --- | --- | --- |
+| Primary focus | Harness behavior | Model and harness working together |
+| Model responses | Scripted | Dynamically generated |
+| Reproducibility | High | May vary between runs |
+| API credentials | Not required | Required |
+| Evidence of task quality | Limited | Observed outcomes against task expectations |
 
-We do not need to solve all of these problems today. A tiny agent is useful precisely because it gives us a small system in which we can investigate each problem independently.
+In Experiment A, the harness executed both requested tools, passed their observations back to the model, and terminated normally. Yet the investigation did not retrieve the requested metric.
 
-In the next article, we will focus on the tool system: how to define, register, validate and execute tools reliably.
+Even if all six unit tests pass, that failure can still occur. The tests verify particular control-flow properties; they do not guarantee that the model will make useful decisions.
+
+Live experiments can reveal these problems, but individual successful runs are not a systematic evaluation. Later, we can build a collection of tasks with explicit success criteria and measure how often the agent completes them.
+
+For debugging the current demo, the optional `-debug` flag exposes tool arguments and observations. Enable it only with non-sensitive data.
+
+**Testing the harness and evaluating the agent are two different problems.**
+
+## 8. From a Tiny Agent to an Agent Harness
+
+At this point, our agent consists of a small loop, a model client, a registry of read-only tools, and an in-memory message history. The loop also enforces a model-call budget and checks for cancellation; the CLI supplies a deadline.
+
+![The current architecture of Tiny Agent](assets/01-current-architecture.svg)
+
+*Figure 6. The current architecture. These are logical responsibilities within the minimal implementation, not independent services.*
+
+This is already enough to demonstrate the feedback loop. But each simplification introduces a question worth investigating.
+
+| Current implementation | Engineering question | Later article |
+| --- | --- | --- |
+| A simple tool registry | How should tools describe their arguments, dependencies, and failures? | Tool System |
+| Append every message to history | How do we keep the context within the model's token budget? | Context Management |
+| A synchronous run with cancellation | How can users redirect the agent while it is running? | Steering & Interruptions |
+| Execute registered tools directly | Who authorizes an action, and how do we enforce that decision? | Permission & Security |
+| Keep execution state in memory | How can an interrupted run resume without repeating side effects? | Session & State Management |
+| Start each run with fresh history | What should the agent remember across sessions? | Memory Lifecycle |
+| No reusable learned procedures | How can successful approaches become reusable skills? | Skills & Learning |
+| One agent loop | When should work be delegated to another agent? | Subagents & Delegation |
+| Basic execution traces | How do we measure failures, task quality, latency, and cost? | Reliability & Observability |
+
+These are questions for future stages, not features we need to implement today. Our fixed, read-only tools deliberately avoid arbitrary shell execution and external side effects; the current registry is not a general permission or sandbox system.
+
+We started with a single LLM invocation, introduced tool calling, and gradually arrived at a bounded agent loop.
+
+The implementation is small, but the experiments have already exposed several engineering problems: tool dependencies, error recovery, and the difference between terminating a run and completing a task.
+
+These problems are not necessarily solved by adding more iterations or using a more capable model. They also require better engineering around the model.
+
+For now, we will keep our agent small.
+
+In the next article, we will revisit the tool system, starting with the problem we encountered in our first experiment: how can an agent use tools correctly without requiring the user to understand how those tools work?
 
 Building an AI agent is not just an AI problem. It is a systems engineering problem.
 
