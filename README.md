@@ -17,7 +17,7 @@
 
 ## 当前状态
 
-第一篇 Agent Loop 的 Go 实现与英文文章已提交至开发分支，已完成两次本地真实 API 实验，自动化测试仍待确认，尚未发布版本标签。
+第一篇 Agent Loop 的 Go 实现与英文文章已提交至开发分支，已完成两次本地真实 API 实验，作者确认本地 Go 验证通过，尚未发布版本标签。
 
 本机初始化使用 Go 1.26.1；模块的 Go 版本要求见 [go.mod](go.mod)。
 
@@ -66,4 +66,4 @@ go test ./...
 go vet ./...
 ```
 
-The sample records are synthetic. Two local live API experiments are documented in [Part 1](articles/01-agent-loop.md); automated test execution remains unverified. For step-by-step setup, experiments and troubleshooting, follow [Workshop 01](workshops/01-agent-loop.md).
+The sample records are synthetic. Two local live API experiments are documented in [Part 1](articles/01-agent-loop.md); local Go validation was confirmed by the project author. For step-by-step setup, experiments and troubleshooting, follow [Workshop 01](workshops/01-agent-loop.md).
