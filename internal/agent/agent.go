@@ -16,7 +16,9 @@ type Agent struct {
 	Model llm.Model
 	Tools []tool.Entry
 	MaxSteps int
-	// Trace is optional; the CLI does not log message contents or credentials.
+	// Trace logs execution metadata. DebugTools additionally logs raw tool inputs and outputs.
+	// Enable DebugTools only with non-sensitive data.
+	DebugTools bool
 	Trace func(string)
 }
 
@@ -44,6 +46,7 @@ func (a Agent) Run(ctx context.Context, input string) (string, error) {
 		if err := ctx.Err(); err != nil { return "", err }
 		if reply.Role != "assistant" { return "", errors.New("unexpected model role") }
 		history = append(history, reply)
+		a.log(fmt.Sprintf("step %d: tool calls=%d", step, len(reply.ToolCalls)))
 		if len(reply.ToolCalls) == 0 {
 			if strings.TrimSpace(reply.Content) == "" { return "", errors.New("empty final response") }
 			return reply.Content, nil
@@ -58,12 +61,18 @@ func (a Agent) Run(ctx context.Context, input string) (string, error) {
 		for _, call := range reply.ToolCalls {
 			if err := ctx.Err(); err != nil { return "", err }
 			a.log("tool: " + call.Function.Name)
+			if a.DebugTools {
+				a.log(fmt.Sprintf("  call_id=%q arguments=%q", call.ID, call.Function.Arguments))
+			}
 			handler := registry[call.Function.Name]
 			result := "error: unknown tool"
 			if handler != nil {
 				result, err = handler(ctx, call.Function.Arguments)
 				if ctx.Err() != nil { return "", ctx.Err() }
 				if err != nil { result = "error: " + err.Error() }
+			}
+			if a.DebugTools {
+				a.log(fmt.Sprintf("  observation[%s]=%q", call.ID, result))
 			}
 			history = append(history, llm.Message{Role: "tool", ToolCallID: call.ID, Content: result})
 		}
