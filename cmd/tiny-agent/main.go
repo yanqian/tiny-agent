@@ -29,8 +29,7 @@ func run() error {
 	flag.Parse()
 	key := os.Getenv("OPENAI_API_KEY")
 	if key == "" || *model == "" || *timeout <= 0 {
-		return fmt.Errorf("set OPENAI_API_KEY and OPENAI_MODEL
-		timeout must be positive")
+		return fmt.Errorf("set OPENAI_API_KEY and OPENAI_MODEL; timeout must be positive")
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
