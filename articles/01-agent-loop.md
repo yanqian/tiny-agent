@@ -54,19 +54,9 @@ We could return that record directly. But the user asked us to investigate, and 
 
 Instead of ending after executing a tool, we append its result to the conversation and call the model again. The model can use the new information to answer or propose another action.
 
-```mermaid
-flowchart TD
-    A[User input] --> B[Call model with history and tool definitions]
-    B --> C{Tool calls?}
-    C -->|No| D[Return answer]
-    C -->|Yes| E{Budget for another model call?}
-    E -->|No| F[Stop: budget exhausted]
-    E -->|Yes| G[Execute registered tools]
-    G --> H[Append tool results to history]
-    H --> B
-```
+![A minimal agent loop: model decisions, tool execution and observations](assets/01-agent-loop.svg)
 
-Errors and cancellation are omitted from the diagram for clarity.
+*Figure 1. The minimal agent loop.* The diagram shows the normal execution path. Budget checks, error handling and cancellation are enforced by the harness but omitted from the main flow for clarity. The assistant's tool-call message is also appended to history before executing tools.
 
 A single iteration is not the whole agent. It consists of one model invocation, possibly followed by tool execution. The outer loop determines whether another iteration is needed.
 
