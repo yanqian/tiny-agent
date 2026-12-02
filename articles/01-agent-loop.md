@@ -6,7 +6,7 @@ As a backend engineer, I want to understand the software around the model rather
 
 These are familiar systems engineering questions. This series starts with a small Go implementation and introduces new components only when we encounter problems that require them.
 
-> This is a first implementation draft. The execution trace below is illustrative; automated tests are included but their execution and a live model experiment have not yet been verified.
+> This is a first implementation draft. Section 6 records two real local API experiments using synthetic incident data. Automated test execution remains unverified.
 
 ## 0. Start with a single LLM invocation
 
@@ -228,30 +228,135 @@ We deliberately leave automatic retries, recovery and more sophisticated executi
 
 The important distinction is that the model decides whether it wants to continue, while the harness decides whether it is allowed to continue.
 
-## 6. A small experiment
+## 6. Experiments: When the Agent Loop Meets Reality
 
-The following is an illustrative trace, not a captured live-model response.
+The loop looks straightforward on paper. But does a working loop actually complete the user's task?
 
-| Model invocation | Proposed action | Observation |
+I ran two experiments against a real LLM API using the same Go implementation and the same synthetic incident data. The only intentional change between the two runs was the user prompt. The traces below are taken from the local CLI output, with call IDs omitted for readability.
+
+### 6.1. Expected execution
+
+Our task is to investigate incident demo-42, report its impact and unknowns, and look up its related metric.
+
+I expected the model to discover the metric name from the incident record before requesting the metric itself:
+
+| Model invocation | Proposed action | Expected observation |
 | --- | --- | --- |
 | 1 | read_incident(demo-42) | Checkout failures; related metric checkout_errors |
 | 2 | read_metric(checkout_errors) | 120 failed requests in five minutes; unique users unknown |
 | 3 | Return answer | No further tool call |
 
-A suitable answer would explain that some checkout attempts failed, report the 120 failed requests, and explicitly distinguish that number from the count of affected users.
+The important detail is that the second tool's input depends on the first tool's output. The metric name is not present in the user's original request.
 
-The exact tool sequence is not guaranteed for a real model. It could request multiple tools together, answer earlier, or fail to produce a useful response. That is why the deterministic test and the live experiment serve different purposes.
+### 6.2. Experiment A: A failed investigation
 
-To run the live experiment with a model that supports Chat Completions tool calling:
+I started with a natural user request, without specifying which tools to use or in what order.
 
 ```bash
-export OPENAI_MODEL=your-tool-capable-model
-# Supply OPENAI_API_KEY securely through your environment.
-go run ./cmd/tiny-agent -steps 8 -timeout 60s \
-  "Investigate demo-42. Report impact and unknowns. Look up its related metric."
+go run ./cmd/tiny-agent -debug \
+  "Investigate demo-42. Report the impact \
+and unknowns. Look up its related metric."
 ```
 
-The CLI prints step numbers and tool names to stderr and the final answer to stdout. It deliberately does not log credentials or message contents.
+The actual execution was different from what I expected. The following is an abridged trace, retaining the actual arguments and observations:
+
+```text
+step 1: model
+step 1: tool calls=2
+
+tool: read_incident
+  arguments={"id": "demo-42"}
+  observation="Checkout requests are failing for some users. Affected user count is unknown. Related metric: checkout_errors."
+
+tool: read_metric
+  arguments={"name": "demo-42"}
+  observation="error: metric not found"
+
+step 2: model
+step 2: tool calls=0
+```
+
+The model correctly reported the checkout failures and the unknown number of affected users, but it did not retrieve the metric value. Its final answer stated:
+
+> The related metric is identified as `checkout_errors`, however, there was an issue retrieving specific data regarding this metric (error: metric not found).
+
+The harness completed normally, but the investigation was incomplete.
+
+### 6.3. Understanding tool dependencies
+
+Why did this happen?
+
+The model generated both tool calls in its first response. It passed the incident ID, demo-42, as the metric name. At that point it had not seen the incident record, which contained the actual metric name, checkout_errors.
+
+Even though the Go executor runs tools sequentially, their arguments were already generated before either tool ran. Executing the incident lookup first does not automatically update the arguments of the second tool.
+
+**Sequential tool execution is not the same as dependency-aware tool calling.**
+
+There was also a second opportunity to recover. By the next model invocation, the history contained both the correct metric name and the failed metric lookup. The model could have issued another tool call with the corrected argument, but instead returned a final answer.
+
+This exposes two distinct problems: choosing actions before their prerequisites are available, and recovering from failed actions. Neither is solved merely by having a loop.
+
+### 6.4. Experiment B: Explicit instructions
+
+For the second experiment, I kept the implementation unchanged and made the dependency explicit in the user prompt.
+
+```bash
+go run ./cmd/tiny-agent -debug \
+  "First call read_incident for demo-42. \
+Wait for its result. \
+Then extract the related metric name \
+from the result and call read_metric. \
+Finally, report the impact and unknowns."
+```
+
+The resulting execution followed the expected feedback loop:
+
+```text
+step 1: model
+step 1: tool calls=1
+tool: read_incident
+  arguments={"id":"demo-42"}
+  observation="Checkout requests are failing for some users. Affected user count is unknown. Related metric: checkout_errors."
+
+step 2: model
+step 2: tool calls=1
+tool: read_metric
+  arguments={"name":"checkout_errors"}
+  observation="120 failed checkout requests in the last 5 minutes; this is a request count, not a unique user count."
+
+step 3: model
+step 3: tool calls=0
+```
+
+The model reported 120 failed checkout requests in the last five minutes and correctly stated that the number of affected users remained unknown.
+
+![Comparison of the failed and successful investigations](assets/01-experiment-comparison.svg)
+
+*Figure 4. Two observed execution paths using the same harness. The first run requests both tools in a single model response; the second uses the first observation to determine the next tool's argument.*
+
+### 6.5. What we learned
+
+| Measurement | Experiment A | Experiment B |
+| --- | ---: | ---: |
+| Model invocations | 2 | 3 |
+| Tool executions | 2 | 2 |
+| Tool errors | 1 | 0 |
+| Correct metric retrieved | No | Yes |
+| Investigation complete | No | Yes |
+
+These are individual observed runs, not a benchmark or a guarantee that the revised prompt will always succeed. The exact model identifier and sampling configuration were not recorded here.
+
+The experiment demonstrates the core feedback mechanism: a model can use a tool observation to decide what to do next. It also shows that a valid final response is not sufficient evidence of task completion.
+
+There is a usability problem with Experiment B, however. A normal user should not need to know the names of our tools, their parameters, or their dependencies. The user should be able to describe the goal rather than supply the execution plan.
+
+Possible improvements include clearer tool descriptions, system-level instructions about dependencies and error recovery, limiting tool calls per model response, and explicit dependency or completion checks in the harness. These are alternatives to investigate, not changes implemented in this experiment.
+
+For now, I will keep the execution logic unchanged. The purpose of this first article is to understand the loop and discover its limitations, not to solve every problem it exposes.
+
+**A working agent loop is necessary, but not sufficient, for a reliable agent.**
+
+This gives us a concrete starting point for the next article: how should we design a tool system so that the model can use tools correctly without requiring the user to understand the implementation?
 
 ## 7. Testing the harness
 
@@ -265,7 +370,7 @@ go test ./...
 go vet ./...
 ```
 
-These are the validation commands, not a claim that they have already passed. A live experiment additionally requires credentials and a compatible model.
+These are the validation commands, not a claim that they have already passed. The local live API experiments in Section 6 do not replace automated test verification. The optional -debug flag prints raw tool arguments and observations; enable it only for non-sensitive data.
 
 ## 8. What is still missing?
 
