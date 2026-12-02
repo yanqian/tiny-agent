@@ -15,7 +15,10 @@ import (
 )
 
 func main() {
-	if err := run(); err != nil { fmt.Fprintln(os.Stderr, err); os.Exit(1) }
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 }
 
 func run() error {
@@ -25,20 +28,25 @@ func run() error {
 	debug := flag.Bool("debug", false, "log raw tool arguments and observations (synthetic data only)")
 	flag.Parse()
 	key := os.Getenv("OPENAI_API_KEY")
-	if key == "" || *model == "" || *timeout <= 0 { return fmt.Errorf("set OPENAI_API_KEY and OPENAI_MODEL; timeout must be positive") }
+	if key == "" || *model == "" || *timeout <= 0 {
+		return fmt.Errorf("set OPENAI_API_KEY and OPENAI_MODEL
+		timeout must be positive")
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 	ctx, cancel := context.WithTimeout(ctx, *timeout)
 	defer cancel()
 	a := agent.Agent{
-		Model: llm.OpenAI{APIKey: key, Model: *model},
-		Tools: tool.Demo(),
-		MaxSteps: *steps,
+		Model:      llm.OpenAI{APIKey: key, Model: *model},
+		Tools:      tool.Demo(),
+		MaxSteps:   *steps,
 		DebugTools: *debug,
-		Trace: func(s string) { fmt.Fprintln(os.Stderr, s) },
+		Trace:      func(s string) { fmt.Fprintln(os.Stderr, s) },
 	}
 	answer, err := a.Run(ctx, strings.Join(flag.Args(), " "))
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 	fmt.Println(answer)
 	return nil
 }
