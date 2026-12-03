@@ -1,6 +1,6 @@
 # Designing a Tiny Agent from Scratch — Part 2: The Tool System
 
-> Draft: design and contract-only experiment. Six observed local contract-comparison runs are recorded in Section 6. Runtime extraction is implemented on the development branch; its regression tests passed in an isolated Go 1.23.2 environment with all ten Go source files matched to the committed Git blobs; Go 1.26.1 and live post-refactor verification remain pending. Phase 2C adds selectable structured error observations; eight observed live runs are recorded below; automated checks for this revision remain pending. Phase 2D adds selectable system-level recovery guidance; six observed live runs are recorded below; automated validation remains pending. Further orchestration changes remain proposals.
+> Draft: design and contract-only experiment. Six observed local contract-comparison runs are recorded in Section 6. Runtime extraction is implemented on the development branch; its regression tests passed in an isolated Go 1.23.2 environment with all ten Go source files matched to the committed Git blobs; Go 1.26.1 and live post-refactor verification remain pending. Phase 2C adds selectable structured error observations; eight observed live runs are recorded below; automated checks for this revision remain pending. Phase 2D adds selectable system-level recovery guidance; six observed live runs are recorded below; automated validation remains pending. Phase 2E adds a selectable single-call mode; automated and live validation remain pending.
 
 In [Part 1](01-agent-loop.md), we built a tiny agent loop. It worked: the model requested tools, the harness executed them, and observations returned to the model. Yet one of our investigations failed because the model used an incident ID as a metric name.
 
@@ -102,6 +102,28 @@ Two requests whose arguments are already known may be generated in the same mode
 If the second argument depends on a new observation, merely running the handlers in sequence is insufficient: both requests were constructed before either executed. The model needs the observation before it can choose the dependent argument, unless the runtime implements a separate, explicit dataflow mechanism.
 
 Possible approaches include documented prerequisites, system-level instructions, and a provider-supported restriction on multiple calls per response. A universal one-call policy can increase latency and model invocations even for independent tools. None of these approaches alone guarantees task completion.
+
+### 4.1. Limit call generation, not execution
+
+The OpenAI [function calling guide](https://developers.openai.com/api/docs/guides/function-calling#parallel-function-calling) documents disabling parallel function calls to restrict a response to at most one function call. The existing handlers already execute sequentially. The experiment changes the provider request, not the executor.
+
+```json
+{"parallel_tool_calls": false}
+```
+
+The CLI selects `-tool-calls multiple|single`. Multiple preserves the existing request (the field is omitted); single explicitly sends false when tools are present. The adapter rejects a response with more than one call in single mode before returning it to the agent. It never truncates a batch or executes a subset. This is a protocol guard, not a guarantee of correct arguments or task completion.
+
+### 4.2. Two workloads
+
+Use the baseline contract, structured errors and baseline recovery policy. Compare the dependent incident investigation with an independent workload that supplies both lookup keys explicitly. Run three alternating pairs for each workload using the same model and budget.
+
+Dependent prompt: Investigate demo-42. Report the impact and unknowns. Look up its related metric.
+
+Independent prompt: Independently retrieve incident demo-42 and metric checkout_errors. Report both results and distinguish request count from affected-user count.
+
+For dependent calls, single mode creates an opportunity to observe the incident before choosing a metric argument; the model can still choose the wrong tool or stop early. For independent calls, a batch can ideally finish in two model invocations instead of three. Neither mode changes the sequential handler policy. Measure actual model and tool call counts, errors and task completion. Do not treat model-call count as measured latency or token cost.
+
+See the [workshop](../workshops/02-tool-system.md) for commands. Live results and automated validation are pending.
 
 ## 5. Handling failures
 
@@ -264,7 +286,7 @@ In Part 1, we improved the investigation by moving part of the execution plan in
 
 Better documentation helped in this experiment, but it remains guidance, not enforcement. Structural validation, domain validation and execution controls still belong in the harness or tool implementation.
 
-Before introducing more complex orchestration, make sure the model has enough information to use its tools correctly. System-level dependency guidance and a single-call policy remain untested. The structured-error comparison in Section 5 improved attribution in three repeated runs but did not produce recovery. The subsequent system recovery guidance likewise produced no recovery in the observed runs.
+Before introducing more complex orchestration, make sure the model has enough information to use its tools correctly. System-level dependency guidance remains untested; the single-call experiment is implemented but awaits live results. The structured-error comparison in Section 5 improved attribution in three repeated runs but did not produce recovery. The subsequent system recovery guidance likewise produced no recovery in the observed runs.
 
 ## 7. What comes next?
 

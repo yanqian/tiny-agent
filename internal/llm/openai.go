@@ -12,16 +12,24 @@ type OpenAI struct {
 	APIKey string
 	Model  string
 	Client *http.Client
+	// SingleToolCall disables multiple function calls per model response.
+	SingleToolCall bool
 	// Endpoint can be overridden for HTTP tests.
 	Endpoint string
 }
 
 func (o OpenAI) Generate(ctx context.Context, messages []Message, tools []Tool) (Message, error) {
+	var parallel *bool
+	if o.SingleToolCall && len(tools) > 0 {
+		disabled := false
+		parallel = &disabled
+	}
 	body, err := json.Marshal(struct {
-		Model    string    `json:"model"`
-		Messages []Message `json:"messages"`
-		Tools    []Tool    `json:"tools,omitempty"`
-	}{o.Model, messages, tools})
+		Model             string    `json:"model"`
+		Messages          []Message `json:"messages"`
+		Tools             []Tool    `json:"tools,omitempty"`
+		ParallelToolCalls *bool     `json:"parallel_tool_calls,omitempty"`
+	}{o.Model, messages, tools, parallel})
 	if err != nil {
 		return Message{}, err
 	}
@@ -65,6 +73,9 @@ func (o OpenAI) Generate(ctx context.Context, messages []Message, tools []Tool) 
 	}
 	if (c.FinishReason == "tool_calls") != (len(c.Message.ToolCalls) > 0) {
 		return Message{}, fmt.Errorf("inconsistent finish reason")
+	}
+	if o.SingleToolCall && len(c.Message.ToolCalls) > 1 {
+		return Message{}, fmt.Errorf("single tool call policy violated: got %d calls", len(c.Message.ToolCalls))
 	}
 	return c.Message, nil
 }

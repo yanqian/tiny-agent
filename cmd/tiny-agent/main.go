@@ -29,7 +29,11 @@ func run() error {
 	contract := flag.String("tool-contract", "baseline", "tool descriptions: baseline or documented")
 	resultFormat := flag.String("tool-result", "text", "tool error observations: text or structured")
 	recoveryPolicy := flag.String("recovery-policy", "baseline", "system recovery guidance: baseline or guided")
+	toolCalls := flag.String("tool-calls", "multiple", "model tool calls per response: multiple or single")
 	flag.Parse()
+	if *toolCalls != "multiple" && *toolCalls != "single" {
+		return fmt.Errorf("invalid tool calls mode %q: expected multiple or single", *toolCalls)
+	}
 	policy, err := agent.ParseRecoveryPolicy(*recoveryPolicy)
 	if err != nil {
 		return err
@@ -51,7 +55,7 @@ func run() error {
 	ctx, cancel := context.WithTimeout(ctx, *timeout)
 	defer cancel()
 	a := agent.Agent{
-		Model:          llm.OpenAI{APIKey: key, Model: *model},
+		Model:          llm.OpenAI{APIKey: key, Model: *model, SingleToolCall: *toolCalls == "single"},
 		Tools:          entries,
 		MaxSteps:       *steps,
 		ResultFormat:   format,

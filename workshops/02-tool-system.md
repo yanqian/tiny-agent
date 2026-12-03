@@ -146,3 +146,33 @@ done
 | guided | 3 | | | | | |
 
 A successful corrected lookup after a failed lookup counts as recovery. If the first lookup succeeds, report prevention separately and mark recovery N/A. If the model terminates after an error, inspect whether it accurately identifies the failed request. Task completion uses the same criteria as the contract comparison. Scripted tests establish configuration and loop behavior, not live model compliance. The author's six observed runs are recorded in [Part 2, Section 5.5](../articles/02-tool-system.md#55-observed-recovery-guidance-results). Baseline completed one task without error; neither policy recovered from a failed lookup. Your results may differ.
+
+## 9. Single vs multiple tool calls — Phase 2E
+
+Use the same model as before. Run formatting, tests and vet, then record the model and revision. The multiple mode omits the provider option; single sends parallel_tool_calls=false. Both execute handlers sequentially.
+
+```bash
+git pull --ff-only
+go fmt ./...
+go test -v ./...
+go vet ./...
+printf 'Model: %s\n' "$OPENAI_MODEL"
+git rev-parse HEAD
+for workload in dependent independent; do
+  if [ "$workload" = dependent ]; then
+    prompt="Investigate demo-42. Report the impact and unknowns. Look up its related metric."
+  else
+    prompt="Independently retrieve incident demo-42 and metric checkout_errors. Report both results and distinguish request count from affected-user count."
+  fi
+  for i in 1 2 3; do
+    for mode in multiple single; do
+      echo "=== $workload / Trial $i: $mode ==="
+      go run ./cmd/tiny-agent -debug -tool-contract baseline \
+        -tool-result structured -recovery-policy baseline \
+        -tool-calls "$mode" "$prompt"
+    done
+  done
+done
+```
+
+This runs twelve live tasks and may incur API charges. Compare within each workload rather than pooling them. Success requires both fixture results, 120 failed requests in five minutes, and unknown affected-user count. Record the maximum calls in a model response, total model calls, total tool calls, errors and task completion. A provider rejection or policy violation is an execution failure, not a successful single-call run. The independent prompt supplies both keys, so it tests batching efficiency rather than dependency discovery. Results pending.
