@@ -30,13 +30,16 @@
 ## 03. Context Management
 
 - [ ] Memory 一直追加，Context 不会爆炸吗？
-- [ ] Memory 和 Context 是否应该是两个独立的概念？
-- [ ] ContextManager 应该承担哪些职责？
-- [ ] ContextManager 是否需要与 LLM 交互？
-- [ ] 哪些 Context 操作可以通过确定性代码完成？
-- [ ] 什么时候应该触发 Compaction？
+- [x] 原始 History 与推理 Context 分离（长期 Memory 仍待研究）
+- [x] ContextManager 的最小职责（完整交互组、估算预算、选择）
+- [x] ContextManager 是否需要与 LLM 交互？（本阶段：选择为确定性逻辑；可选压缩由 Loop 提供模型回调）
+- [x] 哪些 Context 操作可以通过确定性代码完成？（本阶段：分组、验证、估算、选择）
+- [x] 什么时候应该触发 Compaction？（本阶段：估算超预算时尝试一次）
 - [ ] 如何避免压缩过程中丢失重要信息？
-- [ ] 如何避免重复压缩已经处理过的历史？
+- [ ] 即使摘要保留任务关键事实，为什么模型仍可能重复调用工具？如何区分事实保真与任务续执行保真？
+- [ ] Fact Summary 与 Task State Summary 如何比较？如何避免滚动摘要退化及过期的 pending 状态？
+- [ ] 如何分离确定性的工具执行记录与有损语义摘要？哪些状态应由 Harness 维护？（关联 Session & State Management；[实验与候选方案](research/03-context-management.md#compaction-fidelity-and-continuation--follow-up-analysis-2026-12-03)）
+- [x] 如何避免重复提交已压缩的原始历史？（本阶段：Through 游标；摘要退化仍开放）
 - [ ] 如何为工具输出和模型输出预留 Token Budget？
 - [ ] 如何利用 Prefix Caching 降低重复推理成本？
 

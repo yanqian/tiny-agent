@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="480" viewBox="0 0 760 480" role="img" aria-labelledby="title desc">
+  <title id="title">Tiny Agent Part 3 — component relationships</title>
+  <desc id="desc">The Agent Loop coordinates the LLM Client, Context Manager, History and Tool Runtime. The Context Manager uses a Token Estimator. The Tool Runtime holds definitions and dispatches handlers. Intermediate returns, definition passing and auxiliary model calls are omitted for clarity.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
+  </defs>
+  <rect width="760" height="480" rx="16" fill="#fafbfd"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#243247" text-anchor="middle">
+    <rect x="280" y="30" width="200" height="62" rx="8" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+    <text x="380" y="58" font-size="17">Context Manager</text>
+    <text x="380" y="78" font-size="12">Selection · Compaction</text>
+    <rect x="555" y="30" width="180" height="62" rx="8" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="645" y="58" font-size="17">Token Estimator</text>
+    <text x="645" y="78" font-size="12">Local estimate</text>
+    <rect x="25" y="175" width="180" height="62" rx="8" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="115" y="203" font-size="17">LLM Client</text>
+    <text x="115" y="223" font-size="12">Message · Usage</text>
+    <rect x="280" y="175" width="200" height="62" rx="8" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="380" y="203" font-size="17">Agent Loop</text>
+    <text x="380" y="223" font-size="12">Budget · State</text>
+    <rect x="555" y="175" width="180" height="62" rx="8" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
+    <text x="645" y="203" font-size="17">History</text>
+    <text x="645" y="223" font-size="12">Original messages</text>
+    <rect x="25" y="300" width="180" height="62" rx="8" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+    <text x="115" y="328" font-size="17">Tool Definitions</text>
+    <text x="115" y="348" font-size="12">Contract · Schema</text>
+    <rect x="280" y="300" width="200" height="62" rx="8" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+    <text x="380" y="328" font-size="17">Tool Runtime</text>
+    <text x="380" y="348" font-size="12">Registry · Dispatch</text>
+    <rect x="280" y="410" width="200" height="55" rx="8" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+    <text x="380" y="434.5" font-size="17">Tool Handlers</text>
+    <text x="380" y="454.5" font-size="12">Validation · Logic</text>
+    <g stroke="#64748b" stroke-width="1.7" fill="none" marker-end="url(#arrow)">
+      <path d="M480 61H554"/>
+      <path d="M345 175V93"/>
+      <path d="M415 92V174"/>
+      <path d="M280 191H206"/>
+      <path d="M205 221H279"/>
+      <path d="M480 206H554"/>
+      <path d="M380 237V299"/>
+      <path d="M280 331H206"/>
+      <path d="M380 362V409"/>
+    </g>
+    <g font-size="11" fill="#475569">
+      <text x="517" y="51">Estimate</text>
+      <text x="335" y="128" text-anchor="end">Build</text>
+      <text x="425" y="124" text-anchor="start">Selected</text>
+      <text x="425" y="139" text-anchor="start">Context</text>
+      <text x="242" y="183">Request</text>
+      <text x="242" y="236">Response</text>
+      <text x="517" y="196">Append</text>
+      <text x="390" y="272" text-anchor="start">Tool call</text>
+      <text x="242" y="321">Definitions</text>
+      <text x="390" y="390" text-anchor="start">Execute</text>
+    </g>
+  </g>
+</svg>

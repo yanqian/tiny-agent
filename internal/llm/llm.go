@@ -34,6 +34,20 @@ type Tool struct {
 	Function Definition `json:"function"`
 }
 
+// Usage reports provider-observed token counts, not a preflight estimate.
+// CachedTokens is nil when the provider does not report cache usage.
+type Usage struct {
+	InputTokens  int
+	OutputTokens int
+	CachedTokens *int
+}
+
+type Response struct {
+	Message Message
+	Model   string
+	Usage   *Usage
+}
+
 type Model interface {
-	Generate(context.Context, []Message, []Tool) (Message, error)
+	Generate(context.Context, []Message, []Tool) (Response, error)
 }

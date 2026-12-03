@@ -50,10 +50,10 @@ func TestOpenAIToolCallMode(t *testing.T) {
 			model := OpenAI{APIKey: "test", Model: "test", Endpoint: server.URL, SingleToolCall: tc.single}
 			got, err := model.Generate(context.Background(), []Message{{Role: "user", Content: "test"}}, tools)
 			if tc.single && tc.calls > 1 {
-				if err == nil || !strings.Contains(err.Error(), "single tool call policy violated") || len(got.ToolCalls) != 0 {
+				if err == nil || !strings.Contains(err.Error(), "single tool call policy violated") || len(got.Message.ToolCalls) != 0 {
 					t.Fatalf("expected whole-response rejection: %+v, %v", got, err)
 				}
-			} else if err != nil || len(got.ToolCalls) != tc.calls {
+			} else if err != nil || len(got.Message.ToolCalls) != tc.calls {
 				t.Fatalf("unexpected result: %+v, %v", got, err)
 			}
 			select {
@@ -71,4 +71,47 @@ func TestOpenAIToolCallMode(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestOpenAIUsage(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		usage   string
+		present bool
+		cached  *int
+	}{
+		{"reported", `,"usage":{"prompt_tokens":120,"completion_tokens":7,"prompt_tokens_details":{"cached_tokens":16}}`, true, intPointer(16)},
+		{"zero-cache", `,"usage":{"prompt_tokens":120,"completion_tokens":7,"prompt_tokens_details":{"cached_tokens":0}}`, true, intPointer(0)},
+		{"cache-unknown", `,"usage":{"prompt_tokens":120,"completion_tokens":7}`, true, nil},
+		{"absent", "", false, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = fmt.Fprint(w, `{"model":"test-model","choices":[{"message":{"role":"assistant","content":"done"},"finish_reason":"stop"}]`+tc.usage+`}`)
+			}))
+			defer server.Close()
+			got, err := (OpenAI{Model: "test", Endpoint: server.URL}).Generate(context.Background(), []Message{{Role: "user", Content: "test"}}, nil)
+			if err != nil || got.Model != "test-model" || got.Message.Content != "done" {
+				t.Fatalf("unexpected response: %+v, %v", got, err)
+			}
+			if (got.Usage != nil) != tc.present {
+				t.Fatalf("unexpected usage presence: %+v", got.Usage)
+			}
+			if !tc.present {
+				return
+			}
+			if got.Usage.InputTokens != 120 || got.Usage.OutputTokens != 7 {
+				t.Fatalf("unexpected counts: %+v", got.Usage)
+			}
+			if (got.Usage.CachedTokens == nil) != (tc.cached == nil) ||
+				(tc.cached != nil && *got.Usage.CachedTokens != *tc.cached) {
+				t.Fatalf("unexpected cached tokens: %+v", got.Usage)
+			}
+		})
+	}
+}
+
+func intPointer(value int) *int {
+	return &value
 }
