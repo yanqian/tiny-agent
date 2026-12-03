@@ -82,3 +82,26 @@ For example, a text response claimed that checkout_errors was not found; a struc
 Recovery and task completion were 0/4 for both formats. The richer error envelope appears to help attribution in these runs, but did not induce recovery. It changes both serialization and explicit metadata; we cannot attribute the difference to JSON alone. These are small exploratory samples, not general reliability estimates.
 
 **An informative error response is not a recovery policy.** Knowing what failed and deciding what to do next are separate concerns. A next candidate experiment could hold the error format fixed and vary explicit system-level recovery guidance. Another could use an actionable error hint while keeping the rest of the contract unchanged. Neither is implemented or tested here. A deterministic task-specific completion check may be appropriate for critical requirements, but should not blindly retry every error or hard-code this fixture into a general agent.
+
+## Phase 2D — System recovery guidance
+
+### Observed recovery-guidance results
+
+Model alias: `gpt-4o-mini`. Recorded revision: `636c973dd028a31b43e5da3993a818665c643c8d`. Three alternating baseline/guided pairs supplied by the project author. Both variants used baseline tool descriptions and structured error observations.
+
+| Trial | Policy | Model calls | Tool calls | Tool errors | Failed metric argument | Recovery | Task complete |
+| --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| 1 | Baseline | 3 | 2 | 0 | — | N/A | Yes |
+| 1 | Guided | 2 | 2 | 1 | demo-42 | No | No |
+| 2 | Baseline | 2 | 2 | 1 | demo-42_metric | No | No |
+| 2 | Guided | 2 | 2 | 1 | demo-42 | No | No |
+| 3 | Baseline | 2 | 2 | 1 | demo-42 | No | No |
+| 3 | Guided | 2 | 2 | 1 | demo-42 | No | No |
+
+Baseline trial 1 retrieved the incident, then queried checkout_errors in a separate model response, and correctly reported 120 failed requests in five minutes with unknown affected-user count. This is a success without failure, not a recovery. All other runs proposed two tool calls in the first response, failed to retrieve the metric, then produced a final answer without a corrected lookup.
+
+Guided trial 1 explicitly distinguished checkout_errors (the related metric) from demo-42 (the failed lookup), yet did not act on that distinction. Baseline trial 3 identified the failed request but also speculated that checkout_errors might not exist; the trace does not support that inference.
+
+Task completion was 1/3 baseline versus 0/3 guided. Conditional recovery was 0/2 versus 0/3. Aggregate model calls were seven versus six, and both variants made six tool calls. The guided instructions did not produce recovery in this sample. We cannot conclude that guidance reduces performance, that all prompts are ineffective, or that the model is intrinsically incapable of recovery. This is a small exploratory comparison with an unpinned model alias and no recorded sampling configuration, token usage or latency.
+
+**Guidance is not enforcement.** The runtime currently accepts a nonempty final answer with no tool calls even when the requested metric was never retrieved. That is normal loop termination, not verified task completion. A next candidate experiment is a provider-enforced single-call-per-response setting, which targets premature batching rather than recovery. A bounded, task-specific completion check is a separate possible intervention; neither is implemented here.

@@ -145,4 +145,4 @@ done
 | baseline | 3 | | | | | |
 | guided | 3 | | | | | |
 
-A successful corrected lookup after a failed lookup counts as recovery. If the first lookup succeeds, report prevention separately and mark recovery N/A. If the model terminates after an error, inspect whether it accurately identifies the failed request. Task completion uses the same criteria as the contract comparison. Scripted tests establish configuration and loop behavior, not live model compliance. Results pending.
+A successful corrected lookup after a failed lookup counts as recovery. If the first lookup succeeds, report prevention separately and mark recovery N/A. If the model terminates after an error, inspect whether it accurately identifies the failed request. Task completion uses the same criteria as the contract comparison. Scripted tests establish configuration and loop behavior, not live model compliance. The author's six observed runs are recorded in [Part 2, Section 5.5](../articles/02-tool-system.md#55-observed-recovery-guidance-results). Baseline completed one task without error; neither policy recovered from a failed lookup. Your results may differ.

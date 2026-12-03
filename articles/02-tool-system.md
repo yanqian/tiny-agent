@@ -1,6 +1,6 @@
 # Designing a Tiny Agent from Scratch — Part 2: The Tool System
 
-> Draft: design and contract-only experiment. Six observed local contract-comparison runs are recorded in Section 6. Runtime extraction is implemented on the development branch; its regression tests passed in an isolated Go 1.23.2 environment with all ten Go source files matched to the committed Git blobs; Go 1.26.1 and live post-refactor verification remain pending. Phase 2C adds selectable structured error observations; eight observed live runs are recorded below; automated checks for this revision remain pending. Phase 2D adds selectable system-level recovery guidance; its tests and live trials are pending. Further orchestration changes remain proposals.
+> Draft: design and contract-only experiment. Six observed local contract-comparison runs are recorded in Section 6. Runtime extraction is implemented on the development branch; its regression tests passed in an isolated Go 1.23.2 environment with all ten Go source files matched to the committed Git blobs; Go 1.26.1 and live post-refactor verification remain pending. Phase 2C adds selectable structured error observations; eight observed live runs are recorded below; automated checks for this revision remain pending. Phase 2D adds selectable system-level recovery guidance; six observed live runs are recorded below; automated validation remains pending. Further orchestration changes remain proposals.
 
 In [Part 1](01-agent-loop.md), we built a tiny agent loop. It worked: the model requested tools, the harness executed them, and observations returned to the model. Yet one of our investigations failed because the model used an incident ID as a metric name.
 
@@ -164,7 +164,28 @@ Select it with `-recovery-policy guided`. The default `baseline` preserves the o
 
 Measure prevention (no failed lookup), recovery conditional on a failed lookup, correct attribution when the error remains unresolved, task completion and call counts separately. If guidance prevents all failures, recovery is not measurable for those runs. A completed response without tool calls still terminates the loop; the new instructions do not enforce task completion.
 
-See the workshop for the experiment. Live results and automated validation are pending.
+See the workshop for the experiment. Automated validation remains pending.
+
+### 5.5. Observed recovery-guidance results
+
+Model alias: `gpt-4o-mini`. Recorded revision: `636c973dd028a31b43e5da3993a818665c643c8d`. Three alternating baseline/guided pairs supplied by the project author. Both variants used baseline tool descriptions and structured error observations.
+
+| Trial | Policy | Model calls | Tool calls | Tool errors | Failed metric argument | Recovery | Task complete |
+| --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| 1 | Baseline | 3 | 2 | 0 | — | N/A | Yes |
+| 1 | Guided | 2 | 2 | 1 | demo-42 | No | No |
+| 2 | Baseline | 2 | 2 | 1 | demo-42_metric | No | No |
+| 2 | Guided | 2 | 2 | 1 | demo-42 | No | No |
+| 3 | Baseline | 2 | 2 | 1 | demo-42 | No | No |
+| 3 | Guided | 2 | 2 | 1 | demo-42 | No | No |
+
+Baseline trial 1 retrieved the incident, then queried checkout_errors in a separate model response, and correctly reported 120 failed requests in five minutes with unknown affected-user count. This is a success without failure, not a recovery. All other runs proposed two tool calls in the first response, failed to retrieve the metric, then produced a final answer without a corrected lookup.
+
+Guided trial 1 explicitly distinguished checkout_errors (the related metric) from demo-42 (the failed lookup), yet did not act on that distinction. Baseline trial 3 identified the failed request but also speculated that checkout_errors might not exist; the trace does not support that inference.
+
+Task completion was 1/3 baseline versus 0/3 guided. Conditional recovery was 0/2 versus 0/3. Aggregate model calls were seven versus six, and both variants made six tool calls. The guided instructions did not produce recovery in this sample. We cannot conclude that guidance reduces performance, that all prompts are ineffective, or that the model is intrinsically incapable of recovery. This is a small exploratory comparison with an unpinned model alias and no recorded sampling configuration, token usage or latency.
+
+**Guidance is not enforcement.** The runtime currently accepts a nonempty final answer with no tool calls even when the requested metric was never retrieved. That is normal loop termination, not verified task completion. A next candidate experiment is a provider-enforced single-call-per-response setting, which targets premature batching rather than recovery. A bounded, task-specific completion check is a separate possible intervention; neither is implemented here.
 
 ## 6. Experiments: Better Contracts Before More Complex Orchestration
 
@@ -243,7 +264,7 @@ In Part 1, we improved the investigation by moving part of the execution plan in
 
 Better documentation helped in this experiment, but it remains guidance, not enforcement. Structural validation, domain validation and execution controls still belong in the harness or tool implementation.
 
-Before introducing more complex orchestration, make sure the model has enough information to use its tools correctly. System-level dependency guidance and a single-call policy remain untested. The structured-error comparison in Section 5 improved attribution in three repeated runs but did not produce recovery.
+Before introducing more complex orchestration, make sure the model has enough information to use its tools correctly. System-level dependency guidance and a single-call policy remain untested. The structured-error comparison in Section 5 improved attribution in three repeated runs but did not produce recovery. The subsequent system recovery guidance likewise produced no recovery in the observed runs.
 
 ## 7. What comes next?
 

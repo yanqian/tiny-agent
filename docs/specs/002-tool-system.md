@@ -1,6 +1,6 @@
 # Part 2 — Tool System
 
-Status: Phase 2A live comparison recorded (baseline 0/3, documented 3/3); Phase 2B runtime extraction implemented. Automated checks passed using a Go 1.23.2 validation copy with matching Go file blobs and a temporary lower go.mod requirement; repository Go 1.26.1 checks and live post-refactor smoke test remain pending. Phase 2C structured error observations implemented; eight live trials recorded; automated validation for this revision pending. Phase 2D recovery guidance implemented; automated validation and live trials pending. Additional orchestration remains a proposal.
+Status: Phase 2A live comparison recorded (baseline 0/3, documented 3/3); Phase 2B runtime extraction implemented. Automated checks passed using a Go 1.23.2 validation copy with matching Go file blobs and a temporary lower go.mod requirement; repository Go 1.26.1 checks and live post-refactor smoke test remain pending. Phase 2C structured error observations implemented; eight live trials recorded; automated validation for this revision pending. Phase 2D recovery guidance implemented; six live trials recorded; automated validation pending. Additional orchestration remains a proposal.
 
 ## Goal
 
@@ -47,7 +47,7 @@ Revision 8bc6f215be297b0291bf2faae1562ade0caba8e8: all ten Go files matched the 
 - Keep baseline tool contract, structured result format, model, user input, fixtures and execution controls fixed.
 - No automatic retry, tool-specific hints, dependency enforcement or forced completion. Guidance may affect the initial tool decisions too.
 - Measure prevention, conditional recovery among failed-lookup runs, attribution, task completion and model/tool counts separately.
-- Test prompt isolation, invalid policy rejection and unchanged termination semantics with scripted models. Live behavior cannot be established by scripted tests.
+- Test prompt isolation, invalid policy rejection and unchanged termination semantics with scripted models. Live behavior cannot be established by scripted tests. Observed task completion: baseline 1/3, guided 0/3; conditional recovery: baseline 0/2, guided 0/3. See research notes.
 
 ## Later candidate phases
 
