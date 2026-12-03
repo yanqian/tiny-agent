@@ -66,3 +66,16 @@ Record both failures and successes. Debug output contains raw arguments and obse
 If improved descriptions help, what information was previously missing? If both variants fail, is it a contract issue, a model decision issue, or something the harness should enforce?
 
 Do not change the system prompt, execution strategy or output representation during this comparison. Those are separate experiments.
+
+## 6. Runtime refactoring — regression checks
+
+After the contract experiment, the same registration and dispatch logic has been extracted into a concrete Runtime. No new flags or API calls are required for this exercise.
+
+```bash
+go test -v ./internal/tool -run '^TestRuntime'
+go test -v ./internal/agent
+go test ./...
+go vet ./...
+```
+
+Inspect [runtime.go](../internal/tool/runtime.go) and [agent.go](../internal/agent/agent.go). Verify that unknown tools and invalid arguments still produce observations, cancellation terminates the run, and observation call IDs remain the responsibility of the agent. Rerun Exercise B as a smoke test if desired; model variability is not evidence of a runtime regression on its own. These checks are not a new controlled live experiment.

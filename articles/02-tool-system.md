@@ -1,6 +1,6 @@
 # Designing a Tiny Agent from Scratch — Part 2: The Tool System
 
-> Draft: design and contract-only experiment. Six observed local contract-comparison runs are recorded in Section 6. Later runtime and orchestration changes are proposals, not implemented features.
+> Draft: design and contract-only experiment. Six observed local contract-comparison runs are recorded in Section 6. Runtime extraction is implemented on the development branch; validation of this revision is pending. Further orchestration changes remain proposals.
 
 In [Part 1](01-agent-loop.md), we built a tiny agent loop. It worked: the model requested tools, the harness executed them, and observations returned to the model. Yet one of our investigations failed because the model used an incident ID as a metric name.
 
@@ -66,9 +66,30 @@ We introduce a documented contract alongside the original baseline. The first ex
 
 Documentation cannot replace runtime validation. A conventional API still rejects bad requests even if the documentation is clear.
 
-Part 1 represents a tool as a definition and a handler. The definition is advertised to the model; the handler is invoked by the harness. The current Agent.Run constructs the name-to-handler map and dispatches calls.
+Part 1 represents a tool as a definition and a handler. The definition is advertised to the model; the handler is invoked by the harness. In Part 1, Agent.Run constructed the name-to-handler map and dispatched calls.
 
-A candidate evolution is to move registration and lookup into a small registry/runtime abstraction. This would let the loop focus on model calls, execution limits and observations. The first comparison is now recorded; runtime extraction remains the next candidate change.
+Once the contract comparison was recorded, we extracted the existing registration and dispatch logic into a concrete Go type, [Runtime](../internal/tool/runtime.go). We do not need separate Registry and Executor interfaces yet: there is only one implementation and one caller.
+
+```go
+runtime, err := tool.NewRuntime(a.Tools)
+if err != nil {
+    return "", err
+}
+definitions := runtime.Definitions()
+
+// Inside the existing tool-call loop:
+result, err := runtime.Execute(ctx, call)
+if err != nil {
+    return "", err
+}
+history = append(history, llm.Message{
+    Role: "tool", ToolCallID: call.ID, Content: result,
+})
+```
+
+The runtime owns registration, lookup and dispatch. Each handler still validates its own arguments and domain data. The agent owns model invocation, call-ID validation, ordering, execution budgets and the message history. The text observation remains unchanged: a missing metric returns an error observation, whereas cancellation returns a Go error and terminates the run.
+
+This is a refactoring, not a new model behavior experiment. The two contracts, schemas, handlers and sequential execution policy remain unchanged. The new [runtime tests](../internal/tool/runtime_test.go) cover registration, dispatch, recoverable failures and cancellation; the existing agent and contract tests remain regression checks.
 
 Structural validation checks the JSON shape and required arguments. Domain validation checks whether a value refers to an existing entity or satisfies a business rule. A structurally valid metric name can still be missing.
 

@@ -1,6 +1,6 @@
 # Part 2 — Tool System
 
-Status: Phase 2A live comparison recorded (baseline 0/3, documented 3/3); automated checks not yet confirmed. Later phases remain proposals.
+Status: Phase 2A live comparison recorded (baseline 0/3, documented 3/3); automated checks not yet confirmed. Phase 2B runtime extraction implemented; automated checks pending. Structured results and additional orchestration remain proposals.
 
 ## Goal
 
@@ -17,14 +17,22 @@ Improve the existing incident investigation tools without transferring the execu
 - Use the same natural user prompt for both variants, same model, same step limit and timeout. Record model calls, tool calls, errors and task outcome for multiple trials.
 - A successful task retrieves the metric value, reports 120 failed requests in five minutes, and states that the number of affected users is unknown.
 
+## Phase 2B: runtime extraction
+
+- Introduce a concrete Runtime per run, with NewRuntime, Definitions and Execute.
+- Preserve registration order, duplicate/invalid registration rejection, tool schemas, handler behavior and observation strings.
+- Agent retains batch protocol validation, model-call budget, call order, logging and history correlation.
+- Runtime dispatches a single call, returns recoverable tool errors as text observations, and propagates context cancellation.
+- No automatic retries, concurrency, new dependency enforcement or result format changes.
+- Test registration, success, unknown tool, invalid arguments, domain error and cancellation. Run the existing regression tests.
+
 ## Later candidate phases
 
 After evaluating the contract-only comparison, discuss additional changes:
 
-1. Separate registry/dispatch from the loop, while preserving its execution semantics.
-2. Distinguish argument-structure errors from domain errors; consider a structured result envelope.
-3. Test system-level dependency guidance and a model/API-supported single-call mode separately. Do not silently discard extra tool calls.
-4. Compare recovery and cost against baseline.
+1. Distinguish argument-structure errors from domain errors; consider a structured result envelope.
+2. Test system-level dependency guidance and a model/API-supported single-call mode separately. Do not silently discard extra tool calls.
+3. Compare recovery and cost against baseline.
 
 No DAG scheduler, permission manager, external write tools or persistent sessions in this phase. No release tag until verification and approval.
 
