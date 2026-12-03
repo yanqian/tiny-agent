@@ -42,3 +42,20 @@ Task completed correctly. The input grew by 47 then 46 tokens. This is one obser
 ### Phase 3A.2: local estimate
 
 The author added tokenizer v0.8.1 and go.sum. The library's tokenizer.go at v0.8.1 exposes Codec.Count and ForModel; gpt-4o-mini resolves via the gpt-4o- prefix to o200k_base. Unknown models fail explicitly when estimation is enabled. Count the JSON representation of messages and tool definitions together as a simple reproducible proxy. This includes call IDs, arguments, schema and role strings but does not reconstruct provider serialization; it can overestimate or underestimate. No claim of a hard provider token bound. Keep the estimate opt-in via -trace-estimate and retain full history. Compare with -trace-usage in the same run. CI and live estimate comparison pending.
+
+### Phase 3A.2: observed JSON estimate (author-supplied trace)
+
+Same incident investigation, model gpt-4o-mini-2024-07-18, full history. Exact local SHA not supplied; JSON estimator implementation on branch at 7adadeb3a0ebf6017c042ed2d9baab6f1043eaa9.
+
+| Call | Messages | JSON estimate | Actual input | Output | Cached | Estimate minus actual |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 2 | 273 | 223 | 17 | 0 | 50 |
+| 2 | 4 | 379 | 270 | 15 | 0 | 109 |
+| 3 | 6 | 477 | 316 | 91 | 0 | 161 |
+| Total | | 1129 | 809 | 123 | 0 | 320 |
+
+The task completed correctly. JSON overestimated by 22.4%, 40.4%, and 50.9% respectively; cumulative overestimate 39.6%. Incremental estimates were +106 and +98 versus actual +47 and +46. JSON field names, escaping and framing are plausible contributors, not separately measured causes. This trace does not establish a universal overestimation bound.
+
+### Phase 3A.3: field-based comparison
+
+Retain the JSON estimator unchanged. Count role, content, tool call IDs, call type, function names and arguments, tool result correlation IDs, tool type, names, descriptions and compact parameter schema separately. Add heuristic framing allowances: 3 tokens per request, 3 per message, 4 per tool call, 7 per tool definition. These are initial experimental constants, not a documented provider serialization algorithm or fitted coefficients. Count IDs conservatively; actual provider handling is unknown. Both estimates are computed from the same messages and definitions before each model call; the provider usage is recorded afterward. No change to requests or history selection. Compare absolute and relative errors; avoid claiming accuracy from a single short trace. CI and live comparison pending.

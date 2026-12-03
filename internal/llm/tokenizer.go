@@ -36,3 +36,48 @@ func (e *TokenizerEstimator) Estimate(messages []Message, tools []Tool) (int, er
 	}
 	return e.codec.Count(string(input))
 }
+
+// EstimateFields counts semantic field values separately and adds explicit
+// framing allowances. The allowances are heuristic, not provider guarantees.
+func (e *TokenizerEstimator) EstimateFields(messages []Message, tools []Tool) (int, error) {
+	const (
+		replyOverhead   = 3
+		messageOverhead = 3
+		callOverhead    = 4
+		toolOverhead    = 7
+	)
+	total := replyOverhead
+	add := func(values ...string) error {
+		for _, value := range values {
+			n, err := e.codec.Count(value)
+			if err != nil {
+				return err
+			}
+			total += n
+		}
+		return nil
+	}
+	for _, message := range messages {
+		total += messageOverhead
+		if err := add(message.Role, message.Content, message.ToolCallID); err != nil {
+			return 0, err
+		}
+		for _, call := range message.ToolCalls {
+			total += callOverhead
+			if err := add(call.ID, call.Type, call.Function.Name, call.Function.Arguments); err != nil {
+				return 0, err
+			}
+		}
+	}
+	for _, tool := range tools {
+		total += toolOverhead
+		schema, err := json.Marshal(tool.Function.Parameters)
+		if err != nil {
+			return 0, err
+		}
+		if err := add(tool.Type, tool.Function.Name, tool.Function.Description, string(schema)); err != nil {
+			return 0, err
+		}
+	}
+	return total, nil
+}
