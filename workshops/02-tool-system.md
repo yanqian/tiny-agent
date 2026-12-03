@@ -59,7 +59,7 @@ Success criteria: report checkout failures, retrieve 120 failed requests in the 
 | A | 3 | | | | | |
 | B | 3 | | | | | |
 
-Record both failures and successes. Debug output contains raw arguments and observations; use only non-sensitive data. No live results have been supplied for these variants yet.
+Record both failures and successes. Debug output contains raw arguments and observations; use only non-sensitive data. The project author's six observed runs are recorded in [Part 2, Section 6](../articles/02-tool-system.md). Your results may differ.
 
 ## 5. Discussion
 
