@@ -28,6 +28,7 @@ func run() error {
 	model := flag.String("model", os.Getenv("OPENAI_MODEL"), "model supporting Chat Completions tools")
 	debug := flag.Bool("debug", false, "log raw tool arguments and observations (synthetic data only)")
 	traceUsage := flag.Bool("trace-usage", false, "log provider token usage for each model call")
+	compact := flag.Bool("compact", false, "summarize older interaction groups when the context budget is exceeded")
 	contextBudget := flag.Int("context-budget", 0, "estimated input token budget (0 disables context selection)")
 	traceEstimate := flag.Bool("trace-estimate", false, "compare JSON and field input estimates with and without correlation IDs")
 	contract := flag.String("tool-contract", "documented", "tool descriptions: baseline or documented")
@@ -35,6 +36,9 @@ func run() error {
 	recoveryPolicy := flag.String("recovery-policy", "baseline", "system recovery guidance: baseline or guided")
 	toolCalls := flag.String("tool-calls", "multiple", "model tool calls per response: multiple or single")
 	flag.Parse()
+	if *compact && *contextBudget <= 0 {
+		return fmt.Errorf("compaction requires a positive context budget")
+	}
 	if *contextBudget < 0 {
 		return fmt.Errorf("context budget must be non-negative")
 	}
@@ -88,6 +92,7 @@ func run() error {
 		TraceUsage:     *traceUsage,
 		Estimator:      estimator,
 		Context:        manager,
+		Compact:        *compact,
 		Trace:          func(s string) { fmt.Fprintln(os.Stderr, s) },
 	}
 	answer, err := a.Run(ctx, strings.Join(flag.Args(), " "))

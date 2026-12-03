@@ -27,11 +27,15 @@ type Agent struct {
 	TraceUsage bool
 	Estimator  *llm.TokenizerEstimator
 	Context    *contextmanager.Manager
+	Compact    bool
 }
 
 func (a Agent) Run(ctx context.Context, input string) (string, error) {
 	if a.MaxSteps <= 0 || a.Model == nil || strings.TrimSpace(input) == "" {
 		return "", errors.New("model, positive budget and input required")
+	}
+	if a.Compact && a.Context == nil {
+		return "", errors.New("compaction requires a context budget")
 	}
 	prompt, err := a.RecoveryPolicy.systemPrompt()
 	if err != nil {
@@ -46,18 +50,58 @@ func (a Agent) Run(ctx context.Context, input string) (string, error) {
 		{Role: "system", Content: prompt},
 		{Role: "user", Content: input},
 	}
-	for step := 1; step <= a.MaxSteps; step++ {
+	var compactState contextmanager.CompactionState
+	modelCalls := 0
+	for step := 1; modelCalls < a.MaxSteps; step++ {
 		if err := ctx.Err(); err != nil {
 			return "", err
 		}
 		messages := history
 		if a.Context != nil {
-			messages, err = a.Context.Build(history, definitions)
+			if a.Compact {
+				before := compactState.Through
+				messages, compactState, err = a.Context.BuildCompact(ctx, history, definitions, compactState, func(ctx context.Context, request []llm.Message) (string, error) {
+					// Leave one model call for the main loop after compaction.
+					if modelCalls+1 >= a.MaxSteps {
+						return "", ErrBudget
+					}
+					if err := ctx.Err(); err != nil {
+						return "", err
+					}
+					modelCalls++
+					a.log(fmt.Sprintf("step %d: compaction model call=%d", step, modelCalls))
+					response, err := a.Model.Generate(ctx, request, nil)
+					if err != nil {
+						return "", err
+					}
+					a.log(fmt.Sprintf("step %d: compaction result", step))
+					if a.TraceUsage {
+						a.logUsage(step, len(request), response)
+					}
+					if response.Message.Role != "assistant" || len(response.Message.ToolCalls) != 0 {
+						return "", errors.New("invalid compaction response")
+					}
+					return response.Message.Content, ctx.Err()
+				})
+				if err == nil && compactState.Summary != "" && compactState.Through != before {
+					a.log(fmt.Sprintf("step %d: compacted_through=%d", step, compactState.Through))
+					if a.DebugTools {
+						a.log(fmt.Sprintf("  summary=%q", compactState.Summary))
+					}
+				}
+			} else {
+				messages, err = a.Context.Build(history, definitions)
+			}
 			if err != nil {
 				return "", fmt.Errorf("build context at step %d: %w", step, err)
 			}
-			a.log(fmt.Sprintf("step %d: context history_messages=%d selected_messages=%d dropped_messages=%d budget=%d",
-				step, len(history), len(messages), len(history)-len(messages), a.Context.InputBudget))
+			if a.Compact && compactState.Summary != "" {
+				a.log(fmt.Sprintf("step %d: context history_messages=%d selected_messages=%d compacted_messages=%d budget=%d",
+					step, len(history), len(messages), compactState.Through-2, a.Context.InputBudget))
+			} else {
+				a.log(fmt.Sprintf("step %d: context history_messages=%d selected_messages=%d dropped_messages=%d budget=%d",
+					step, len(history), len(messages), len(history)-len(messages), a.Context.InputBudget))
+			}
 		}
 		if err := ctx.Err(); err != nil {
 			return "", err
@@ -78,6 +122,7 @@ func (a Agent) Run(ctx context.Context, input string) (string, error) {
 			}
 			a.log(fmt.Sprintf("step %d: json_estimate=%d field_estimate=%d field_without_ids=%d", step, estimated, fields, withoutIDs))
 		}
+		modelCalls++
 		response, err := a.Model.Generate(ctx, messages, definitions)
 		if err != nil {
 			return "", err
@@ -101,7 +146,7 @@ func (a Agent) Run(ctx context.Context, input string) (string, error) {
 			return reply.Content, nil
 		}
 		// Do not execute tools if we cannot send their results back to the model.
-		if step == a.MaxSteps {
+		if modelCalls == a.MaxSteps {
 			return "", ErrBudget
 		}
 		seen := make(map[string]bool)

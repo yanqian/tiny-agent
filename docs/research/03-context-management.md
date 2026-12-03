@@ -103,3 +103,22 @@ After fast-forward to 4c4067d8e8189ed2125c492662a31386c1d80817, the author ran g
 ### Phase 3C integration
 
 The Agent retains full history but calls Manager.Build before Generate when configured. Selection is opt-in via -context-budget (0 disables, negative rejected); the budget uses the no-ID field estimate. Estimate and actual usage traces refer to selected input, while context traces report original/selected/dropped message counts. Scripted tests compare repeated interactions with and without a budget, verify protocol validity and latest-result retention, and check that an oversized prefix or latest group prevents another model call. Current integration validation pending. For a live demonstration, compare the same incident prompt at budget 0 and 310 with the recorded model snapshot; earlier traces estimated 251, 295, 339, so 310 is an experimental threshold, not a guaranteed fit. Dropping the incident observation may remove impact details even if the metric is retained. Record semantic completion separately from budget compliance.
+
+### Phase 3C observed bounded/unbounded pair
+
+Author-supplied trace, gpt-4o-mini-2024-07-18, branch implementation 3ba47308f1d9b7d9815ef2a9629a5a4ba9fec511 (exact local SHA not supplied). Main CI run 47080089250 passed on that revision.
+
+| Metric | Unbounded | Sliding window 310 |
+| --- | ---: | ---: |
+| Main model calls | 3 | 8 |
+| Executed tools | 2 | 7 |
+| Input tokens | 809 | 2110 |
+| Output tokens | 111 | 128 |
+| Max observed input | 316 | 270 |
+| Completed | yes | no |
+
+The bounded run selected 2,4,4,4,4,4,4,4 messages from history lengths 2,4,6,8,10,12,14,16. Local no-ID estimates were 251 then 295 for every subsequent call. Actual inputs were 223,270,269,270,269,270,269,270. Every cache count was zero. Incident and metric requests alternated because only the latest interaction fit; the eighth model response requested a tool but execution was prevented by MaxSteps. The evidence supports protocol-preserving selection and budget compliance on this pair, not semantic completeness. Lower per-request input did not imply lower total usage. This is one pair, not a general success-rate estimate.
+
+### Phase 3D — optional rolling compaction
+
+Author approved adding minimal LLM compaction after the observed semantic loss. Keep the baseline and sliding window unchanged. On overflow, compact older groups (all uncompacted groups except the newest) once into a short rolling summary, using the original goal and previous summary. Keep the newest complete group unchanged. State is local to Run; advance the exclusive original-history offset only after the summary fits. Represent summary as an assistant message, not a system instruction; original system and user messages remain unchanged. Auxiliary request has no tools and consumes the same MaxSteps budget, with one call reserved for the next main inference. Usage traces include auxiliary calls. The main estimated budget applies to the selected main request, not the auxiliary request; the latter may exceed 310 and its actual usage must be counted. If even the minimum context or compacted result does not fit, fail explicitly; no repeated compression attempt. No guarantee of summary fidelity or fit. Validation pending.
