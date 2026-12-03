@@ -1,6 +1,6 @@
 # Part 3 — Context Management
 
-Status: initial scope approved; Phase 3A live traces recorded; Phase 3B author-reported local tests and vet passed; Phase 3C CI passed and live comparison recorded; Phase 3D optional compaction implemented; PR CI and exploratory live validation recorded. Release candidate, article review and final smoke test pending.
+Status: initial scope approved; Phase 3A live traces recorded; Phase 3B author-reported local tests and vet passed; Phase 3C CI passed and live comparison recorded; Phase 3D optional compaction implemented; PR CI and exploratory live validation recorded. Article and architecture reviewed by the author; default-configuration smoke test passed. Release tag pending.
 
 ## Contract
 
@@ -29,3 +29,7 @@ Deterministic tests: pinned-only, exact budget, multi-call atomicity, contiguous
 - At most one compaction attempt per build. Fixed/latest overflow, empty or invalid model response, summary overflow and provider errors terminate explicitly.
 - Auxiliary calls share MaxSteps and timeout; reserve one main call. Main input budget does not constrain auxiliary input; log actual usage of both types. Compaction overhead counts toward the total comparison.
 - Tests cover incremental state, reuse without recompression, oversized results, and total model-call budget. Live validation recorded: budget 310 failed with estimated size 319; budget 325 returned an answer with partial semantic loss. PR CI passed for ea6de8c; see research notes. No universal completion or exact provider budget guarantee.
+
+## Final validation
+
+The author supplied a successful default-configuration smoke test: three main model calls, two executed tools, no tool errors; correct qualitative impact, unknown affected-user count, related metric checkout_errors, and 120 failed requests in five minutes (not unique users). Exact local SHA and model snapshot were not included in this final trace. [PR CI run 47133764350](https://github.com/yanqian/tiny-agent/actions/runs/47133764350) passed on code-identical revision `a01d0a9e1f468720fa401ec1b24bb2812c800426`. No new Go changes in this final documentation update.

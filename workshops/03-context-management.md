@@ -8,14 +8,14 @@ Go 1.26.1 or newer. Save local changes before switching.
 
 ```bash
 git fetch origin
-git switch part-03-context-management
+git switch main
 git pull --ff-only
 go mod download
 go test ./...
 go vet ./...
 ```
 
-If the branch does not exist locally, use `git switch --track origin/part-03-context-management`. For API key setup see [Workshop 01](01-agent-loop.md). Set OPENAI_MODEL to an available tool-capable model; the recorded experiments used gpt-4o-mini-2024-07-18. Token estimation requires a model supported by the tokenizer.
+For pre-merge review, use `part-03-context-management` instead. Once v0.3.0 is published, use `git switch --detach v0.3.0` for the frozen implementation. For API key setup see [Workshop 01](01-agent-loop.md). Set OPENAI_MODEL to an available tool-capable model; the recorded experiments used gpt-4o-mini-2024-07-18. Token estimation requires a model supported by the tokenizer.
 
 The fixtures are synthetic. Live calls can incur charges. Debug prints raw tool inputs, observations and summaries.
 

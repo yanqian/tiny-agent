@@ -217,3 +217,7 @@ A stronger candidate is to separate deterministic execution records (tool name, 
 Potential future validation: compare fact-only and task-state summaries using the same original observations, budget and model; measure exact fact retention, next action, repeat calls, completion quality and total usage separately. Distinguish summary generation failures from failures to use an adequate summary. This is an open research direction, not a result or a committed architecture. Revisit in Session & State Management and Reliability & Observability; no additional Part 3 implementation or live experiments planned.
 
 **Conclusion:** useful compaction must preserve actionable task state as well as factual content. Exact semantic or behavioral equivalence is not guaranteed by a smaller, protocol-valid request.
+
+## Final default smoke test
+
+Author-supplied trace: default full-history mode, three main model calls, two successful tool executions (read_incident demo-42, then read_metric checkout_errors). Final report accurately preserved checkout failures for some users, unknown affected-user count, and 120 failed requests over five minutes, explicitly not a unique-user count. Exact local SHA, model and usage were not included; no token counts inferred. This is a separate regression smoke test, not an additional controlled comparison. The author approved the revised architecture layout. [PR CI](https://github.com/yanqian/tiny-agent/actions/runs/47133764350) passed on a01d0a9; final documentation changes do not modify Go code.

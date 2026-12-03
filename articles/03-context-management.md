@@ -35,7 +35,7 @@ The API reports actual token usage after inference. But the harness needs to dec
 
 We use a local tokenizer to estimate input size, including the system prompt, user goal, tool definitions and selected history. The API's actual usage remains available for observation.
 
-Counting the entire JSON request turned out to be a poor approximation in our small experiment. Counting individual fields and omitting correlation IDs from the estimate gave a closer result. The IDs themselves remain unchanged in the actual request.
+Counting the JSON representation of messages and tool definitions turned out to be a poor approximation in our small experiment. Counting individual fields and omitting correlation IDs from the estimate gave a closer result. The IDs themselves remain unchanged in the actual request.
 
 On one three-call trace, the JSON estimate was 1,133 tokens, the field-based estimate without IDs was 885, and the API reported 809. This does not prove how the provider encodes IDs, nor guarantee that our estimate is always conservative. The [research notes](../docs/research/03-context-management.md) contain the detailed comparisons.
 
