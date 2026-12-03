@@ -105,3 +105,18 @@ Guided trial 1 explicitly distinguished checkout_errors (the related metric) fro
 Task completion was 1/3 baseline versus 0/3 guided. Conditional recovery was 0/2 versus 0/3. Aggregate model calls were seven versus six, and both variants made six tool calls. The guided instructions did not produce recovery in this sample. We cannot conclude that guidance reduces performance, that all prompts are ineffective, or that the model is intrinsically incapable of recovery. This is a small exploratory comparison with an unpinned model alias and no recorded sampling configuration, token usage or latency.
 
 **Guidance is not enforcement.** The runtime currently accepts a nonempty final answer with no tool calls even when the requested metric was never retrieved. That is normal loop termination, not verified task completion. A next candidate experiment is a provider-enforced single-call-per-response setting, which targets premature batching rather than recovery. A bounded, task-specific completion check is a separate possible intervention; neither is implemented here.
+
+## Phase 2E — Call generation comparison
+
+Model alias: `gpt-4o-mini`. Revision: `84d36eb7473885c28a03788f030bbd1738fdfbc1`. Three alternating pairs per workload, twelve total tasks. Each run executed exactly two tools.
+
+| Workload | Mode | Trials | Model calls/run | Max calls/response | Total tool errors | Core completion |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| Dependent | Multiple | 3 | 2 | 2 | 3 | 0/3 |
+| Dependent | Single | 3 | 3 | 1 | 0 | 3/3 |
+| Independent | Multiple | 3 | 2 | 2 | 0 | 3/3 |
+| Independent | Single | 3 | 3 | 1 | 0 | 3/3 |
+
+In each dependent/multiple run, the model requested the metric demo-42 instead of checkout_errors and stopped without recovery. Each dependent/single run observed the incident first and then successfully queried checkout_errors. Both independent modes retrieved both records; multiple used two instead of three model invocations. Handlers were sequential in every case.
+
+Core completion measures retrieval and the required report, not perfect faithfulness. Dependent/single trial 3 speculated that the affected-user count could be higher than the request count; independent/single trial 2 suggested it was likely no greater than the request count. Neither comparison is established for the entire incident by a five-minute request count. Sampling parameters, latency, token usage and a pinned model snapshot were not recorded. These results describe this fixture and small sample only.

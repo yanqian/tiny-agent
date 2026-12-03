@@ -1,6 +1,6 @@
 # Workshop 02 — Tool Contract Experiments
 
-Companion to [Part 2](../articles/02-tool-system.md). This initial exercise compares tool descriptions only. Runtime and orchestration experiments will follow.
+Companion to [Part 2](../articles/02-tool-system.md). This workshop reproduces the four exploratory comparisons and the final release-candidate smoke test.
 
 ## 0. Setup
 
@@ -24,12 +24,12 @@ go vet ./...
 go run ./cmd/tiny-agent -h
 ```
 
-The new -tool-contract option selects baseline or documented descriptions. It must appear before the prompt. The default is baseline. The tests should verify that the variants differ only in descriptions.
+The new -tool-contract option selects baseline or documented descriptions. It must appear before the prompt. The CLI default is documented; historical comparisons explicitly select baseline or documented. The tests should verify that the variants differ only in descriptions.
 
 ## 2. Experiment A — original contract
 
 ```bash
-go run ./cmd/tiny-agent -debug -tool-contract baseline \
+go run ./cmd/tiny-agent -debug -tool-contract baseline -tool-result text -recovery-policy baseline -tool-calls multiple \
   "Investigate demo-42. Report the impact and unknowns. Look up its related metric."
 ```
 
@@ -38,7 +38,7 @@ Record the actual trace. Part 1 observed a same-response dependency failure, but
 ## 3. Experiment B — documented contract
 
 ```bash
-go run ./cmd/tiny-agent -debug -tool-contract documented \
+go run ./cmd/tiny-agent -debug -tool-contract documented -tool-result text -recovery-policy baseline -tool-calls multiple \
   "Investigate demo-42. Report the impact and unknowns. Look up its related metric."
 ```
 
@@ -59,7 +59,7 @@ Success criteria: report checkout failures, retrieve 120 failed requests in the 
 | A | 3 | | | | | |
 | B | 3 | | | | | |
 
-Record both failures and successes. Debug output contains raw arguments and observations; use only non-sensitive data. The project author's six observed runs are recorded in [Part 2, Section 6](../articles/02-tool-system.md). Your results may differ.
+Record both failures and successes. Debug output contains raw arguments and observations; use only non-sensitive data. The project author's six observed runs are recorded in [Part 2, Section 2](../articles/02-tool-system.md). Your results may differ.
 
 ## 5. Discussion
 
@@ -113,7 +113,7 @@ The text variant preserves the old observation. The structured variant adds stat
 | text | 3 | | | | | |
 | structured | 3 | | | | | |
 
-For attribution, inspect the final answer or subsequent action: a failure for demo-42 does not imply checkout_errors is absent. For recovery, look for a subsequent read_metric call using checkout_errors that succeeds. If the initial lookup succeeds, recovery is not applicable. Keep these runs in the task-success denominator but not the recovery denominator. Record raw traces only for synthetic data. The author's eight runs are recorded in [Part 2, Section 5](../articles/02-tool-system.md#53-observed-error-recovery-results). Neither format recovered; structured errors improved attribution in the three repeated pairs. Your results may differ.
+For attribution, inspect the final answer or subsequent action: a failure for demo-42 does not imply checkout_errors is absent. For recovery, look for a subsequent read_metric call using checkout_errors that succeeds. If the initial lookup succeeds, recovery is not applicable. Keep these runs in the task-success denominator but not the recovery denominator. Record raw traces only for synthetic data. The author's eight runs are recorded in [Part 2, Section 5](../articles/02-tool-system.md#43-observed-error-recovery-results). Neither format recovered; structured errors improved attribution in the three repeated pairs. Your results may differ.
 
 ## 8. Recovery guidance comparison — Phase 2D
 
@@ -145,7 +145,7 @@ done
 | baseline | 3 | | | | | |
 | guided | 3 | | | | | |
 
-A successful corrected lookup after a failed lookup counts as recovery. If the first lookup succeeds, report prevention separately and mark recovery N/A. If the model terminates after an error, inspect whether it accurately identifies the failed request. Task completion uses the same criteria as the contract comparison. Scripted tests establish configuration and loop behavior, not live model compliance. The author's six observed runs are recorded in [Part 2, Section 5.5](../articles/02-tool-system.md#55-observed-recovery-guidance-results). Baseline completed one task without error; neither policy recovered from a failed lookup. Your results may differ.
+A successful corrected lookup after a failed lookup counts as recovery. If the first lookup succeeds, report prevention separately and mark recovery N/A. If the model terminates after an error, inspect whether it accurately identifies the failed request. Task completion uses the same criteria as the contract comparison. Scripted tests establish configuration and loop behavior, not live model compliance. The author's six observed runs are recorded in [Part 2, Section 5.2](../articles/02-tool-system.md#52-observed-recovery-guidance-results). Baseline completed one task without error; neither policy recovered from a failed lookup. Your results may differ.
 
 ## 9. Single vs multiple tool calls — Phase 2E
 
@@ -175,4 +175,17 @@ for workload in dependent independent; do
 done
 ```
 
-This runs twelve live tasks and may incur API charges. Compare within each workload rather than pooling them. Success requires both fixture results, 120 failed requests in five minutes, and unknown affected-user count. Record the maximum calls in a model response, total model calls, total tool calls, errors and task completion. A provider rejection or policy violation is an execution failure, not a successful single-call run. The independent prompt supplies both keys, so it tests batching efficiency rather than dependency discovery. Results pending.
+This runs twelve live tasks and may incur API charges. Compare within each workload rather than pooling them. Success requires both fixture results, 120 failed requests in five minutes, and unknown affected-user count. Record the maximum calls in a model response, total model calls, total tool calls, errors and task completion. A provider rejection or policy violation is an execution failure, not a successful single-call run. The independent prompt supplies both keys, so it tests batching efficiency rather than dependency discovery. The twelve observed runs are recorded in [Section 6.3](../articles/02-tool-system.md#63-observed-results).
+
+## 10. Final configuration smoke test
+
+```bash
+go fmt ./...
+go test -v ./...
+go vet ./...
+gofmt -l .
+go run ./cmd/tiny-agent -h
+go run ./cmd/tiny-agent -debug "Investigate demo-42. Report the impact and unknowns. Look up its related metric."
+```
+
+The default CLI configuration is documented / structured / baseline / multiple. Verify both fixtures are retrieved and the final answer states 120 failed requests in five minutes, with affected-user count unknown. Report any failure; do not assume prior single-variable experiments validate the combined defaults. To reproduce Part 1 behavior in the current code, explicitly select baseline / text / baseline / multiple. For the original source use v0.1.0.

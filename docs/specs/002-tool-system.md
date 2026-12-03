@@ -1,6 +1,6 @@
 # Part 2 — Tool System
 
-Status: Phase 2A live comparison recorded (baseline 0/3, documented 3/3); Phase 2B runtime extraction implemented. Automated checks passed using a Go 1.23.2 validation copy with matching Go file blobs and a temporary lower go.mod requirement; repository Go 1.26.1 checks and live post-refactor smoke test remain pending. Phase 2C structured error observations implemented; eight live trials recorded; automated validation for this revision pending. Phase 2D recovery guidance implemented; six live trials recorded; automated validation pending. Phase 2E single-call mode implemented; automated and live validation pending.
+Status: Phase 2A live comparison recorded (baseline 0/3, documented 3/3); Phase 2B runtime extraction implemented. Automated checks passed using a Go 1.23.2 validation copy with matching Go file blobs and a temporary lower go.mod requirement; repository Go 1.26.1 checks and live post-refactor smoke test remain pending. Phase 2C structured error observations implemented; eight live trials recorded; automated validation for this revision pending. Phase 2D recovery guidance implemented; six live trials recorded; automated validation pending. Phase 2E implemented; twelve observed live runs recorded. Final release-candidate automated and combined-default live validation pending.
 
 ## Goal
 
@@ -56,7 +56,7 @@ Revision 8bc6f215be297b0291bf2faae1562ade0caba8e8: all ten Go files matched the 
 - Reject any single-mode response with more than one tool call before dispatch; never truncate the batch.
 - Compare dependent and independent two-tool requests separately, with baseline contract, structured results, baseline recovery, same model and run limits.
 - Record call counts, errors and task completion. Report recovery only when an error occurred. No actual concurrency, retries or completion gate added.
-- HTTP mock tests cover request JSON and zero/one/multiple response cases. Automated and live validation pending.
+- HTTP mock tests cover request JSON and zero/one/multiple response cases. Live comparison recorded; final automated validation pending.
 
 ## Later candidate phases
 
@@ -70,3 +70,7 @@ No DAG scheduler, permission manager, external write tools or persistent session
 See [research notes](../research/02-tool-system.md) and [workshop](../../workshops/02-tool-system.md).
 
 See the [observed results](../research/02-tool-system.md#observed-results--contract-only-comparison) for limitations and next steps.
+
+## Release candidate defaults
+
+CLI: documented contract, structured error observations, baseline recovery, multiple call generation. Preserve explicit historical variants. Final target-toolchain CI and combined-default smoke test are release gates; do not tag before verification.
