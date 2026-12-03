@@ -120,3 +120,7 @@ Model alias: `gpt-4o-mini`. Revision: `84d36eb7473885c28a03788f030bbd1738fdfbc1`
 In each dependent/multiple run, the model requested the metric demo-42 instead of checkout_errors and stopped without recovery. Each dependent/single run observed the incident first and then successfully queried checkout_errors. Both independent modes retrieved both records; multiple used two instead of three model invocations. Handlers were sequential in every case.
 
 Core completion measures retrieval and the required report, not perfect faithfulness. Dependent/single trial 3 speculated that the affected-user count could be higher than the request count; independent/single trial 2 suggested it was likely no greater than the request count. Neither comparison is established for the entire incident by a five-minute request count. Sampling parameters, latency, token usage and a pinned model snapshot were not recorded. These results describe this fixture and small sample only.
+
+## Detailed narrative and reproduction
+
+The [archived experiment narrative](02-tool-system-experiments.md) preserves the longer release-candidate article, including representative traces, methodology and negative results. The [advanced workshop](../../workshops/02-tool-system-advanced.md) retains the full reproduction exercises. The main article and main workshop deliberately focus on the contract comparison and deterministic runtime checks.
