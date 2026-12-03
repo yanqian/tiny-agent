@@ -4,7 +4,7 @@
 
 [![Go checks](https://github.com/yanqian/tiny-agent/actions/workflows/go-checks.yml/badge.svg?branch=main)](https://github.com/yanqian/tiny-agent/actions/workflows/go-checks.yml)
 [![Go 1.26.1+](https://img.shields.io/badge/Go-1.26.1%2B-00ADD8?logo=go&logoColor=white)](go.mod)
-[![Part 1 — v0.1.0](https://img.shields.io/badge/Part%201-v0.1.0-blue)](https://github.com/yanqian/tiny-agent/tree/v0.1.0)
+[![Latest version — v0.2.0](https://img.shields.io/badge/Latest%20version-v0.2.0-blue)](https://github.com/yanqian/tiny-agent/tree/v0.2.0)
 
 > Building an AI agent is not just an AI problem. It is a systems engineering problem.
 
@@ -18,7 +18,7 @@ Each completed part includes an article, runnable source code, a hands-on worksh
 
 Part 1 starts with a single model invocation and evolves it into a bounded agent loop with tool calling, an in-memory message history, cancellation, and deterministic tests. Two real API experiments demonstrate why a working loop alone does not guarantee task completion.
 
-Part 2 adds a concrete Tool Runtime, better contracts, typed errors, recovery guidance and configurable tool-call generation. Four comparisons cover 32 real API tasks.
+Part 2 treats tools as APIs for an LLM, separates tool definitions from execution, and introduces a concrete runtime and typed errors. The core article focuses on the contract comparison; detailed research preserves 32 exploratory API tasks.
 
 ![The current architecture of Tiny Agent](articles/assets/02-current-architecture.svg)
 
@@ -27,7 +27,7 @@ Part 2 adds a concrete Tool Runtime, better contracts, typed errors, recovery gu
 | Part | Topic | Article | Workshop | Version |
 | --- | --- | --- | --- | --- |
 | 01 | Agent Loop | [Read](articles/01-agent-loop.md) | [Run](workshops/01-agent-loop.md) | [v0.1.0](https://github.com/yanqian/tiny-agent/tree/v0.1.0) |
-| 02 | Tool System | [Read](articles/02-tool-system.md) | [Run](workshops/02-tool-system.md) | Validated; tag pending |
+| 02 | Tool System | [Read](articles/02-tool-system.md) | [Run](workshops/02-tool-system.md) | [v0.2.0](https://github.com/yanqian/tiny-agent/tree/v0.2.0) |
 | 03 | Context Management | Planned | — | — |
 | 04 | Steering & Interruptions | Planned | — | — |
 | 05 | Permission & Security | Planned | — | — |
@@ -43,11 +43,12 @@ See the [roadmap](ROADMAP.md) for research questions and planned versions. Futur
 
 Requirements: Git and Go 1.26.1 or newer. Live exercises additionally require an OpenAI API key and access to a model supporting Chat Completions function calling.
 
-Clone the repository to try the current implementation:
+Clone the repository and check out the latest completed version:
 
 ```bash
 git clone https://github.com/yanqian/tiny-agent.git
 cd tiny-agent
+git switch --detach v0.2.0
 ```
 
 Run the deterministic tests without an API key:
@@ -74,7 +75,7 @@ The demo tools use synthetic incident and metric records. Live model behavior ca
 
 For Part 2, see [Workshop 02](workshops/02-tool-system.md) for experiments and default configuration.
 
-For the original Part 1 implementation, use `git switch --detach v0.1.0`. The Part 2 version tag is pending publication.
+Use `v0.1.0` for Part 1 and `v0.2.0` for Part 2. The main branch may include later documentation or development changes. Next: Part 3 — Context Management.
 
 ## Hands-on workshops
 
@@ -89,6 +90,7 @@ Start with [Workshop 01 — Run and Explore the Agent Loop](workshops/01-agent-l
 - Prefer deterministic code for execution and control; use models for semantic decisions.
 - Keep the harness in control of execution limits and tool dispatch.
 - Learn from real experiments, including failures.
+- Research deeply. Explain simply: keep articles focused and archive detailed experiments in research notes.
 - Distinguish harness correctness from agent task quality.
 
 ## Project structure
@@ -99,7 +101,7 @@ tiny-agent/
 ├── internal/
 │   ├── agent/        Agent loop and tests
 │   ├── llm/          Model interface and API adapter
-│   └── tool/         Tool definitions and demo handlers
+│   └── tool/         Tool contracts, runtime and handlers
 ├── articles/         Technical articles and SVG diagrams
 ├── workshops/        Hands-on exercises
 ├── docs/             Research notes, specifications, decisions
