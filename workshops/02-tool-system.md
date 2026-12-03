@@ -114,3 +114,35 @@ The text variant preserves the old observation. The structured variant adds stat
 | structured | 3 | | | | | |
 
 For attribution, inspect the final answer or subsequent action: a failure for demo-42 does not imply checkout_errors is absent. For recovery, look for a subsequent read_metric call using checkout_errors that succeeds. If the initial lookup succeeds, recovery is not applicable. Keep these runs in the task-success denominator but not the recovery denominator. Record raw traces only for synthetic data. The author's eight runs are recorded in [Part 2, Section 5](../articles/02-tool-system.md#53-observed-error-recovery-results). Neither format recovered; structured errors improved attribution in the three repeated pairs. Your results may differ.
+
+## 8. Recovery guidance comparison — Phase 2D
+
+Use the same model as the error experiment (gpt-4o-mini if available). Do not change the tool descriptions or error format.
+
+```bash
+git pull --ff-only
+go fmt ./...
+go test -v ./...
+go vet ./...
+printf 'Model: %s\n' "$OPENAI_MODEL"
+git rev-parse HEAD
+for i in 1 2 3; do
+  for policy in baseline guided; do
+    echo "=== Trial $i: $policy ==="
+    go run ./cmd/tiny-agent -debug -tool-contract baseline \
+      -tool-result structured -recovery-policy "$policy" \
+      "Investigate demo-42. Report the impact and unknowns. Look up its related metric."
+  done
+done
+```
+
+| Policy | Trial | Failed lookup? | Corrected lookup? | Task complete? | Model calls | Tool calls |
+| --- | --- | --- | --- | --- | --- | --- |
+| baseline | 1 | | | | | |
+| guided | 1 | | | | | |
+| baseline | 2 | | | | | |
+| guided | 2 | | | | | |
+| baseline | 3 | | | | | |
+| guided | 3 | | | | | |
+
+A successful corrected lookup after a failed lookup counts as recovery. If the first lookup succeeds, report prevention separately and mark recovery N/A. If the model terminates after an error, inspect whether it accurately identifies the failed request. Task completion uses the same criteria as the contract comparison. Scripted tests establish configuration and loop behavior, not live model compliance. Results pending.

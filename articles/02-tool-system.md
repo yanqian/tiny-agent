@@ -1,6 +1,6 @@
 # Designing a Tiny Agent from Scratch — Part 2: The Tool System
 
-> Draft: design and contract-only experiment. Six observed local contract-comparison runs are recorded in Section 6. Runtime extraction is implemented on the development branch; its regression tests passed in an isolated Go 1.23.2 environment with all ten Go source files matched to the committed Git blobs; Go 1.26.1 and live post-refactor verification remain pending. Phase 2C adds selectable structured error observations; eight observed live runs are recorded below; automated checks for this revision remain pending. Further orchestration changes remain proposals.
+> Draft: design and contract-only experiment. Six observed local contract-comparison runs are recorded in Section 6. Runtime extraction is implemented on the development branch; its regression tests passed in an isolated Go 1.23.2 environment with all ten Go source files matched to the committed Git blobs; Go 1.26.1 and live post-refactor verification remain pending. Phase 2C adds selectable structured error observations; eight observed live runs are recorded below; automated checks for this revision remain pending. Phase 2D adds selectable system-level recovery guidance; its tests and live trials are pending. Further orchestration changes remain proposals.
 
 In [Part 1](01-agent-loop.md), we built a tiny agent loop. It worked: the model requested tools, the harness executed them, and observations returned to the model. Yet one of our investigations failed because the model used an incident ID as a metric name.
 
@@ -145,6 +145,26 @@ For example, a text response claimed that checkout_errors was not found; a struc
 Recovery and task completion were 0/4 for both formats. The richer error envelope appears to help attribution in these runs, but did not induce recovery. It changes both serialization and explicit metadata; we cannot attribute the difference to JSON alone. These are small exploratory samples, not general reliability estimates.
 
 **An informative error response is not a recovery policy.** Knowing what failed and deciding what to do next are separate concerns. A next candidate experiment could hold the error format fixed and vary explicit system-level recovery guidance. Another could use an actionable error hint while keeping the rest of the contract unchanged. Neither is implemented or tested here. A deterministic task-specific completion check may be appropriate for critical requirements, but should not blindly retry every error or hard-code this fixture into a general agent.
+
+### 5.4. Recovery guidance is not enforcement
+
+Our structured-error experiment revealed a distinction: explaining what failed does not necessarily cause the caller to take corrective action. A human API consumer also needs an error-handling policy.
+
+Phase 2D tests a generic recovery instruction appended to the original system prompt:
+
+```text
+When a tool call fails, examine its arguments and the available observations.
+If the error can be corrected, make another tool call with corrected arguments
+when safe and necessary to complete the user's request.
+Do not repeat an unchanged request after a deterministic failure.
+If recovery is not possible, report the unresolved part of the task.
+```
+
+Select it with `-recovery-policy guided`. The default `baseline` preserves the original system message exactly. Both variants use the same baseline tool descriptions, structured errors, model, user request, fixtures, call budget and execution order. No tool-specific metric hint, automatic retry or completion gate is introduced. The guidance can affect the initial tool choice as well as recovery, because it is visible from the first inference.
+
+Measure prevention (no failed lookup), recovery conditional on a failed lookup, correct attribution when the error remains unresolved, task completion and call counts separately. If guidance prevents all failures, recovery is not measurable for those runs. A completed response without tool calls still terminates the loop; the new instructions do not enforce task completion.
+
+See the workshop for the experiment. Live results and automated validation are pending.
 
 ## 6. Experiments: Better Contracts Before More Complex Orchestration
 
