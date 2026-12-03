@@ -1,6 +1,6 @@
 # Part 2 — Tool System
 
-Status: Phase 2A live comparison recorded (baseline 0/3, documented 3/3); Phase 2B runtime extraction implemented. Automated checks passed using a Go 1.23.2 validation copy with matching Go file blobs and a temporary lower go.mod requirement; repository Go 1.26.1 checks and live post-refactor smoke test remain pending. Structured results and additional orchestration remain proposals.
+Status: Phase 2A live comparison recorded (baseline 0/3, documented 3/3); Phase 2B runtime extraction implemented. Automated checks passed using a Go 1.23.2 validation copy with matching Go file blobs and a temporary lower go.mod requirement; repository Go 1.26.1 checks and live post-refactor smoke test remain pending. Phase 2C structured error observations implemented; new validation and live trials pending. Additional orchestration remains a proposal.
 
 ## Goal
 
@@ -30,13 +30,22 @@ Improve the existing incident investigation tools without transferring the execu
 
 Revision 8bc6f215be297b0291bf2faae1562ade0caba8e8: all ten Go files matched the committed Git blob SHA values after formatting. go fmt ./..., gofmt -l ., go test -v ./..., go vet ./..., and CLI help succeeded in an isolated Go 1.23.2 environment. All twelve top-level tests passed. The temporary copy lowered the go.mod version requirement only; repository go.mod remains unchanged at Go 1.26.1. No new live API runs or target-toolchain CI results were obtained.
 
+## Phase 2C: error observation comparison
+
+- Add typed tool failures with stable codes and unchanged legacy error messages.
+- Add `-tool-result text|structured` (default text); reject invalid CLI values before model invocation.
+- Structured failures include status, tool, original arguments as a string, and error code/message. Successful outputs stay unchanged.
+- Keep baseline contract, prompt, fixtures, execution order and budgets fixed for the comparison. No retries or forced recovery.
+- Measure correct attribution and corrected lookup among failed-lookup runs; report runs without a failure separately. This tests the envelope and metadata together, not serialization alone.
+- Cancellation remains a fatal Go error; call-ID correlation stays in the agent.
+- Test legacy text, structured error codes, successful observation equivalence, invalid format, cancellation and agent message correlation. Validation pending for Phase 2C.
+
 ## Later candidate phases
 
 After evaluating the contract-only comparison, discuss additional changes:
 
-1. Distinguish argument-structure errors from domain errors; consider a structured result envelope.
-2. Test system-level dependency guidance and a model/API-supported single-call mode separately. Do not silently discard extra tool calls.
-3. Compare recovery and cost against baseline.
+1. Test system-level dependency guidance and a model/API-supported single-call mode separately. Do not silently discard extra tool calls.
+2. Compare recovery and cost against baseline.
 
 No DAG scheduler, permission manager, external write tools or persistent sessions in this phase. No release tag until verification and approval.
 

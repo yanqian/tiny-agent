@@ -3,7 +3,6 @@ package tool
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"io"
 	"strings"
 
@@ -21,13 +20,13 @@ func Demo() []Entry {
 	return []Entry{
 		entry("read_incident", "Read a synthetic incident record by incident ID.", "id", func(id string) (string, error) {
 			if id != "demo-42" {
-				return "", fmt.Errorf("incident not found")
+				return "", &Failure{Code: "INCIDENT_NOT_FOUND", Message: "incident not found"}
 			}
 			return "Checkout requests are failing for some users. Affected user count is unknown. Related metric: checkout_errors.", nil
 		}),
 		entry("read_metric", "Read a synthetic metric by name.", "name", func(name string) (string, error) {
 			if name != "checkout_errors" {
-				return "", fmt.Errorf("metric not found")
+				return "", &Failure{Code: "METRIC_NOT_FOUND", Message: "metric not found"}
 			}
 			return "120 failed checkout requests in the last 5 minutes; this is a request count, not a unique user count.", nil
 		}),
@@ -50,11 +49,11 @@ func entry(name, description, field string, run func(string) (string, error)) En
 			var args map[string]string
 			d := json.NewDecoder(strings.NewReader(raw))
 			if err := d.Decode(&args); err != nil {
-				return "", fmt.Errorf("invalid arguments")
+				return "", &Failure{Code: "INVALID_ARGUMENTS", Message: "invalid arguments"}
 			}
 			var extra any
 			if d.Decode(&extra) != io.EOF || len(args) != 1 || args[field] == "" {
-				return "", fmt.Errorf("expected exactly one nonempty %s", field)
+				return "", &Failure{Code: "INVALID_ARGUMENTS", Message: "expected exactly one nonempty " + field}
 			}
 			return run(args[field])
 		},

@@ -1,6 +1,6 @@
 # Designing a Tiny Agent from Scratch — Part 2: The Tool System
 
-> Draft: design and contract-only experiment. Six observed local contract-comparison runs are recorded in Section 6. Runtime extraction is implemented on the development branch; its regression tests passed in an isolated Go 1.23.2 environment with all ten Go source files matched to the committed Git blobs; Go 1.26.1 and live post-refactor verification remain pending. Further orchestration changes remain proposals.
+> Draft: design and contract-only experiment. Six observed local contract-comparison runs are recorded in Section 6. Runtime extraction is implemented on the development branch; its regression tests passed in an isolated Go 1.23.2 environment with all ten Go source files matched to the committed Git blobs; Go 1.26.1 and live post-refactor verification remain pending. Phase 2C adds selectable structured error observations; its tests and live comparison are pending. Further orchestration changes remain proposals.
 
 In [Part 1](01-agent-loop.md), we built a tiny agent loop. It worked: the model requested tools, the harness executed them, and observations returned to the model. Yet one of our investigations failed because the model used an incident ID as a metric name.
 
@@ -107,7 +107,21 @@ Possible approaches include documented prerequisites, system-level instructions,
 
 An unknown metric is not the same as a network timeout or invalid JSON. The caller needs to know whether to correct its input, discover a new value, or stop.
 
-For now, Part 1 returns a string error observation. A later candidate is a structured result containing a stable error code and useful explanation. The runtime should not blindly retry a deterministic domain failure with unchanged arguments. Automatic retries of external writes require additional guarantees that are outside the scope of this read-only example.
+Part 1 returns a string error observation. Phase 2C introduces a typed tool failure with a stable code and the original message. The handler defines domain errors; the runtime defines dispatch errors and renders observations. Cancellation remains a Go error that terminates the run. The runtime should not blindly retry a deterministic domain failure with unchanged arguments. Automatic retries of external writes require additional guarantees that are outside the scope of this read-only example.
+
+### 5.1. Make failed requests explicit
+
+The original observation `error: metric not found` did not repeat the requested name. In the recorded failures the model incorrectly attributed the lookup error to checkout_errors even though it had requested demo-42. A structured error can make the failed request explicit:
+
+```json
+{"status":"error","tool":"read_metric","arguments":"{\"name\":\"demo-42\"}","error":{"code":"METRIC_NOT_FOUND","message":"metric not found"}}
+```
+
+The arguments field is a string containing the original arguments so malformed JSON can also be represented safely. The provider's tool-call ID remains in the outer message. This demo echoes synthetic arguments only; a production runtime should redact sensitive values. Successful observations remain byte-for-byte unchanged.
+
+### 5.2. Isolate the recovery experiment
+
+The `-tool-result text|structured` flag defaults to text. Keep `-tool-contract baseline` fixed to reproduce the earlier failure opportunity. Compare whether a failed metric lookup is attributed to the correct argument and whether the model subsequently queries checkout_errors. Count recovery only among runs that actually encounter a failed lookup; report other runs separately. This intervention changes both format and explicit metadata, so it does not isolate JSON syntax alone. No retries are added by the runtime. Results are pending; see the workshop.
 
 ## 6. Experiments: Better Contracts Before More Complex Orchestration
 
@@ -186,7 +200,7 @@ In Part 1, we improved the investigation by moving part of the execution plan in
 
 Better documentation helped in this experiment, but it remains guidance, not enforcement. Structural validation, domain validation and execution controls still belong in the harness or tool implementation.
 
-Before introducing more complex orchestration, make sure the model has enough information to use its tools correctly. We have not yet tested system-level dependency guidance, a single-call policy, or structured errors. The next phase will explore runtime responsibilities without assuming those mechanisms are necessary.
+Before introducing more complex orchestration, make sure the model has enough information to use its tools correctly. System-level dependency guidance and a single-call policy remain untested. The structured-error comparison described in Section 5 is implemented but awaits live results.
 
 ## 7. What comes next?
 

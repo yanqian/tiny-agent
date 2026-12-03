@@ -79,3 +79,38 @@ go vet ./...
 ```
 
 Inspect [runtime.go](../internal/tool/runtime.go) and [agent.go](../internal/agent/agent.go). Verify that unknown tools and invalid arguments still produce observations, cancellation terminates the run, and observation call IDs remain the responsibility of the agent. Rerun Exercise B as a smoke test if desired; model variability is not evidence of a runtime regression on its own. These checks are not a new controlled live experiment.
+
+## 7. Structured error comparison — Phase 2C
+
+Pull the latest development branch and run go fmt ./..., go test -v ./..., and go vet ./... before the live comparison. Record the model and commit:
+
+```bash
+printf 'Model: %s\n' "$OPENAI_MODEL"
+git rev-parse HEAD
+```
+
+Keep the baseline contract fixed. It produced the wrong metric argument in the earlier trials, giving us a recovery opportunity without deliberately corrupting a tool.
+
+```bash
+for i in 1 2 3; do
+  for format in text structured; do
+    echo "=== Trial $i: $format ==="
+    go run ./cmd/tiny-agent -debug -tool-contract baseline \\
+      -tool-result "$format" \\
+      "Investigate demo-42. Report the impact and unknowns. Look up its related metric."
+  done
+done
+```
+
+The text variant preserves the old observation. The structured variant adds status, tool name, original arguments and a typed error code. Successful observations are identical. No automatic retry is performed.
+
+| Format | Trial | Failed lookup? | Correctly attributed error? | Corrected lookup? | Task complete? | Model calls |
+| --- | --- | --- | --- | --- | --- | --- |
+| text | 1 | | | | | |
+| structured | 1 | | | | | |
+| text | 2 | | | | | |
+| structured | 2 | | | | | |
+| text | 3 | | | | | |
+| structured | 3 | | | | | |
+
+For attribution, inspect the final answer or subsequent action: a failure for demo-42 does not imply checkout_errors is absent. For recovery, look for a subsequent read_metric call using checkout_errors that succeeds. If the initial lookup succeeds, recovery is not applicable. Keep these runs in the task-success denominator but not the recovery denominator. Record raw traces only for synthetic data. The live result is not yet known.

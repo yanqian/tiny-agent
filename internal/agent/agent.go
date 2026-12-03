@@ -13,9 +13,10 @@ import (
 var ErrBudget = errors.New("model call budget exhausted")
 
 type Agent struct {
-	Model    llm.Model
-	Tools    []tool.Entry
-	MaxSteps int
+	Model        llm.Model
+	Tools        []tool.Entry
+	MaxSteps     int
+	ResultFormat tool.ResultFormat
 	// Trace logs execution metadata. DebugTools additionally logs raw tool inputs and outputs.
 	// Enable DebugTools only with non-sensitive data.
 	DebugTools bool
@@ -77,7 +78,7 @@ func (a Agent) Run(ctx context.Context, input string) (string, error) {
 			if a.DebugTools {
 				a.log(fmt.Sprintf("  call_id=%q arguments=%q", call.ID, call.Function.Arguments))
 			}
-			result, err := runtime.Execute(ctx, call)
+			result, err := runtime.ExecuteWithFormat(ctx, call, a.ResultFormat)
 			if err != nil {
 				return "", err
 			}

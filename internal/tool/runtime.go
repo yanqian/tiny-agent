@@ -34,19 +34,27 @@ func (r *Runtime) Definitions() []llm.Tool {
 // Execute returns the existing text observation for recoverable tool failures.
 // A canceled run is returned as an error rather than an observation.
 func (r *Runtime) Execute(ctx context.Context, call llm.Call) (string, error) {
+	return r.ExecuteWithFormat(ctx, call, TextResult)
+}
+
+// ExecuteWithFormat changes only the failure observation representation.
+func (r *Runtime) ExecuteWithFormat(ctx context.Context, call llm.Call, format ResultFormat) (string, error) {
+	if format != "" && format != TextResult && format != StructuredResult {
+		return "", errors.New("invalid tool result format")
+	}
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
 	handler := r.handlers[call.Function.Name]
 	if handler == nil {
-		return "error: unknown tool", nil
+		return formatFailure(format, call, &Failure{Code: "UNKNOWN_TOOL", Message: "unknown tool"})
 	}
 	result, err := handler(ctx, call.Function.Arguments)
 	if ctx.Err() != nil {
 		return "", ctx.Err()
 	}
 	if err != nil {
-		return "error: " + err.Error(), nil
+		return formatFailure(format, call, err)
 	}
 	return result, nil
 }

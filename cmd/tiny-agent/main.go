@@ -27,7 +27,12 @@ func run() error {
 	model := flag.String("model", os.Getenv("OPENAI_MODEL"), "model supporting Chat Completions tools")
 	debug := flag.Bool("debug", false, "log raw tool arguments and observations (synthetic data only)")
 	contract := flag.String("tool-contract", "baseline", "tool descriptions: baseline or documented")
+	resultFormat := flag.String("tool-result", "text", "tool error observations: text or structured")
 	flag.Parse()
+	format, err := tool.ParseResultFormat(*resultFormat)
+	if err != nil {
+		return err
+	}
 	entries, err := tool.DemoWithContract(*contract)
 	if err != nil {
 		return err
@@ -41,11 +46,12 @@ func run() error {
 	ctx, cancel := context.WithTimeout(ctx, *timeout)
 	defer cancel()
 	a := agent.Agent{
-		Model:      llm.OpenAI{APIKey: key, Model: *model},
-		Tools:      entries,
-		MaxSteps:   *steps,
-		DebugTools: *debug,
-		Trace:      func(s string) { fmt.Fprintln(os.Stderr, s) },
+		Model:        llm.OpenAI{APIKey: key, Model: *model},
+		Tools:        entries,
+		MaxSteps:     *steps,
+		ResultFormat: format,
+		DebugTools:   *debug,
+		Trace:        func(s string) { fmt.Fprintln(os.Stderr, s) },
 	}
 	answer, err := a.Run(ctx, strings.Join(flag.Args(), " "))
 	if err != nil {
