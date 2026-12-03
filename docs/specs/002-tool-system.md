@@ -1,0 +1,31 @@
+# Part 2 — Tool System
+
+Status: initial experiment specification; live results pending.
+
+## Goal
+
+Improve the existing incident investigation tools without transferring the execution plan to the user. Preserve the original v0.1.0 baseline.
+
+## Phase 2A: contract-only comparison
+
+- Keep the original fixture records, argument schemas, handlers, system message, agent loop and sequential execution unchanged.
+- Provide two selectable sets of descriptions: baseline (the exact Part 1 wording) and documented (purpose, parameter meaning/source, preconditions and result semantics).
+- Default to baseline during research so existing behavior is preserved.
+- Add a CLI flag -tool-contract baseline|documented, before the user prompt.
+- Reject invalid variants before contacting the model.
+- Test that only tool descriptions change between variants, with identical names, schemas and fixture outcomes.
+- Use the same natural user prompt for both variants, same model, same step limit and timeout. Record model calls, tool calls, errors and task outcome for multiple trials.
+- A successful task retrieves the metric value, reports 120 failed requests in five minutes, and states that the number of affected users is unknown.
+
+## Later candidate phases
+
+After evaluating the contract-only comparison, discuss additional changes:
+
+1. Separate registry/dispatch from the loop, while preserving its execution semantics.
+2. Distinguish argument-structure errors from domain errors; consider a structured result envelope.
+3. Test system-level dependency guidance and a model/API-supported single-call mode separately. Do not silently discard extra tool calls.
+4. Compare recovery and cost against baseline.
+
+No DAG scheduler, permission manager, external write tools or persistent sessions in this phase. No release tag until verification and approval.
+
+See [research notes](../research/02-tool-system.md) and [workshop](../../workshops/02-tool-system.md).
