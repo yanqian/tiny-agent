@@ -1,0 +1,68 @@
+# Workshop 02 — Tool Contract Experiments
+
+Companion to [Part 2](../articles/02-tool-system.md). This initial exercise compares tool descriptions only. Runtime and orchestration experiments will follow.
+
+## 0. Setup
+
+Use Go 1.26.1 or newer. Save any local changes before switching branches.
+
+```bash
+git fetch origin
+git switch --track origin/part-02-tool-system
+```
+
+If the branch already exists locally, use git switch part-02-tool-system followed by git pull --ff-only.
+
+Use the same secure OPENAI_API_KEY and OPENAI_MODEL setup as [Workshop 01](01-agent-loop.md). Do not share credentials. The demo uses synthetic records, and live calls may incur charges.
+
+## 1. Verify the implementation
+
+```bash
+go fmt ./...
+go test -v ./...
+go vet ./...
+go run ./cmd/tiny-agent -h
+```
+
+The new -tool-contract option selects baseline or documented descriptions. It must appear before the prompt. The default is baseline. The tests should verify that the variants differ only in descriptions.
+
+## 2. Experiment A — original contract
+
+```bash
+go run ./cmd/tiny-agent -debug -tool-contract baseline \
+  "Investigate demo-42. Report the impact and unknowns. Look up its related metric."
+```
+
+Record the actual trace. Part 1 observed a same-response dependency failure, but this run may succeed instead.
+
+## 3. Experiment B — documented contract
+
+```bash
+go run ./cmd/tiny-agent -debug -tool-contract documented \
+  "Investigate demo-42. Report the impact and unknowns. Look up its related metric."
+```
+
+Use the same model and run limits. The only intentional change is the tool descriptions. Does the model discover checkout_errors before requesting the metric? If a lookup fails, does it recover?
+
+## 4. Repeat and record
+
+Run each variant several times, alternating A and B to reduce ordering effects. Record the model identifier, commit and available configuration. Keep the prompts identical. One successful run is not evidence of a general reliability improvement.
+
+Success criteria: report checkout failures, retrieve 120 failed requests in the last five minutes, and explicitly state that the affected-user count is unknown. Do not treat request count as user count.
+
+| Variant | Trial | Model calls | Tool calls | Tool errors | Metric retrieved? | Task complete? |
+| --- | --- | --- | --- | --- | --- | --- |
+| A | 1 | | | | | |
+| B | 1 | | | | | |
+| A | 2 | | | | | |
+| B | 2 | | | | | |
+| A | 3 | | | | | |
+| B | 3 | | | | | |
+
+Record both failures and successes. Debug output contains raw arguments and observations; use only non-sensitive data. No live results have been supplied for these variants yet.
+
+## 5. Discussion
+
+If improved descriptions help, what information was previously missing? If both variants fail, is it a contract issue, a model decision issue, or something the harness should enforce?
+
+Do not change the system prompt, execution strategy or output representation during this comparison. Those are separate experiments.
