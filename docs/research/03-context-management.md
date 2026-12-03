@@ -95,3 +95,11 @@ Usage-based calibration was considered: predict the next input as previous actua
 ### Phase 3B: deterministic context selection
 
 Implemented group validation and a stateless manager in internal/contextmanager. The prefix is pinned, complete tool-call batches are indivisible, and selection keeps a contiguous recent suffix. Budget accounting includes tool definitions. No history mutation or compaction. A fixed prefix or newest group exceeding the estimated budget returns an error. Candidate requests are re-estimated to avoid assuming arbitrary estimators are additive; this simple implementation may repeat counting and is not optimized for long histories. Integration into Agent.Run and the CLI is deferred to Phase 3C. Tests added; execution pending.
+
+### Phase 3B validation (author-supplied local output)
+
+After fast-forward to 4c4067d8e8189ed2125c492662a31386c1d80817, the author ran go fmt ./..., go test -v ./internal/contextmanager, go test ./..., and go vet ./.... The supplied output shows all six top-level contextmanager tests and their subtests passing, and all project packages passing or having no tests. No vet diagnostics shown. Local working tree was marked dirty; exact post-format diff was not supplied.
+
+### Phase 3C integration
+
+The Agent retains full history but calls Manager.Build before Generate when configured. Selection is opt-in via -context-budget (0 disables, negative rejected); the budget uses the no-ID field estimate. Estimate and actual usage traces refer to selected input, while context traces report original/selected/dropped message counts. Scripted tests compare repeated interactions with and without a budget, verify protocol validity and latest-result retention, and check that an oversized prefix or latest group prevents another model call. Current integration validation pending. For a live demonstration, compare the same incident prompt at budget 0 and 310 with the recorded model snapshot; earlier traces estimated 251, 295, 339, so 310 is an experimental threshold, not a guaranteed fit. Dropping the incident observation may remove impact details even if the metric is retained. Record semantic completion separately from budget compliance.

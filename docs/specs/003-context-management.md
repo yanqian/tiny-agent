@@ -1,6 +1,6 @@
 # Part 3 — Context Management
 
-Status: initial scope approved; Phase 3A live traces recorded; Phase 3B implemented, automated validation pending; Phase 3C integration pending.
+Status: initial scope approved; Phase 3A live traces recorded; Phase 3B author-reported local tests and vet passed; Phase 3C integration implemented, validation pending.
 
 ## Contract
 
@@ -13,6 +13,9 @@ Status: initial scope approved; Phase 3A live traces recorded; Phase 3B implemen
 - Use field-based estimation without correlation IDs for budget selection. Never remove IDs from the model request. Provider usage is observation only, not a calibration input. The budget is not a guarantee of provider context-window fit; callers must leave room for output and estimation error.
 - No summary generation, semantic retrieval, persistent memory, usage-calibration state, or tool definition pruning.
 
+- CLI context-budget=0 disables selection (default during comparison); positive values enable selection; negative values are rejected. Build runs before each model invocation. Only selected messages go to Generate and usage/estimate tracing. The original history continues to receive all replies and tool results.
+- Context budget errors terminate before the next model call. A tool may already have executed before its result is found too large; current fixtures are read-only.
+
 ## Validation
 
-Deterministic tests: pinned-only, exact budget, multi-call atomicity, contiguous suffix, malformed groups, fixed/latest budget failures, estimator errors and history preservation. Phase 3C will validate integration with scripted model calls and a small live comparison. See [research notes](../research/03-context-management.md).
+Deterministic tests: pinned-only, exact budget, multi-call atomicity, contiguous suffix, malformed groups, fixed/latest budget failures, estimator errors and history preservation. Phase 3C adds scripted bounded/unbounded model calls and budget-error tests. Live comparison remains pending. See [research notes](../research/03-context-management.md).

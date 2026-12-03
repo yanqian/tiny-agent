@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"tiny-agent/internal/contextmanager"
 	"tiny-agent/internal/llm"
 	"tiny-agent/internal/tool"
 )
@@ -25,6 +26,7 @@ type Agent struct {
 	// TraceUsage reports provider usage without logging message content.
 	TraceUsage bool
 	Estimator  *llm.TokenizerEstimator
+	Context    *contextmanager.Manager
 }
 
 func (a Agent) Run(ctx context.Context, input string) (string, error) {
@@ -48,23 +50,35 @@ func (a Agent) Run(ctx context.Context, input string) (string, error) {
 		if err := ctx.Err(); err != nil {
 			return "", err
 		}
+		messages := history
+		if a.Context != nil {
+			messages, err = a.Context.Build(history, definitions)
+			if err != nil {
+				return "", fmt.Errorf("build context at step %d: %w", step, err)
+			}
+			a.log(fmt.Sprintf("step %d: context history_messages=%d selected_messages=%d dropped_messages=%d budget=%d",
+				step, len(history), len(messages), len(history)-len(messages), a.Context.InputBudget))
+		}
+		if err := ctx.Err(); err != nil {
+			return "", err
+		}
 		a.log(fmt.Sprintf("step %d: model", step))
 		if a.Estimator != nil {
-			estimated, err := a.Estimator.Estimate(history, definitions)
+			estimated, err := a.Estimator.Estimate(messages, definitions)
 			if err != nil {
 				return "", fmt.Errorf("estimate model input: %w", err)
 			}
-			fields, err := a.Estimator.EstimateFields(history, definitions)
+			fields, err := a.Estimator.EstimateFields(messages, definitions)
 			if err != nil {
 				return "", fmt.Errorf("estimate model input fields: %w", err)
 			}
-			withoutIDs, err := a.Estimator.EstimateFieldsWithoutIDs(history, definitions)
+			withoutIDs, err := a.Estimator.EstimateFieldsWithoutIDs(messages, definitions)
 			if err != nil {
 				return "", fmt.Errorf("estimate model input fields without IDs: %w", err)
 			}
 			a.log(fmt.Sprintf("step %d: json_estimate=%d field_estimate=%d field_without_ids=%d", step, estimated, fields, withoutIDs))
 		}
-		response, err := a.Model.Generate(ctx, history, definitions)
+		response, err := a.Model.Generate(ctx, messages, definitions)
 		if err != nil {
 			return "", err
 		}
@@ -72,7 +86,7 @@ func (a Agent) Run(ctx context.Context, input string) (string, error) {
 			return "", err
 		}
 		if a.TraceUsage {
-			a.logUsage(step, len(history), response)
+			a.logUsage(step, len(messages), response)
 		}
 		reply := response.Message
 		if reply.Role != "assistant" {
