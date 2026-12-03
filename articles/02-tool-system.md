@@ -203,13 +203,13 @@ In eight exploratory runs, structured errors improved attribution (3/4 versus 0/
 
 ![Tiny Agent Part 2 architecture](assets/02-current-architecture.svg)
 
-The tool system now has three clear responsibilities:
+The tool system now separates tool definitions from tool execution:
 
-- Contract: explain capabilities and usage to the model.
-- Runtime: register tools, dispatch requests and format failures.
-- Handler: validate input and execute domain logic.
+- **Tool Definitions:** describe what a tool does, when to use it, and how to call it.
+- **Tool Runtime:** registers tools, dispatches requests, and formats failures.
+- **Tool Handlers:** validate arguments and execute domain logic.
 
-The agent loop coordinates these components and returns observations to the model. The LLM client implements the Model interface introduced in Part 1; currently only the OpenAI client is implemented. The diagram shows logical result flow: the handler returns its result through the runtime, and the agent loop wraps it as an observation and appends it to history.
+The Agent Loop connects these pieces. It obtains tool definitions from the runtime, includes them in model requests, dispatches requested tool calls through the runtime, and appends observations to the message history. Dashed arrows show the definition flow; solid arrows show the logical execution flow. The LLM client implements the Model interface introduced in Part 1; currently only the OpenAI client is implemented. The diagram shows logical result flow: the handler returns its result through the runtime, and the agent loop wraps it as an observation and appends it to history.
 
 The CLI defaults to documented contracts and structured errors. The original variants remain available. Optional recovery guidance and single-call generation are also retained as research switches; neither is necessary to understand the basic tool system. All handlers still execute sequentially.
 

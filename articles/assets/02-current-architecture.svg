@@ -1,41 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="840" height="350" viewBox="0 0 840 350" role="img" aria-labelledby="title desc">
-  <title id="title">Tiny Agent Part 2 — logical tool execution flow</title>
-  <desc id="desc">The LLM client exchanges messages with the agent loop. The loop dispatches a call through the runtime to a handler. The result becomes an observation and returns to the loop. Intermediate function returns are omitted.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="410" viewBox="0 0 840 410" role="img" aria-labelledby="title desc">
+  <title id="title">Tiny Agent Part 2 — tool definitions and execution flow</title>
+  <desc id="desc">The runtime exposes tool definitions to the agent loop, which includes them in model requests. Solid arrows show the logical execution and observation flow; dashed arrows show definition flow. Intermediate function returns are omitted.</desc>
   <defs>
     <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
+    <marker id="definition-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#c19a56"/></marker>
   </defs>
-  <rect width="840" height="350" rx="16" fill="#fafbfd"/>
+  <rect width="840" height="410" rx="16" fill="#fafbfd"/>
   <g font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#243247" text-anchor="middle">
-    <rect x="28" y="30" width="210" height="64" rx="9" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
-    <text x="133" y="57">LLM Client</text>
-    <text x="133" y="77" font-size="14">Model interface</text>
-    <rect x="315" y="30" width="210" height="64" rx="9" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
-    <text x="420" y="57">Agent Loop</text>
-    <text x="420" y="77" font-size="14">Budget · History</text>
-    <rect x="315" y="142" width="210" height="64" rx="9" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
-    <text x="420" y="169">Tool Runtime</text>
-    <text x="420" y="189" font-size="14">Registry · Dispatch</text>
-    <rect x="315" y="254" width="210" height="64" rx="9" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
-    <text x="420" y="281">Tool Handlers</text>
-    <text x="420" y="301" font-size="14">Validation · Logic</text>
-    <rect x="602" y="254" width="210" height="64" rx="9" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
-    <text x="707" y="281">Observation</text>
-    <text x="707" y="301" font-size="14">Append to history</text>
+    <path d="M28 25H62" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+    <text x="72" y="29" font-size="12" text-anchor="start">Execution flow</text>
+    <path d="M210 25H244" stroke="#c19a56" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#definition-arrow)"/>
+    <text x="254" y="29" font-size="12" text-anchor="start">Definition flow</text>
+    <rect x="28" y="78" width="210" height="64" rx="9" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="133" y="105">LLM Client</text>
+    <text x="133" y="125" font-size="14">Model interface</text>
+    <rect x="315" y="78" width="210" height="64" rx="9" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="420" y="105">Agent Loop</text>
+    <text x="420" y="125" font-size="14">Budget · History</text>
+    <rect x="315" y="190" width="210" height="64" rx="9" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+    <text x="420" y="217">Tool Runtime</text>
+    <text x="420" y="237" font-size="14">Registry · Dispatch</text>
+    <rect x="28" y="190" width="210" height="64" rx="9" fill="#fffbf3" stroke="#c19a56" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="133" y="217">Tool Definitions</text>
+    <text x="133" y="237" font-size="14">Description · JSON Schema</text>
+    <rect x="315" y="302" width="210" height="64" rx="9" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+    <text x="420" y="329">Tool Handlers</text>
+    <text x="420" y="349" font-size="14">Validation · Logic</text>
+    <rect x="602" y="302" width="210" height="64" rx="9" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
+    <text x="707" y="329">Observation</text>
+    <text x="707" y="349" font-size="14">Append to history</text>
     <g stroke="#64748b" stroke-width="1.8" fill="none" marker-end="url(#arrow)">
-      <path d="M315 50H239"/>
-      <path d="M238 74H314"/>
-      <path d="M420 94V141"/>
-      <path d="M420 206V253"/>
-      <path d="M525 286H601"/>
-      <path d="M707 254V62H526"/>
+      <path d="M315 98H239"/>
+      <path d="M238 122H314"/>
+      <path d="M420 142V189"/>
+      <path d="M420 254V301"/>
+      <path d="M525 334H601"/>
+      <path d="M707 302V110H526"/>
+    </g>
+    <g stroke="#c19a56" stroke-width="1.6" stroke-dasharray="5 4" fill="none" marker-end="url(#definition-arrow)">
+      <path d="M315 222H239"/>
+      <path d="M133 190V166H350V143"/>
     </g>
     <g font-size="12" fill="#475569">
-      <text x="276.5" y="43">Request</text>
-      <text x="276.5" y="89">Response</text>
-      <text x="431" y="121" text-anchor="start">Tool call</text>
-      <text x="431" y="233" text-anchor="start">Execute</text>
-      <text x="563.5" y="278">Result</text>
-      <text x="616" y="53">Next iteration</text>
+      <text x="276.5" y="91">Request</text>
+      <text x="276.5" y="137">Response</text>
+      <text x="431" y="169" text-anchor="start">Tool call</text>
+      <text x="431" y="281" text-anchor="start">Execute</text>
+      <text x="563.5" y="326">Result</text>
+      <text x="616" y="101">Next iteration</text>
+      <text x="244" y="158" fill="#946d31">Definitions</text>
     </g>
   </g>
 </svg>
