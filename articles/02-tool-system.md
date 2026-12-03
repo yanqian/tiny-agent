@@ -209,7 +209,7 @@ The tool system now has three clear responsibilities:
 - Runtime: register tools, dispatch requests and format failures.
 - Handler: validate input and execute domain logic.
 
-The agent loop coordinates these components and returns observations to the model.
+The agent loop coordinates these components and returns observations to the model. The LLM client implements the Model interface introduced in Part 1; currently only the OpenAI client is implemented. The diagram shows logical result flow: the handler returns its result through the runtime, and the agent loop wraps it as an observation and appends it to history.
 
 The CLI defaults to documented contracts and structured errors. The original variants remain available. Optional recovery guidance and single-call generation are also retained as research switches; neither is necessary to understand the basic tool system. All handlers still execute sequentially.
 
