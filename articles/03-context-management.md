@@ -111,9 +111,11 @@ Through is an exclusive offset into the original history. We advance it only whe
 
 The summary is an assistant data message, not a new system instruction. Compaction is attempted at most once per context build. If the resulting request still does not fit, the run stops with an explicit budget error.
 
-At a budget of 310, the compacted request was estimated at 319 tokens and the run stopped. At 325, the agent could continue, but it compacted three times and repeated both tools. Its rolling summary lost the original impact description, even though the final answer retained the metric and the unknown user count.
+At a budget of 310, the compacted request was estimated at 319 tokens and the run stopped. At 325, only about 30 estimated tokens remained for the summary and its framing.
 
-Compaction can preserve more information than truncation, but it cannot guarantee that all important facts survive.
+The first summary retained the incident impact, unknown user count and metric name. The latest raw observation also contained the metric value. Yet the model called read_incident again instead of finishing. Later summaries lost the original impact description, and the final answer was incomplete.
+
+These are two different problems: preserving facts and enabling the agent to resume its task. A factually adequate summary does not guarantee correct continuation. Explicit execution state may help, but we leave that design for later chapters. The [research notes](../docs/research/03-context-management.md#compaction-fidelity-and-continuation--follow-up-analysis-2026-12-03) record the evidence and open questions.
 
 ## 5. What Did We Actually Save?
 

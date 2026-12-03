@@ -36,6 +36,9 @@
 - [ ] 哪些 Context 操作可以通过确定性代码完成？
 - [ ] 什么时候应该触发 Compaction？
 - [ ] 如何避免压缩过程中丢失重要信息？
+- [ ] 即使摘要保留任务关键事实，为什么模型仍可能重复调用工具？如何区分事实保真与任务续执行保真？
+- [ ] Fact Summary 与 Task State Summary 如何比较？如何避免滚动摘要退化及过期的 pending 状态？
+- [ ] 如何分离确定性的工具执行记录与有损语义摘要？哪些状态应由 Harness 维护？（关联 Session & State Management；[实验与候选方案](research/03-context-management.md#compaction-fidelity-and-continuation--follow-up-analysis-2026-12-03)）
 - [ ] 如何避免重复压缩已经处理过的历史？
 - [ ] 如何为工具输出和模型输出预留 Token Budget？
 - [ ] 如何利用 Prefix Caching 降低重复推理成本？

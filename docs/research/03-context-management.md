@@ -168,3 +168,52 @@ With fixed initial input b and constant per-call addition d, N equal-count full-
 ### Validation
 
 [PR Go checks run 47081456951](https://github.com/yanqian/tiny-agent/actions/runs/47081456951) succeeded for the compaction implementation ea6de8c69b1e99f3ef5ea72916ae43e2dbecf879. The author supplied the live traces above. The earlier 3A/3B/3C pending statements describe historical checkpoints, superseded by subsequent evidence. Documentation-only follow-up CI and author article review are separate release gates.
+
+## Compaction fidelity and continuation — follow-up analysis (2026-12-03)
+
+The 325-token trace exposes two distinct failures, even in a two-tool, single-task agent. Do not conflate them.
+
+### 1. Evidence retained, but execution did not resume correctly
+
+Immediately after the first successful compaction (main step 3), the selected request contained:
+- The original system prompt and goal naming incident demo-42.
+- An assistant data message prefixed with "Earlier observations (summary): " containing the actual summary: "Checkout requests failing for some users; affected count unknown. Related metric: checkout_errors."
+- The complete latest read_metric(checkout_errors) call and its raw observation: "120 failed checkout requests in the last 5 minutes; this is a request count, not a unique user count."
+- The original tool definitions.
+
+The main input estimate was 321 (budget 325); actual input was 295. The key incident and metric facts were substantially present, but the next model decision was read_incident(demo-42) again, rather than a final report. The compacted representation did not explicitly record that read_incident(demo-42) had already completed, or bind the summarized facts to that call's identity. This is an observed continuation failure, not evidence that the initial summary lost the original impact. The internal reason for the model's decision is unknown.
+
+Possible explanations to test independently: loss of tool execution provenance; unclear completed/pending task state; the change from a correlated tool observation to an assistant summary; prompt/role interpretation; or model variability. These are hypotheses, not confirmed causal mechanisms.
+
+### 2. Rolling summary degradation
+
+| Information | Original incident | Summary 1 | Summary 2 | Summary 3 |
+| --- | --- | --- | --- | --- |
+| Checkout failures for some users | Present | Present | Absent | Absent |
+| Affected-user count unknown | Present | Present | Present | Present |
+| Related metric checkout_errors | Present | Present | Present | Present |
+| 120 failed requests | Not in incident | Not present | Present | Present |
+| Five-minute window | Not in incident | Not present | Present | Absent |
+
+The exact three summary strings are recorded above. The second summary displaced the original impact description; the third also omitted the metric time window. The latest raw metric result restored the window and request-versus-user distinction in the final answer, but the original qualitative impact was not restored. A successful exit therefore does not imply faithful continuation or a complete answer. Reusing a rolling summary avoids repeatedly sending the same raw history but does not prevent repeated summarization of its meaning.
+
+### 3. Why the small task is a demanding test
+
+The configured 325-token limit leaves only about 30 estimated tokens after the fixed input (251) and newest complete group (44). This remainder must include the summary message framing as well as its content. The actual compaction prompt requests very short text, ideally under 20 tokens; this is a soft instruction, not an enforced output cap. At budget 310, the analogous room is only 15 tokens and the compacted estimate of 319 was rejected. These budgets are intentionally severe and were chosen from observed estimates; they are not recommended production context sizes. A small number of tools does not imply an easy compression problem under such a tight relative budget.
+
+### 4. What "precise compaction" could mean
+
+- Budget compliance: deterministic re-estimation can enforce the local estimated-input limit, not the exact provider token window.
+- Fact fidelity: preserve exact task-relevant entities, quantities, units, time windows, unknowns and relationships. A natural-language summary cannot generally guarantee this.
+- Continuation fidelity: preserve enough evidence and execution progress for the model to resume appropriately. Even a factually adequate summary does not guarantee the same next action as full history.
+- Auditability: the original in-memory history is retained, so the system has not destroyed the raw evidence. That does not make the selected model input lossless.
+
+### 5. Candidate improvements, deliberately not implemented
+
+A task-state summary could retain goal/entity, completed calls, facts and unresolved work instead of summarizing facts alone. For example, a candidate representation after the incident call would explicitly associate read_incident(demo-42) with the observed impact, unknown user count and metric name. A pending-metric marker would need to be reconciled with the newer raw metric result; otherwise the summary itself could introduce stale state.
+
+A stronger candidate is to separate deterministic execution records (tool name, arguments, outcome and raw-result reference) from semantic summaries. The harness can track which calls completed, but cannot in general infer that a completed call satisfies the user's goal, that a result remains fresh, or which facts are important. Structured domain facts may be preserved deterministically when the tool exposes a suitable schema; arbitrary text still requires interpretation. Do not automatically suppress repeated calls solely because their name and arguments match: a repeat may be necessary.
+
+Potential future validation: compare fact-only and task-state summaries using the same original observations, budget and model; measure exact fact retention, next action, repeat calls, completion quality and total usage separately. Distinguish summary generation failures from failures to use an adequate summary. This is an open research direction, not a result or a committed architecture. Revisit in Session & State Management and Reliability & Observability; no additional Part 3 implementation or live experiments planned.
+
+**Conclusion:** useful compaction must preserve actionable task state as well as factual content. Exact semantic or behavioral equivalence is not guaranteed by a smaller, protocol-valid request.
