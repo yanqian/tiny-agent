@@ -25,3 +25,20 @@ The model interface returns Response containing the assistant Message, provider 
 An opt-in trace reports usage per model invocation and message count; the selection policy remains unchanged. Compare a local tokenizer estimate against reported usage in the next substep. The candidate library is tiktoken-go/tokenizer with model-appropriate encoding, pinned version and reproducible go.sum. The current execution environment could not resolve proxy.golang.org; no dependency was added or tokenizer accuracy claimed.
 
 Validation pending: repository Go toolchain CI and live usage trace. No API experiment results yet.
+
+### Phase 3A baseline (author-supplied live trace)
+
+Model: gpt-4o-mini-2024-07-18. Default Part 2 incident investigation, full history, no trimming. Exact local commit not supplied.
+
+| Call | Messages | Input | Output | Cached |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 2 | 223 | 17 | 0 |
+| 2 | 4 | 270 | 15 | 0 |
+| 3 | 6 | 316 | 78 | 0 |
+| Total | | 809 | 110 | 0 |
+
+Task completed correctly. The input grew by 47 then 46 tokens. This is one observed trace, not a general growth rate.
+
+### Phase 3A.2: local estimate
+
+The author added tokenizer v0.8.1 and go.sum. The library's tokenizer.go at v0.8.1 exposes Codec.Count and ForModel; gpt-4o-mini resolves via the gpt-4o- prefix to o200k_base. Unknown models fail explicitly when estimation is enabled. Count the JSON representation of messages and tool definitions together as a simple reproducible proxy. This includes call IDs, arguments, schema and role strings but does not reconstruct provider serialization; it can overestimate or underestimate. No claim of a hard provider token bound. Keep the estimate opt-in via -trace-estimate and retain full history. Compare with -trace-usage in the same run. CI and live estimate comparison pending.

@@ -27,6 +27,7 @@ func run() error {
 	model := flag.String("model", os.Getenv("OPENAI_MODEL"), "model supporting Chat Completions tools")
 	debug := flag.Bool("debug", false, "log raw tool arguments and observations (synthetic data only)")
 	traceUsage := flag.Bool("trace-usage", false, "log provider token usage for each model call")
+	traceEstimate := flag.Bool("trace-estimate", false, "estimate input tokens before each model call")
 	contract := flag.String("tool-contract", "documented", "tool descriptions: baseline or documented")
 	resultFormat := flag.String("tool-result", "structured", "tool error observations: text or structured")
 	recoveryPolicy := flag.String("recovery-policy", "baseline", "system recovery guidance: baseline or guided")
@@ -51,6 +52,13 @@ func run() error {
 	if key == "" || *model == "" || *timeout <= 0 {
 		return fmt.Errorf("set OPENAI_API_KEY and OPENAI_MODEL; timeout must be positive")
 	}
+	var estimator llm.TokenEstimator
+	if *traceEstimate {
+		estimator, err = llm.NewTokenizerEstimator(*model)
+		if err != nil {
+			return err
+		}
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 	ctx, cancel := context.WithTimeout(ctx, *timeout)
@@ -63,6 +71,7 @@ func run() error {
 		RecoveryPolicy: policy,
 		DebugTools:     *debug,
 		TraceUsage:     *traceUsage,
+		Estimator:      estimator,
 		Trace:          func(s string) { fmt.Fprintln(os.Stderr, s) },
 	}
 	answer, err := a.Run(ctx, strings.Join(flag.Args(), " "))

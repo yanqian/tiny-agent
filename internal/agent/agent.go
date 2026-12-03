@@ -24,6 +24,7 @@ type Agent struct {
 	Trace      func(string)
 	// TraceUsage reports provider usage without logging message content.
 	TraceUsage bool
+	Estimator  llm.TokenEstimator
 }
 
 func (a Agent) Run(ctx context.Context, input string) (string, error) {
@@ -48,6 +49,13 @@ func (a Agent) Run(ctx context.Context, input string) (string, error) {
 			return "", err
 		}
 		a.log(fmt.Sprintf("step %d: model", step))
+		if a.Estimator != nil {
+			estimated, err := a.Estimator.Estimate(history, definitions)
+			if err != nil {
+				return "", fmt.Errorf("estimate model input: %w", err)
+			}
+			a.log(fmt.Sprintf("step %d: estimated_input_tokens=%d", step, estimated))
+		}
 		response, err := a.Model.Generate(ctx, history, definitions)
 		if err != nil {
 			return "", err
