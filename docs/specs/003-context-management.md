@@ -1,6 +1,6 @@
 # Part 3 — Context Management
 
-Status: initial scope approved; Phase 3A live traces recorded; Phase 3B author-reported local tests and vet passed; Phase 3C CI passed and live comparison recorded; Phase 3D optional compaction implemented; PR CI and exploratory live validation recorded. Article and architecture reviewed by the author; default-configuration smoke test passed. Release tag pending.
+Status: initial scope approved; Phase 3A live traces recorded; Phase 3B author-reported local tests and vet passed; Phase 3C CI passed and live comparison recorded; Phase 3D optional compaction implemented; PR CI and exploratory live validation recorded. Article and architecture reviewed by the author; default-configuration smoke test passed. Published as [v0.3.0](https://github.com/yanqian/tiny-agent/tree/v0.3.0).
 
 ## Contract
 
@@ -33,3 +33,7 @@ Deterministic tests: pinned-only, exact budget, multi-call atomicity, contiguous
 ## Final validation
 
 The author supplied a successful default-configuration smoke test: three main model calls, two executed tools, no tool errors; correct qualitative impact, unknown affected-user count, related metric checkout_errors, and 120 failed requests in five minutes (not unique users). Exact local SHA and model snapshot were not included in this final trace. [PR CI run 47133764350](https://github.com/yanqian/tiny-agent/actions/runs/47133764350) passed on code-identical revision `a01d0a9e1f468720fa401ec1b24bb2812c800426`. No new Go changes in this final documentation update.
+
+## Publication
+
+PR #3 merged into main at `a439ac5611190c626892cc99f2e90a5e340135c7`. The remote v0.3.0 tag resolves to that commit. [Main CI run 47136692589](https://github.com/yanqian/tiny-agent/actions/runs/47136692589) completed successfully. The v0.1.0 and v0.2.0 tags remain unchanged. Publication does not imply that the open compaction fidelity problems have been solved.
