@@ -57,3 +57,28 @@ Next: retain the baseline for comparison and use the documented contract as the 
 ## Phase 2B — Runtime extraction
 
 Extracted registration and dispatch into a single concrete Runtime rather than separate interface layers. Agent.Run retains execution budget, batch protocol validation, sequential ordering, tracing and call-ID correlation; handlers retain structural and domain validation. Observation format and both contract variants remain unchanged. No automatic retries or concurrency added. Automated checks passed in a Go 1.23.2 temporary validation copy with all ten Go file blob hashes matching revision 8bc6f215be297b0291bf2faae1562ade0caba8e8. The temporary go.mod requirement was lowered for that check only. Target Go 1.26.1 and post-refactor live API validation remain pending. See the spec for validation scope.
+
+## Phase 2C — Error observation comparison
+
+### Observed error-recovery results
+
+Model: `gpt-4o-mini` (alias, not a pinned snapshot). Recorded revision: `5efb80878b87da5bd9d477e73a6395eaf659a91f`. The author supplied one pilot pair followed by three alternating text/structured pairs. The prompt and baseline contract were unchanged. Sampling configuration and latency/token cost were not recorded.
+
+| Trial | Format | Model calls | Tool calls | Tool errors | Correct attribution | Recovered | Task complete |
+| --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| Pilot | Text | 2 | 2 | 1 | No | No | No |
+| Pilot | Structured | 2 | 2 | 1 | No | No | No |
+| 1 | Text | 2 | 2 | 1 | No | No | No |
+| 1 | Structured | 2 | 2 | 1 | Yes | No | No |
+| 2 | Text | 2 | 2 | 1 | No | No | No |
+| 2 | Structured | 2 | 2 | 1 | Yes | No | No |
+| 3 | Text | 2 | 2 | 1 | No | No | No |
+| 3 | Structured | 2 | 2 | 1 | Yes | No | No |
+
+All eight runs proposed both tools in the first model response, looked up the wrong metric name (demo-42), and ended after the second model invocation. No run attempted checkout_errors. In the three repeated pairs, text correctly attributed the failed lookup in 0/3 cases versus 3/3 with structured errors. Including the pilot, the counts are 0/4 versus 3/4. Attribution means identifying demo-42 as the failed lookup target, not necessarily recognizing the mistake or knowing how to fix it.
+
+For example, a text response claimed that checkout_errors was not found; a structured response instead stated that an attempt to retrieve the metric based on the name demo-42 failed. The latter is closer to the trace, but still does not complete the task.
+
+Recovery and task completion were 0/4 for both formats. The richer error envelope appears to help attribution in these runs, but did not induce recovery. It changes both serialization and explicit metadata; we cannot attribute the difference to JSON alone. These are small exploratory samples, not general reliability estimates.
+
+**An informative error response is not a recovery policy.** Knowing what failed and deciding what to do next are separate concerns. A next candidate experiment could hold the error format fixed and vary explicit system-level recovery guidance. Another could use an actionable error hint while keeping the rest of the contract unchanged. Neither is implemented or tested here. A deterministic task-specific completion check may be appropriate for critical requirements, but should not blindly retry every error or hard-code this fixture into a general agent.

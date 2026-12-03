@@ -95,8 +95,8 @@ Keep the baseline contract fixed. It produced the wrong metric argument in the e
 for i in 1 2 3; do
   for format in text structured; do
     echo "=== Trial $i: $format ==="
-    go run ./cmd/tiny-agent -debug -tool-contract baseline \\
-      -tool-result "$format" \\
+    go run ./cmd/tiny-agent -debug -tool-contract baseline \
+      -tool-result "$format" \
       "Investigate demo-42. Report the impact and unknowns. Look up its related metric."
   done
 done
@@ -113,4 +113,4 @@ The text variant preserves the old observation. The structured variant adds stat
 | text | 3 | | | | | |
 | structured | 3 | | | | | |
 
-For attribution, inspect the final answer or subsequent action: a failure for demo-42 does not imply checkout_errors is absent. For recovery, look for a subsequent read_metric call using checkout_errors that succeeds. If the initial lookup succeeds, recovery is not applicable. Keep these runs in the task-success denominator but not the recovery denominator. Record raw traces only for synthetic data. The live result is not yet known.
+For attribution, inspect the final answer or subsequent action: a failure for demo-42 does not imply checkout_errors is absent. For recovery, look for a subsequent read_metric call using checkout_errors that succeeds. If the initial lookup succeeds, recovery is not applicable. Keep these runs in the task-success denominator but not the recovery denominator. Record raw traces only for synthetic data. The author's eight runs are recorded in [Part 2, Section 5](../articles/02-tool-system.md#53-observed-error-recovery-results). Neither format recovered; structured errors improved attribution in the three repeated pairs. Your results may differ.

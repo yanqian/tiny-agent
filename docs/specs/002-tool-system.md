@@ -1,6 +1,6 @@
 # Part 2 — Tool System
 
-Status: Phase 2A live comparison recorded (baseline 0/3, documented 3/3); Phase 2B runtime extraction implemented. Automated checks passed using a Go 1.23.2 validation copy with matching Go file blobs and a temporary lower go.mod requirement; repository Go 1.26.1 checks and live post-refactor smoke test remain pending. Phase 2C structured error observations implemented; new validation and live trials pending. Additional orchestration remains a proposal.
+Status: Phase 2A live comparison recorded (baseline 0/3, documented 3/3); Phase 2B runtime extraction implemented. Automated checks passed using a Go 1.23.2 validation copy with matching Go file blobs and a temporary lower go.mod requirement; repository Go 1.26.1 checks and live post-refactor smoke test remain pending. Phase 2C structured error observations implemented; eight live trials recorded; automated validation for this revision pending. Additional orchestration remains a proposal.
 
 ## Goal
 
@@ -38,7 +38,7 @@ Revision 8bc6f215be297b0291bf2faae1562ade0caba8e8: all ten Go files matched the 
 - Keep baseline contract, prompt, fixtures, execution order and budgets fixed for the comparison. No retries or forced recovery.
 - Measure correct attribution and corrected lookup among failed-lookup runs; report runs without a failure separately. This tests the envelope and metadata together, not serialization alone.
 - Cancellation remains a fatal Go error; call-ID correlation stays in the agent.
-- Test legacy text, structured error codes, successful observation equivalence, invalid format, cancellation and agent message correlation. Validation pending for Phase 2C.
+- Test legacy text, structured error codes, successful observation equivalence, invalid format, cancellation and agent message correlation. Automated validation pending for Phase 2C. Observed live results: both formats recovered in 0/4 runs; correct attribution was 0/4 text versus 3/4 structured, including the pilot. See the research notes.
 
 ## Later candidate phases
 

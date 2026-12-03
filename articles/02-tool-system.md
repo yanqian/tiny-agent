@@ -1,6 +1,6 @@
 # Designing a Tiny Agent from Scratch — Part 2: The Tool System
 
-> Draft: design and contract-only experiment. Six observed local contract-comparison runs are recorded in Section 6. Runtime extraction is implemented on the development branch; its regression tests passed in an isolated Go 1.23.2 environment with all ten Go source files matched to the committed Git blobs; Go 1.26.1 and live post-refactor verification remain pending. Phase 2C adds selectable structured error observations; its tests and live comparison are pending. Further orchestration changes remain proposals.
+> Draft: design and contract-only experiment. Six observed local contract-comparison runs are recorded in Section 6. Runtime extraction is implemented on the development branch; its regression tests passed in an isolated Go 1.23.2 environment with all ten Go source files matched to the committed Git blobs; Go 1.26.1 and live post-refactor verification remain pending. Phase 2C adds selectable structured error observations; eight observed live runs are recorded below; automated checks for this revision remain pending. Further orchestration changes remain proposals.
 
 In [Part 1](01-agent-loop.md), we built a tiny agent loop. It worked: the model requested tools, the harness executed them, and observations returned to the model. Yet one of our investigations failed because the model used an incident ID as a metric name.
 
@@ -121,7 +121,30 @@ The arguments field is a string containing the original arguments so malformed J
 
 ### 5.2. Isolate the recovery experiment
 
-The `-tool-result text|structured` flag defaults to text. Keep `-tool-contract baseline` fixed to reproduce the earlier failure opportunity. Compare whether a failed metric lookup is attributed to the correct argument and whether the model subsequently queries checkout_errors. Count recovery only among runs that actually encounter a failed lookup; report other runs separately. This intervention changes both format and explicit metadata, so it does not isolate JSON syntax alone. No retries are added by the runtime. Results are pending; see the workshop.
+The `-tool-result text|structured` flag defaults to text. Keep `-tool-contract baseline` fixed to reproduce the earlier failure opportunity. Compare whether a failed metric lookup is attributed to the correct argument and whether the model subsequently queries checkout_errors. Count recovery only among runs that actually encounter a failed lookup; report other runs separately. This intervention changes both format and explicit metadata, so it does not isolate JSON syntax alone. No retries are added by the runtime. See the workshop for reproduction steps.
+
+### 5.3. Observed error-recovery results
+
+Model: `gpt-4o-mini` (alias, not a pinned snapshot). Recorded revision: `5efb80878b87da5bd9d477e73a6395eaf659a91f`. The author supplied one pilot pair followed by three alternating text/structured pairs. The prompt and baseline contract were unchanged. Sampling configuration and latency/token cost were not recorded.
+
+| Trial | Format | Model calls | Tool calls | Tool errors | Correct attribution | Recovered | Task complete |
+| --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| Pilot | Text | 2 | 2 | 1 | No | No | No |
+| Pilot | Structured | 2 | 2 | 1 | No | No | No |
+| 1 | Text | 2 | 2 | 1 | No | No | No |
+| 1 | Structured | 2 | 2 | 1 | Yes | No | No |
+| 2 | Text | 2 | 2 | 1 | No | No | No |
+| 2 | Structured | 2 | 2 | 1 | Yes | No | No |
+| 3 | Text | 2 | 2 | 1 | No | No | No |
+| 3 | Structured | 2 | 2 | 1 | Yes | No | No |
+
+All eight runs proposed both tools in the first model response, looked up the wrong metric name (demo-42), and ended after the second model invocation. No run attempted checkout_errors. In the three repeated pairs, text correctly attributed the failed lookup in 0/3 cases versus 3/3 with structured errors. Including the pilot, the counts are 0/4 versus 3/4. Attribution means identifying demo-42 as the failed lookup target, not necessarily recognizing the mistake or knowing how to fix it.
+
+For example, a text response claimed that checkout_errors was not found; a structured response instead stated that an attempt to retrieve the metric based on the name demo-42 failed. The latter is closer to the trace, but still does not complete the task.
+
+Recovery and task completion were 0/4 for both formats. The richer error envelope appears to help attribution in these runs, but did not induce recovery. It changes both serialization and explicit metadata; we cannot attribute the difference to JSON alone. These are small exploratory samples, not general reliability estimates.
+
+**An informative error response is not a recovery policy.** Knowing what failed and deciding what to do next are separate concerns. A next candidate experiment could hold the error format fixed and vary explicit system-level recovery guidance. Another could use an actionable error hint while keeping the rest of the contract unchanged. Neither is implemented or tested here. A deterministic task-specific completion check may be appropriate for critical requirements, but should not blindly retry every error or hard-code this fixture into a general agent.
 
 ## 6. Experiments: Better Contracts Before More Complex Orchestration
 
@@ -200,7 +223,7 @@ In Part 1, we improved the investigation by moving part of the execution plan in
 
 Better documentation helped in this experiment, but it remains guidance, not enforcement. Structural validation, domain validation and execution controls still belong in the harness or tool implementation.
 
-Before introducing more complex orchestration, make sure the model has enough information to use its tools correctly. System-level dependency guidance and a single-call policy remain untested. The structured-error comparison described in Section 5 is implemented but awaits live results.
+Before introducing more complex orchestration, make sure the model has enough information to use its tools correctly. System-level dependency guidance and a single-call policy remain untested. The structured-error comparison in Section 5 improved attribution in three repeated runs but did not produce recovery.
 
 ## 7. What comes next?
 
