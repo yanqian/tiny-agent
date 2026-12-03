@@ -76,3 +76,22 @@ Task completed correctly. Cumulative absolute error decreased from 322 to 178 to
 ### Phase 3A.4: isolate correlation ID contribution
 
 Add a field_without_ids estimate using the same field counting implementation and unchanged framing constants. Exclude only assistant Call.ID and tool Message.ToolCallID from local estimation; retain IDs in the actual model request, original history and tool arguments. Compare all three estimates and provider usage within one run. Unit tests check identical fixed-input estimates, an exact difference equal to the sum of the omitted ID token counts (including repeated occurrences across a multi-call group), and unchanged serialized messages. Closer agreement would support the usefulness of this proxy on this trace, not prove that the provider excludes IDs. No context trimming yet. Live comparison and automated validation pending.
+
+### Phase 3A.4: observed ID comparison (author-supplied trace)
+
+Model gpt-4o-mini-2024-07-18; full history; branch implementation b0ea13fa1ddb18162360b8a7edeb271d4013f82e (local SHA not supplied).
+
+| Call | JSON | Field | Without IDs | Actual input | Output | Cached |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 273 | 251 | 251 | 223 | 17 | 0 |
+| 2 | 377 | 329 | 295 | 270 | 15 | 0 |
+| 3 | 483 | 409 | 339 | 316 | 86 | 0 |
+| Total | 1133 | 989 | 885 | 809 | 118 | 0 |
+
+All three estimates exceeded actual input on this trace. Absolute errors for the no-ID variant were 28, 25 and 23; aggregate error 76 (9.4%) versus JSON error 324 (40.0%). The no-ID estimate increased by 44 per group versus observed increases of 47 and 46. This does not prove provider ID omission or a universal upper bound.
+
+Usage-based calibration was considered: predict the next input as previous actual input plus the difference between successive local estimates. Retrospective predictions for calls 2 and 3 were 267 and 314 versus actual 270 and 316. The author decided not to implement calibration because it introduces state and invalidation complexity; the configurable local budget is sufficient for the learning project. Keep actual usage as observation only. Adopt field-based without IDs for budget selection, retaining the three trace variants for reproducibility. No separate safety-margin parameter.
+
+### Phase 3B: deterministic context selection
+
+Implemented group validation and a stateless manager in internal/contextmanager. The prefix is pinned, complete tool-call batches are indivisible, and selection keeps a contiguous recent suffix. Budget accounting includes tool definitions. No history mutation or compaction. A fixed prefix or newest group exceeding the estimated budget returns an error. Candidate requests are re-estimated to avoid assuming arbitrary estimators are additive; this simple implementation may repeat counting and is not optimized for long histories. Integration into Agent.Run and the CLI is deferred to Phase 3C. Tests added; execution pending.

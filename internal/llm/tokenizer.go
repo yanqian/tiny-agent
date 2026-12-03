@@ -101,3 +101,17 @@ func (e *TokenizerEstimator) estimateFields(messages []Message, tools []Tool, in
 	}
 	return total, nil
 }
+
+// BudgetEstimator selects the field-based estimate without correlation IDs.
+// The caller chooses a conservative input budget; this is not a hard bound
+// on provider token usage.
+type BudgetEstimator struct {
+	Tokenizer *TokenizerEstimator
+}
+
+func (e BudgetEstimator) Estimate(messages []Message, tools []Tool) (int, error) {
+	if e.Tokenizer == nil {
+		return 0, fmt.Errorf("tokenizer required")
+	}
+	return e.Tokenizer.EstimateFieldsWithoutIDs(messages, tools)
+}
