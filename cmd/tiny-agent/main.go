@@ -26,7 +26,12 @@ func run() error {
 	timeout := flag.Duration("timeout", 60*time.Second, "total run deadline")
 	model := flag.String("model", os.Getenv("OPENAI_MODEL"), "model supporting Chat Completions tools")
 	debug := flag.Bool("debug", false, "log raw tool arguments and observations (synthetic data only)")
+	contract := flag.String("tool-contract", "baseline", "tool descriptions: baseline or documented")
 	flag.Parse()
+	entries, err := tool.DemoWithContract(*contract)
+	if err != nil {
+		return err
+	}
 	key := os.Getenv("OPENAI_API_KEY")
 	if key == "" || *model == "" || *timeout <= 0 {
 		return fmt.Errorf("set OPENAI_API_KEY and OPENAI_MODEL; timeout must be positive")
@@ -37,7 +42,7 @@ func run() error {
 	defer cancel()
 	a := agent.Agent{
 		Model:      llm.OpenAI{APIKey: key, Model: *model},
-		Tools:      tool.Demo(),
+		Tools:      entries,
 		MaxSteps:   *steps,
 		DebugTools: *debug,
 		Trace:      func(s string) { fmt.Fprintln(os.Stderr, s) },
