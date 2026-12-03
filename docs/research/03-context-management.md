@@ -59,3 +59,20 @@ The task completed correctly. JSON overestimated by 22.4%, 40.4%, and 50.9% resp
 ### Phase 3A.3: field-based comparison
 
 Retain the JSON estimator unchanged. Count role, content, tool call IDs, call type, function names and arguments, tool result correlation IDs, tool type, names, descriptions and compact parameter schema separately. Add heuristic framing allowances: 3 tokens per request, 3 per message, 4 per tool call, 7 per tool definition. These are initial experimental constants, not a documented provider serialization algorithm or fitted coefficients. Count IDs conservatively; actual provider handling is unknown. Both estimates are computed from the same messages and definitions before each model call; the provider usage is recorded afterward. No change to requests or history selection. Compare absolute and relative errors; avoid claiming accuracy from a single short trace. CI and live comparison pending.
+
+### Phase 3A.3: observed field comparison (author-supplied trace)
+
+Model gpt-4o-mini-2024-07-18, same incident investigation, full history. Exact local SHA not supplied; comparison implementation on branch at f6013d6f73d03d7301b79debd1edacd8a1631482.
+
+| Call | Messages | JSON estimate | Field estimate | Actual input | Output | Cached |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 2 | 273 | 251 | 223 | 17 | 0 |
+| 2 | 4 | 377 | 329 | 270 | 15 | 0 |
+| 3 | 6 | 481 | 407 | 316 | 82 | 0 |
+| Total | | 1131 | 987 | 809 | 114 | 0 |
+
+Task completed correctly. Cumulative absolute error decreased from 322 to 178 tokens (44.7% reduction). JSON overestimated by 39.8% and field counting by 22.0%. Field-based fixed-input error was +28; incremental errors were +31 and +32 for the two interaction groups. Random correlation IDs counted twice per completed tool call may explain part of the discrepancy; provider handling remains unverified.
+
+### Phase 3A.4: isolate correlation ID contribution
+
+Add a field_without_ids estimate using the same field counting implementation and unchanged framing constants. Exclude only assistant Call.ID and tool Message.ToolCallID from local estimation; retain IDs in the actual model request, original history and tool arguments. Compare all three estimates and provider usage within one run. Unit tests check identical fixed-input estimates, an exact difference equal to the sum of the omitted ID token counts (including repeated occurrences across a multi-call group), and unchanged serialized messages. Closer agreement would support the usefulness of this proxy on this trace, not prove that the provider excludes IDs. No context trimming yet. Live comparison and automated validation pending.

@@ -58,7 +58,11 @@ func (a Agent) Run(ctx context.Context, input string) (string, error) {
 			if err != nil {
 				return "", fmt.Errorf("estimate model input fields: %w", err)
 			}
-			a.log(fmt.Sprintf("step %d: json_estimate=%d field_estimate=%d", step, estimated, fields))
+			withoutIDs, err := a.Estimator.EstimateFieldsWithoutIDs(history, definitions)
+			if err != nil {
+				return "", fmt.Errorf("estimate model input fields without IDs: %w", err)
+			}
+			a.log(fmt.Sprintf("step %d: json_estimate=%d field_estimate=%d field_without_ids=%d", step, estimated, fields, withoutIDs))
 		}
 		response, err := a.Model.Generate(ctx, history, definitions)
 		if err != nil {

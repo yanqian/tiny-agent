@@ -40,6 +40,16 @@ func (e *TokenizerEstimator) Estimate(messages []Message, tools []Tool) (int, er
 // EstimateFields counts semantic field values separately and adds explicit
 // framing allowances. The allowances are heuristic, not provider guarantees.
 func (e *TokenizerEstimator) EstimateFields(messages []Message, tools []Tool) (int, error) {
+	return e.estimateFields(messages, tools, true)
+}
+
+// EstimateFieldsWithoutIDs excludes correlation IDs from the estimate only.
+// The original messages and model request remain unchanged.
+func (e *TokenizerEstimator) EstimateFieldsWithoutIDs(messages []Message, tools []Tool) (int, error) {
+	return e.estimateFields(messages, tools, false)
+}
+
+func (e *TokenizerEstimator) estimateFields(messages []Message, tools []Tool, includeIDs bool) (int, error) {
 	const (
 		replyOverhead   = 3
 		messageOverhead = 3
@@ -59,13 +69,23 @@ func (e *TokenizerEstimator) EstimateFields(messages []Message, tools []Tool) (i
 	}
 	for _, message := range messages {
 		total += messageOverhead
-		if err := add(message.Role, message.Content, message.ToolCallID); err != nil {
+		if err := add(message.Role, message.Content); err != nil {
 			return 0, err
+		}
+		if includeIDs {
+			if err := add(message.ToolCallID); err != nil {
+				return 0, err
+			}
 		}
 		for _, call := range message.ToolCalls {
 			total += callOverhead
-			if err := add(call.ID, call.Type, call.Function.Name, call.Function.Arguments); err != nil {
+			if err := add(call.Type, call.Function.Name, call.Function.Arguments); err != nil {
 				return 0, err
+			}
+			if includeIDs {
+				if err := add(call.ID); err != nil {
+					return 0, err
+				}
 			}
 		}
 	}
