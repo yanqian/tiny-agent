@@ -1,6 +1,6 @@
 # Designing a Tiny Agent from Scratch — Part 2: The Tool System
 
-> Draft: design and contract-only experiment. Live comparison results will be added after the workshop is run. Later runtime and orchestration changes are proposals, not implemented features.
+> Draft: design and contract-only experiment. Six observed local contract-comparison runs are recorded in Section 6. Later runtime and orchestration changes are proposals, not implemented features.
 
 In [Part 1](01-agent-loop.md), we built a tiny agent loop. It worked: the model requested tools, the harness executed them, and observations returned to the model. Yet one of our investigations failed because the model used an incident ID as a metric name.
 
@@ -68,7 +68,7 @@ Documentation cannot replace runtime validation. A conventional API still reject
 
 Part 1 represents a tool as a definition and a handler. The definition is advertised to the model; the handler is invoked by the harness. The current Agent.Run constructs the name-to-handler map and dispatches calls.
 
-A candidate evolution is to move registration and lookup into a small registry/runtime abstraction. This would let the loop focus on model calls, execution limits and observations. We will make that change only after the first comparison is recorded.
+A candidate evolution is to move registration and lookup into a small registry/runtime abstraction. This would let the loop focus on model calls, execution limits and observations. The first comparison is now recorded; runtime extraction remains the next candidate change.
 
 Structural validation checks the JSON shape and required arguments. Domain validation checks whether a value refers to an existing entity or satisfies a business rule. A structurally valid metric name can still be missing.
 
@@ -86,16 +86,84 @@ An unknown metric is not the same as a network timeout or invalid JSON. The call
 
 For now, Part 1 returns a string error observation. A later candidate is a structured result containing a stable error code and useful explanation. The runtime should not blindly retry a deterministic domain failure with unchanged arguments. Automatic retries of external writes require additional guarantees that are outside the scope of this read-only example.
 
-## 6. Experiments
+## 6. Experiments: Better Contracts Before More Complex Orchestration
 
-The [workshop](../workshops/02-tool-system.md) compares the baseline and documented descriptions using the same natural request, fixtures, model and run limits. Record the actual traces rather than forcing the model to reproduce a particular failure.
+### 6.1. Setup
 
-| Variant | Intervention | Outcome |
-| --- | --- | --- |
-| A | Original tool descriptions | Pending |
-| B | Documented tool descriptions | Pending |
+The [workshop](../workshops/02-tool-system.md) compares the baseline and documented descriptions using the same natural request, synthetic fixtures, schemas, handlers, system message and execution loop. The only intentional intervention is the tool descriptions. We ran each variant three times, alternating A and B.
 
-Later experiments may isolate system-level dependency guidance, a one-call policy, or structured error results. Those variants are not part of the initial contract-only implementation.
+```bash
+go run ./cmd/tiny-agent -debug -tool-contract baseline \
+  "Investigate demo-42. Report the impact and unknowns. Look up its related metric."
+
+go run ./cmd/tiny-agent -debug -tool-contract documented \
+  "Investigate demo-42. Report the impact and unknowns. Look up its related metric."
+```
+
+### 6.2. Experiment A — Baseline
+
+All three baseline runs followed the same path. Here is a representative abridged trace, with call IDs omitted and JSON escaping normalized:
+
+```text
+step 1: model
+step 1: tool calls=2
+tool: read_incident
+  arguments={"id":"demo-42"}
+  observation=Checkout requests are failing for some users. Affected user count is unknown. Related metric: checkout_errors.
+tool: read_metric
+  arguments={"name":"demo-42"}
+  observation=error: metric not found
+step 2: model
+step 2: tool calls=0
+```
+
+The model never queried checkout_errors, even after receiving the correct name. The final answers reported the incident but did not retrieve the requested metric data. In particular, the failed lookup was for demo-42, not checkout_errors; the error does not establish that checkout_errors is missing.
+
+### 6.3. Experiment B — Documented contract
+
+All three documented runs followed this representative abridged trace:
+
+```text
+step 1: model
+step 1: tool calls=1
+tool: read_incident
+  arguments={"id":"demo-42"}
+  observation=Checkout requests are failing for some users. Affected user count is unknown. Related metric: checkout_errors.
+step 2: model
+step 2: tool calls=1
+tool: read_metric
+  arguments={"name":"checkout_errors"}
+  observation=120 failed checkout requests in the last 5 minutes; this is a request count, not a unique user count.
+step 3: model
+step 3: tool calls=0
+```
+
+Each final answer correctly reported checkout failures, 120 failed requests in five minutes, and an unknown affected-user count. The user did not need to provide the tool names or their execution order.
+
+### 6.4. Results
+
+| Variant | Trial | Model calls | Tool executions | Tool errors | Metric retrieved? | Task complete? |
+| --- | --- | ---: | ---: | ---: | --- | --- |
+| Baseline | 1 | 2 | 2 | 1 | No | No |
+| Documented | 1 | 3 | 2 | 0 | Yes | Yes |
+| Baseline | 2 | 2 | 2 | 1 | No | No |
+| Documented | 2 | 3 | 2 | 0 | Yes | Yes |
+| Baseline | 3 | 2 | 2 | 1 | No | No |
+| Documented | 3 | 3 | 2 | 0 | Yes | Yes |
+
+Across the six tasks, baseline completed 0/3 and documented completed 3/3. The documented variant required one additional model invocation per task, while the number of tool executions stayed the same. This is a trade-off in model-call count, not a measured cost or latency comparison.
+
+These are observed local runs supplied by the project author, not a statistical benchmark. The exact model identifier, sampling configuration and local commit SHA were not captured in the traces. Both descriptions were changed together, so we cannot isolate the effect of any individual sentence.
+
+### 6.5. What we learned
+
+In Part 1, we improved the investigation by moving part of the execution plan into the user prompt. Here we moved tool-usage knowledge into the API contract instead. The user expressed the same goal in both variants.
+
+**Sometimes, an apparent agent planning problem is simply an API documentation problem.**
+
+Better documentation helped in this experiment, but it remains guidance, not enforcement. Structural validation, domain validation and execution controls still belong in the harness or tool implementation.
+
+Before introducing more complex orchestration, make sure the model has enough information to use its tools correctly. We have not yet tested system-level dependency guidance, a single-call policy, or structured errors. The next phase will explore runtime responsibilities without assuming those mechanisms are necessary.
 
 ## 7. What comes next?
 
