@@ -12,8 +12,9 @@ import (
 
 type fake func(context.Context, []llm.Message, []llm.Tool) (llm.Message, error)
 
-func (f fake) Generate(ctx context.Context, h []llm.Message, t []llm.Tool) (llm.Message, error) {
-	return f(ctx, h, t)
+func (f fake) Generate(ctx context.Context, h []llm.Message, t []llm.Tool) (llm.Response, error) {
+	message, err := f(ctx, h, t)
+	return llm.Response{Message: message}, err
 }
 
 func request(id, name, args string) llm.Message {
@@ -102,5 +103,23 @@ func TestModelFailure(t *testing.T) {
 	a := Agent{MaxSteps: 1, Model: fake(func(context.Context, []llm.Message, []llm.Tool) (llm.Message, error) { return llm.Message{}, want })}
 	if _, err := a.Run(context.Background(), "test"); !errors.Is(err, want) {
 		t.Fatal(err)
+	}
+}
+
+func TestTraceUsageUnavailable(t *testing.T) {
+	var logs []string
+	a := Agent{
+		MaxSteps:   1,
+		TraceUsage: true,
+		Trace:      func(s string) { logs = append(logs, s) },
+		Model: fake(func(context.Context, []llm.Message, []llm.Tool) (llm.Message, error) {
+			return llm.Message{Role: "assistant", Content: "done"}, nil
+		}),
+	}
+	if _, err := a.Run(context.Background(), "test"); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(strings.Join(logs, "\n"), "usage unavailable") {
+		t.Fatal(logs)
 	}
 }

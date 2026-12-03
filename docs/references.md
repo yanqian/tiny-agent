@@ -34,3 +34,8 @@
 ## Part 2 — Function calling
 
 - [OpenAI Function calling guide](https://developers.openai.com/api/docs/guides/function-calling#parallel-function-calling)，官方文档，2026-12-03 阅读；Parallel function calling 章节说明 `parallel_tool_calls=false` 将单轮函数调用限制为零或一个。用于 Phase 2E 的 API 请求约束。文档不代表所有兼容供应商均支持此参数，实际模型行为仍需实验验证。
+
+## Part 3 — Context management
+
+- [OpenAI Chat Completions API reference](https://developers.openai.com/api/reference/python/resources/chat/subresources/completions/methods/create), read 2026-12-03; response examples include model, usage.prompt_tokens, usage.completion_tokens and usage.prompt_tokens_details.cached_tokens. Provider usage is observed after the request; it is not a preflight estimate.
+- [tiktoken-go/tokenizer package documentation, v0.8.1](https://pkg.go.dev/github.com/tiktoken-go/tokenizer@v0.8.1), read 2026-12-03; Codec.Count, Get and ForModel, o200k_base and cl100k_base, embedded vocabulary. Candidate only; no module download or execution verified.

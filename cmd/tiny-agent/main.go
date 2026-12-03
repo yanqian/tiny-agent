@@ -26,6 +26,7 @@ func run() error {
 	timeout := flag.Duration("timeout", 60*time.Second, "total run deadline")
 	model := flag.String("model", os.Getenv("OPENAI_MODEL"), "model supporting Chat Completions tools")
 	debug := flag.Bool("debug", false, "log raw tool arguments and observations (synthetic data only)")
+	traceUsage := flag.Bool("trace-usage", false, "log provider token usage for each model call")
 	contract := flag.String("tool-contract", "documented", "tool descriptions: baseline or documented")
 	resultFormat := flag.String("tool-result", "structured", "tool error observations: text or structured")
 	recoveryPolicy := flag.String("recovery-policy", "baseline", "system recovery guidance: baseline or guided")
@@ -61,6 +62,7 @@ func run() error {
 		ResultFormat:   format,
 		RecoveryPolicy: policy,
 		DebugTools:     *debug,
+		TraceUsage:     *traceUsage,
 		Trace:          func(s string) { fmt.Fprintln(os.Stderr, s) },
 	}
 	answer, err := a.Run(ctx, strings.Join(flag.Args(), " "))

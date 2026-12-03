@@ -22,6 +22,8 @@ type Agent struct {
 	// Enable DebugTools only with non-sensitive data.
 	DebugTools bool
 	Trace      func(string)
+	// TraceUsage reports provider usage without logging message content.
+	TraceUsage bool
 }
 
 func (a Agent) Run(ctx context.Context, input string) (string, error) {
@@ -46,13 +48,17 @@ func (a Agent) Run(ctx context.Context, input string) (string, error) {
 			return "", err
 		}
 		a.log(fmt.Sprintf("step %d: model", step))
-		reply, err := a.Model.Generate(ctx, history, definitions)
+		response, err := a.Model.Generate(ctx, history, definitions)
 		if err != nil {
 			return "", err
 		}
 		if err := ctx.Err(); err != nil {
 			return "", err
 		}
+		if a.TraceUsage {
+			a.logUsage(step, len(history), response)
+		}
+		reply := response.Message
 		if reply.Role != "assistant" {
 			return "", errors.New("unexpected model role")
 		}
@@ -100,4 +106,17 @@ func (a Agent) log(s string) {
 	if a.Trace != nil {
 		a.Trace(s)
 	}
+}
+
+func (a Agent) logUsage(step, messages int, response llm.Response) {
+	if response.Usage == nil {
+		a.log(fmt.Sprintf("step %d: usage unavailable model=%q messages=%d", step, response.Model, messages))
+		return
+	}
+	cached := "unknown"
+	if response.Usage.CachedTokens != nil {
+		cached = fmt.Sprint(*response.Usage.CachedTokens)
+	}
+	a.log(fmt.Sprintf("step %d: usage model=%q messages=%d input_tokens=%d output_tokens=%d cached_tokens=%s",
+		step, response.Model, messages, response.Usage.InputTokens, response.Usage.OutputTokens, cached))
 }
