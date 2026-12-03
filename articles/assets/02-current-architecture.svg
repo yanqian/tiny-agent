@@ -29,5 +29,13 @@
       <path d="M525 286H601"/>
       <path d="M707 254V62H526"/>
     </g>
+    <g font-size="12" fill="#475569">
+      <text x="276.5" y="43">Request</text>
+      <text x="276.5" y="89">Response</text>
+      <text x="431" y="121" text-anchor="start">Tool call</text>
+      <text x="431" y="233" text-anchor="start">Execute</text>
+      <text x="563.5" y="278">Result</text>
+      <text x="616" y="53">Next iteration</text>
+    </g>
   </g>
 </svg>
