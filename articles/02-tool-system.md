@@ -209,7 +209,7 @@ The tool system now separates tool definitions from tool execution:
 - **Tool Runtime:** registers tools, dispatches requests, and formats failures.
 - **Tool Handlers:** validate arguments and execute domain logic.
 
-The Agent Loop connects these pieces. It obtains tool definitions from the runtime, includes them in model requests, dispatches requested tool calls through the runtime, and appends observations to the message history. Dashed arrows show the definition flow; solid arrows show the logical execution flow. The LLM client implements the Model interface introduced in Part 1; currently only the OpenAI client is implemented. The diagram shows logical result flow: the handler returns its result through the runtime, and the agent loop wraps it as an observation and appends it to history.
+The Agent Loop connects these pieces. It obtains tool definitions from the runtime, includes them in model requests, dispatches requested tool calls through the runtime, and appends observations to the message history. Dashed arrows show definition flow; solid arrows show logical execution flow. The LLM client implements the Model interface introduced in Part 1; only the OpenAI client is implemented. Intermediate function returns are omitted: handler results pass through the runtime before the loop creates an observation.
 
 The CLI defaults to documented contracts and structured errors. The original variants remain available. Optional recovery guidance and single-call generation are also retained as research switches; neither is necessary to understand the basic tool system. All handlers still execute sequentially.
 
@@ -227,4 +227,4 @@ In Part 3, we will explore Context Management: how to keep the model's working c
 
 Implementation: [tool package](../internal/tool/) · [agent loop](../internal/agent/agent.go) · [hands-on workshop](../workshops/02-tool-system.md) · [research notes](../docs/research/02-tool-system.md)
 
-*Release candidate: final combined-default smoke test and target-toolchain verification are tracked separately in the [specification](../docs/specs/002-tool-system.md).*
+*Validation and experiment limitations are documented in the [specification](../docs/specs/002-tool-system.md).*

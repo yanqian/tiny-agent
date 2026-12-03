@@ -1,6 +1,6 @@
 # Part 2 — Tool System
 
-Status: Phase 2A live comparison recorded (baseline 0/3, documented 3/3); Phase 2B runtime extraction implemented. Automated checks passed using a Go 1.23.2 validation copy with matching Go file blobs and a temporary lower go.mod requirement; repository Go 1.26.1 checks and live post-refactor smoke test remain pending. Phase 2C structured error observations implemented; eight live trials recorded; automated validation for this revision pending. Phase 2D recovery guidance implemented; six live trials recorded; automated validation pending. Phase 2E implemented; twelve observed live runs recorded. Final release-candidate automated and combined-default live validation pending.
+Status: Phase 2A–2E implemented; 32 exploratory live tasks recorded. Final combined-default smoke test passed (author-supplied trace), and target-toolchain CI passed on the code-identical PR revision recorded below. Version tag pending.
 
 ## Goal
 
@@ -38,7 +38,7 @@ Revision 8bc6f215be297b0291bf2faae1562ade0caba8e8: all ten Go files matched the 
 - Keep baseline contract, prompt, fixtures, execution order and budgets fixed for the comparison. No retries or forced recovery.
 - Measure correct attribution and corrected lookup among failed-lookup runs; report runs without a failure separately. This tests the envelope and metadata together, not serialization alone.
 - Cancellation remains a fatal Go error; call-ID correlation stays in the agent.
-- Test legacy text, structured error codes, successful observation equivalence, invalid format, cancellation and agent message correlation. Automated validation pending for Phase 2C. Observed live results: both formats recovered in 0/4 runs; correct attribution was 0/4 text versus 3/4 structured, including the pilot. See the research notes.
+- Test legacy text, structured error codes, successful observation equivalence, invalid format, cancellation and agent message correlation. Final regression checks are covered by the PR CI recorded below. Observed live results: both formats recovered in 0/4 runs; correct attribution was 0/4 text versus 3/4 structured, including the pilot. See the research notes.
 
 ## Phase 2D: system recovery guidance comparison
 
@@ -56,7 +56,7 @@ Revision 8bc6f215be297b0291bf2faae1562ade0caba8e8: all ten Go files matched the 
 - Reject any single-mode response with more than one tool call before dispatch; never truncate the batch.
 - Compare dependent and independent two-tool requests separately, with baseline contract, structured results, baseline recovery, same model and run limits.
 - Record call counts, errors and task completion. Report recovery only when an error occurred. No actual concurrency, retries or completion gate added.
-- HTTP mock tests cover request JSON and zero/one/multiple response cases. Live comparison recorded; final automated validation pending.
+- HTTP mock tests cover request JSON and zero/one/multiple response cases. Live comparison recorded; final regression checks are covered by the PR CI recorded below.
 
 ## Later candidate phases
 
@@ -73,4 +73,10 @@ See the [observed results](../research/02-tool-system.md#observed-results--contr
 
 ## Release candidate defaults
 
-CLI: documented contract, structured error observations, baseline recovery, multiple call generation. Preserve explicit historical variants. Final target-toolchain CI and combined-default smoke test are release gates; do not tag before verification.
+CLI: documented contract, structured error observations, baseline recovery, multiple call generation. Preserve explicit historical variants. Final target-toolchain CI and combined-default smoke test are release gates; both are recorded below. Publish the tag only against the intended merged revision.
+
+## Final default-configuration verification (2026-12-03)
+
+The project author supplied a successful local smoke-test trace using the final CLI defaults (documented / structured / baseline / multiple). Three model invocations, two tool calls, zero tool errors. The first call read incident demo-42, the second read checkout_errors, and the final answer reported 120 failed checkout requests in five minutes with affected-user count unknown. The trace did not include the exact local SHA or model identifier. The previous attempt failed before contacting the model because environment configuration was missing.
+
+The PR head `8f2f52496d38b5507e88c53ecb1ec3025719ce2e` passed [Go checks](https://github.com/yanqian/tiny-agent/actions/runs/47060216504) (formatting, tests and vet using the repository toolchain). The follow-up documentation-only changes do not alter Go sources. This smoke test is separate from the 32 exploratory tasks; it does not establish a general success rate.

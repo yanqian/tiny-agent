@@ -124,3 +124,9 @@ Core completion measures retrieval and the required report, not perfect faithful
 ## Detailed narrative and reproduction
 
 The [archived experiment narrative](02-tool-system-experiments.md) preserves the longer release-candidate article, including representative traces, methodology and negative results. The [advanced workshop](../../workshops/02-tool-system-advanced.md) retains the full reproduction exercises. The main article and main workshop deliberately focus on the contract comparison and deterministic runtime checks.
+
+## Final default-configuration verification (2026-12-03)
+
+The project author supplied a successful local smoke-test trace using the final CLI defaults (documented / structured / baseline / multiple). Three model invocations, two tool calls, zero tool errors. The first call read incident demo-42, the second read checkout_errors, and the final answer reported 120 failed checkout requests in five minutes with affected-user count unknown. The trace did not include the exact local SHA or model identifier. The previous attempt failed before contacting the model because environment configuration was missing.
+
+The PR head `8f2f52496d38b5507e88c53ecb1ec3025719ce2e` passed [Go checks](https://github.com/yanqian/tiny-agent/actions/runs/47060216504) (formatting, tests and vet using the repository toolchain). The follow-up documentation-only changes do not alter Go sources. This smoke test is separate from the 32 exploratory tasks; it does not establish a general success rate.

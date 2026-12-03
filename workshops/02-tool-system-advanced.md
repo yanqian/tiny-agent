@@ -8,10 +8,11 @@ Use Go 1.26.1 or newer. Save any local changes before switching branches.
 
 ```bash
 git fetch origin
-git switch --track origin/part-02-tool-system
+git switch main
+git pull --ff-only
 ```
 
-If the branch already exists locally, use git switch part-02-tool-system followed by git pull --ff-only.
+For pre-merge review, use the part-02-tool-system branch instead.
 
 Use the same secure OPENAI_API_KEY and OPENAI_MODEL setup as [Workshop 01](01-agent-loop.md). Do not share credentials. The demo uses synthetic records, and live calls may incur charges.
 

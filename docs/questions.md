@@ -17,13 +17,15 @@
 
 ## 02. Tool System
 
-- [ ] 如何设计统一的 Tool Interface？
-- [ ] 如何向 LLM 描述工具及其参数？
-- [ ] 如何校验 LLM 生成的工具参数？
-- [ ] 多个 Tool Calls 应该串行还是并行执行？
-- [ ] 工具执行失败后，应该由 Harness 重试还是由 LLM 重新决策？
+- [x] 如何设计统一的 Tool Interface？（本阶段：Entry、Handler、Runtime）
+- [x] 如何向 LLM 描述工具及其参数？（接口契约对照实验）
+- [x] 如何校验 LLM 生成的工具参数？（本阶段：结构与业务校验）
+- [ ] 多个 Tool Calls 应该串行还是并行执行？（已研究生成数量约束；实际并发执行尚未实现）
+- [ ] 工具执行失败后，应该由 Harness 重试还是由 LLM 重新决策？（已研究错误表达与恢复指令；自动重试待研究）
 - [ ] 如何保证具有副作用的工具调用的幂等性？
 - [ ] 如何处理工具返回的大量数据？
+
+本阶段证据：[文章](../articles/02-tool-system.md)、[研究记录](research/02-tool-system.md)、[规格](specs/002-tool-system.md)。
 
 ## 03. Context Management
 

@@ -8,13 +8,13 @@ Use Go 1.26.1 or newer. Save local changes before switching branches.
 
 ```bash
 git fetch origin
-git switch part-02-tool-system
+git switch main
 git pull --ff-only
 go test -v ./...
 go vet ./...
 ```
 
-If the local branch does not exist, use `git switch --track origin/part-02-tool-system`. See [Workshop 01](01-agent-loop.md) for secure API key setup. Set OPENAI_MODEL to an available tool-capable model, and check that both environment variables are set without printing the key:
+For the pre-merge review, use the part-02-tool-system branch instead. See [Workshop 01](01-agent-loop.md) for secure API key setup. Set OPENAI_MODEL to an available tool-capable model, and check that both environment variables are set without printing the key:
 
 ```bash
 echo "$OPENAI_MODEL"
