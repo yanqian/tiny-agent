@@ -18,14 +18,16 @@ Each completed part includes an article, runnable source code, a hands-on worksh
 
 Part 1 starts with a single model invocation and evolves it into a bounded agent loop with tool calling, an in-memory message history, cancellation, and deterministic tests. Two real API experiments demonstrate why a working loop alone does not guarantee task completion.
 
-![The current architecture of Tiny Agent](articles/assets/01-current-architecture.svg)
+Part 2 adds a concrete Tool Runtime, better contracts, typed errors, recovery guidance and configurable tool-call generation. Four comparisons cover 32 real API tasks.
+
+![The current architecture of Tiny Agent](articles/assets/02-current-architecture.svg)
 
 ## The series
 
 | Part | Topic | Article | Workshop | Version |
 | --- | --- | --- | --- | --- |
 | 01 | Agent Loop | [Read](articles/01-agent-loop.md) | [Run](workshops/01-agent-loop.md) | [v0.1.0](https://github.com/yanqian/tiny-agent/tree/v0.1.0) |
-| 02 | Tool System | Planned | — | — |
+| 02 | Tool System | [Read](articles/02-tool-system.md) | [Run](workshops/02-tool-system.md) | Validated; tag pending |
 | 03 | Context Management | Planned | — | — |
 | 04 | Steering & Interruptions | Planned | — | — |
 | 05 | Permission & Security | Planned | — | — |
@@ -41,12 +43,11 @@ See the [roadmap](ROADMAP.md) for research questions and planned versions. Futur
 
 Requirements: Git and Go 1.26.1 or newer. Live exercises additionally require an OpenAI API key and access to a model supporting Chat Completions function calling.
 
-Clone the repository and check out the first article's implementation:
+Clone the repository to try the current implementation:
 
 ```bash
 git clone https://github.com/yanqian/tiny-agent.git
 cd tiny-agent
-git switch --detach v0.1.0
 ```
 
 Run the deterministic tests without an API key:
@@ -71,13 +72,15 @@ go run ./cmd/tiny-agent -debug \
 
 The demo tools use synthetic incident and metric records. Live model behavior can vary, and API calls may incur charges. The debug flag prints raw tool arguments and observations; use it only with non-sensitive data.
 
-The v0.1.0 tag preserves the original Part 1 implementation. The main branch also contains subsequent formatting and CI improvements.
+For Part 2, see [Workshop 02](workshops/02-tool-system.md) for experiments and default configuration.
+
+For the original Part 1 implementation, use `git switch --detach v0.1.0`. The Part 2 version tag is pending publication.
 
 ## Hands-on workshops
 
 The workshops complement the articles with commands, expected behavior, actual experiment traces, troubleshooting, and questions to explore.
 
-Start with [Workshop 01 — Run and Explore the Agent Loop](workshops/01-agent-loop.md). It covers direct responses, single tool calls, dependent tool calls, execution budgets, timeout, cancellation, and tool failures.
+Start with [Workshop 01 — Run and Explore the Agent Loop](workshops/01-agent-loop.md). It covers direct responses, single tool calls, dependent tool calls, execution budgets, timeout, cancellation, and tool failures. [Workshop 02](workshops/02-tool-system.md) explores tool contracts and runtime behavior; its advanced experiments are optional.
 
 ## Design principles
 

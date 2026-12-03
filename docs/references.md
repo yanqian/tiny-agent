@@ -30,3 +30,7 @@
 - [技术讨论整理](research/README.md)：按主题标记假设、设计倾向与待验证项。
 
 交接称此前有过框架研究；原始官方链接、版本和源码证据尚未导入本仓库。上表的“未阅读”指本仓库尚未记录可核查的阅读证据，不否定用户此前的研究经历。
+
+## Part 2 — Function calling
+
+- [OpenAI Function calling guide](https://developers.openai.com/api/docs/guides/function-calling#parallel-function-calling)，官方文档，2026-12-03 阅读；Parallel function calling 章节说明 `parallel_tool_calls=false` 将单轮函数调用限制为零或一个。用于 Phase 2E 的 API 请求约束。文档不代表所有兼容供应商均支持此参数，实际模型行为仍需实验验证。

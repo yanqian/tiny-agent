@@ -26,7 +26,26 @@ func run() error {
 	timeout := flag.Duration("timeout", 60*time.Second, "total run deadline")
 	model := flag.String("model", os.Getenv("OPENAI_MODEL"), "model supporting Chat Completions tools")
 	debug := flag.Bool("debug", false, "log raw tool arguments and observations (synthetic data only)")
+	contract := flag.String("tool-contract", "documented", "tool descriptions: baseline or documented")
+	resultFormat := flag.String("tool-result", "structured", "tool error observations: text or structured")
+	recoveryPolicy := flag.String("recovery-policy", "baseline", "system recovery guidance: baseline or guided")
+	toolCalls := flag.String("tool-calls", "multiple", "model tool calls per response: multiple or single")
 	flag.Parse()
+	if *toolCalls != "multiple" && *toolCalls != "single" {
+		return fmt.Errorf("invalid tool calls mode %q: expected multiple or single", *toolCalls)
+	}
+	policy, err := agent.ParseRecoveryPolicy(*recoveryPolicy)
+	if err != nil {
+		return err
+	}
+	format, err := tool.ParseResultFormat(*resultFormat)
+	if err != nil {
+		return err
+	}
+	entries, err := tool.DemoWithContract(*contract)
+	if err != nil {
+		return err
+	}
 	key := os.Getenv("OPENAI_API_KEY")
 	if key == "" || *model == "" || *timeout <= 0 {
 		return fmt.Errorf("set OPENAI_API_KEY and OPENAI_MODEL; timeout must be positive")
@@ -36,11 +55,13 @@ func run() error {
 	ctx, cancel := context.WithTimeout(ctx, *timeout)
 	defer cancel()
 	a := agent.Agent{
-		Model:      llm.OpenAI{APIKey: key, Model: *model},
-		Tools:      tool.Demo(),
-		MaxSteps:   *steps,
-		DebugTools: *debug,
-		Trace:      func(s string) { fmt.Fprintln(os.Stderr, s) },
+		Model:          llm.OpenAI{APIKey: key, Model: *model, SingleToolCall: *toolCalls == "single"},
+		Tools:          entries,
+		MaxSteps:       *steps,
+		ResultFormat:   format,
+		RecoveryPolicy: policy,
+		DebugTools:     *debug,
+		Trace:          func(s string) { fmt.Fprintln(os.Stderr, s) },
 	}
 	answer, err := a.Run(ctx, strings.Join(flag.Args(), " "))
 	if err != nil {
