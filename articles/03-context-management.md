@@ -148,7 +148,7 @@ The point of context management is to keep long tasks feasible within a finite w
 
 ![Tiny Agent Part 3 architecture](assets/03-current-architecture.svg)
 
-The Agent Loop owns the original history, per-run compaction state and model-call budget. The Context Manager builds the input using a local estimator. The LLM Client returns a message and observed usage. The Tool Runtime and handlers are unchanged.
+The Agent Loop owns the original history, per-run compaction state and model-call budget. It obtains tool definitions from the Tool Runtime and passes them, together with history, to the Context Manager, which uses a local estimator to select messages. The loop sends the selected context and definitions to the LLM Client, receives a message and observed usage, dispatches tool calls through the runtime, and appends replies and observations to history. The diagram shows the main component relationships; intermediate returns and auxiliary inference are omitted. Compaction uses a model-call callback provided by the loop.
 
 Main and auxiliary model calls share MaxSteps and the run timeout. The estimated context budget applies to main inference only; the auxiliary request is not constrained by that budget. This is a learning implementation, not a complete solution for arbitrarily large inputs.
 
