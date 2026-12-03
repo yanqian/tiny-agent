@@ -1,6 +1,6 @@
 # Part 2 — Tool System
 
-Status: initial experiment specification; live results pending.
+Status: Phase 2A live comparison recorded (baseline 0/3, documented 3/3); automated checks not yet confirmed. Later phases remain proposals.
 
 ## Goal
 
@@ -29,3 +29,5 @@ After evaluating the contract-only comparison, discuss additional changes:
 No DAG scheduler, permission manager, external write tools or persistent sessions in this phase. No release tag until verification and approval.
 
 See [research notes](../research/02-tool-system.md) and [workshop](../../workshops/02-tool-system.md).
+
+See the [observed results](../research/02-tool-system.md#observed-results--contract-only-comparison) for limitations and next steps.
