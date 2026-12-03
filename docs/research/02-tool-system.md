@@ -53,3 +53,7 @@ In every baseline run, step 1 proposed read_incident with id=demo-42 and read_me
 The documented variant completed 3/3 tasks versus 0/3 for baseline, with nine versus six model invocations in aggregate and six tool executions each. This supports the contract hypothesis for this fixture and these runs; it does not establish a general success rate or prove which individual description change mattered. Token cost and latency were not measured.
 
 Next: retain the baseline for comparison and use the documented contract as the candidate for further development. Consider runtime extraction and structured error semantics independently; there is no evidence here that a DAG scheduler or mandatory single-call policy is necessary.
+
+## Phase 2B — Runtime extraction
+
+Extracted registration and dispatch into a single concrete Runtime rather than separate interface layers. Agent.Run retains execution budget, batch protocol validation, sequential ordering, tracing and call-ID correlation; handlers retain structural and domain validation. Observation format and both contract variants remain unchanged. No automatic retries or concurrency added. Automated checks passed in a Go 1.23.2 temporary validation copy with all ten Go file blob hashes matching revision 8bc6f215be297b0291bf2faae1562ade0caba8e8. The temporary go.mod requirement was lowered for that check only. Target Go 1.26.1 and post-refactor live API validation remain pending. See the spec for validation scope.

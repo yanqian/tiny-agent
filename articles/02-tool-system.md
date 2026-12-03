@@ -1,6 +1,6 @@
 # Designing a Tiny Agent from Scratch — Part 2: The Tool System
 
-> Draft: design and contract-only experiment. Six observed local contract-comparison runs are recorded in Section 6. Runtime extraction is implemented on the development branch; validation of this revision is pending. Further orchestration changes remain proposals.
+> Draft: design and contract-only experiment. Six observed local contract-comparison runs are recorded in Section 6. Runtime extraction is implemented on the development branch; its regression tests passed in an isolated Go 1.23.2 environment with all ten Go source files matched to the committed Git blobs; Go 1.26.1 and live post-refactor verification remain pending. Further orchestration changes remain proposals.
 
 In [Part 1](01-agent-loop.md), we built a tiny agent loop. It worked: the model requested tools, the harness executed them, and observations returned to the model. Yet one of our investigations failed because the model used an incident ID as a metric name.
 
@@ -90,6 +90,8 @@ history = append(history, llm.Message{
 The runtime owns registration, lookup and dispatch. Each handler still validates its own arguments and domain data. The agent owns model invocation, call-ID validation, ordering, execution budgets and the message history. The text observation remains unchanged: a missing metric returns an error observation, whereas cancellation returns a Go error and terminates the run.
 
 This is a refactoring, not a new model behavior experiment. The two contracts, schemas, handlers and sequential execution policy remain unchanged. The new [runtime tests](../internal/tool/runtime_test.go) cover registration, dispatch, recoverable failures and cancellation; the existing agent and contract tests remain regression checks.
+
+All 12 top-level tests (including the nine contract-validation subtests within one of them), gofmt and go vet passed in an isolated Go 1.23.2 environment. All ten Go file hashes matched the GitHub revision after formatting. The temporary validation copy used a lower go.mod version because Go 1.26.1 was unavailable; the repository's go.mod is unchanged. The target-toolchain and live API checks for the refactor remain to be performed.
 
 Structural validation checks the JSON shape and required arguments. Domain validation checks whether a value refers to an existing entity or satisfies a business rule. A structurally valid metric name can still be missing.
 

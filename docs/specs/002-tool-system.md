@@ -1,6 +1,6 @@
 # Part 2 — Tool System
 
-Status: Phase 2A live comparison recorded (baseline 0/3, documented 3/3); automated checks not yet confirmed. Phase 2B runtime extraction implemented; automated checks pending. Structured results and additional orchestration remain proposals.
+Status: Phase 2A live comparison recorded (baseline 0/3, documented 3/3); Phase 2B runtime extraction implemented. Automated checks passed using a Go 1.23.2 validation copy with matching Go file blobs and a temporary lower go.mod requirement; repository Go 1.26.1 checks and live post-refactor smoke test remain pending. Structured results and additional orchestration remain proposals.
 
 ## Goal
 
@@ -25,6 +25,10 @@ Improve the existing incident investigation tools without transferring the execu
 - Runtime dispatches a single call, returns recoverable tool errors as text observations, and propagates context cancellation.
 - No automatic retries, concurrency, new dependency enforcement or result format changes.
 - Test registration, success, unknown tool, invalid arguments, domain error and cancellation. Run the existing regression tests.
+
+## Validation record
+
+Revision 8bc6f215be297b0291bf2faae1562ade0caba8e8: all ten Go files matched the committed Git blob SHA values after formatting. go fmt ./..., gofmt -l ., go test -v ./..., go vet ./..., and CLI help succeeded in an isolated Go 1.23.2 environment. All twelve top-level tests passed. The temporary copy lowered the go.mod version requirement only; repository go.mod remains unchanged at Go 1.26.1. No new live API runs or target-toolchain CI results were obtained.
 
 ## Later candidate phases
 
