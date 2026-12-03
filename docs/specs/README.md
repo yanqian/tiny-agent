@@ -1,6 +1,7 @@
 # 规格说明
 
 - [001 — Agent Loop](001-agent-loop.md)：第一阶段已实现并发布 v0.1.0。
-- [002 — Tool System](002-tool-system.md)：第二阶段已实现，最终验证通过，待发布标签。
+- [002 — Tool System](002-tool-system.md)：第二阶段已发布 v0.2.0。
+- [003 — Context Management](003-context-management.md)：实现及探索性验证已记录，发布候选。
 
 本目录记录阶段目标、范围、非目标、行为约束、验证方式与待确认项，不将研究假设自动转为实现承诺。

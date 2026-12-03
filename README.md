@@ -20,7 +20,9 @@ Part 1 starts with a single model invocation and evolves it into a bounded agent
 
 Part 2 treats tools as APIs for an LLM, separates tool definitions from execution, and introduces a concrete runtime and typed errors. The core article focuses on the contract comparison; detailed research preserves 32 exploratory API tasks.
 
-![The current architecture of Tiny Agent](articles/assets/02-current-architecture.svg)
+Part 3 separates original history from model context, adds a configurable input estimate budget, and explores sliding window and rolling compaction. The release candidate includes both successful and unsuccessful live traces.
+
+![The current architecture of Tiny Agent](articles/assets/03-current-architecture.svg)
 
 ## The series
 
@@ -28,7 +30,7 @@ Part 2 treats tools as APIs for an LLM, separates tool definitions from executio
 | --- | --- | --- | --- | --- |
 | 01 | Agent Loop | [Read](articles/01-agent-loop.md) | [Run](workshops/01-agent-loop.md) | [v0.1.0](https://github.com/yanqian/tiny-agent/tree/v0.1.0) |
 | 02 | Tool System | [Read](articles/02-tool-system.md) | [Run](workshops/02-tool-system.md) | [v0.2.0](https://github.com/yanqian/tiny-agent/tree/v0.2.0) |
-| 03 | Context Management | Planned | — | — |
+| 03 | Context Management | [Read](articles/03-context-management.md) | [Run](workshops/03-context-management.md) | Release candidate |
 | 04 | Steering & Interruptions | Planned | — | — |
 | 05 | Permission & Security | Planned | — | — |
 | 06 | Session & State Management | Planned | — | — |
@@ -75,7 +77,7 @@ The demo tools use synthetic incident and metric records. Live model behavior ca
 
 For Part 2, see [Workshop 02](workshops/02-tool-system.md) for experiments and default configuration.
 
-Use `v0.1.0` for Part 1 and `v0.2.0` for Part 2. The main branch may include later documentation or development changes. Next: Part 3 — Context Management.
+Use `v0.1.0` for Part 1 and `v0.2.0` for Part 2. The main branch may include later documentation or development changes. Part 3 is available on the part-03-context-management development branch; v0.3.0 is not yet published.
 
 ## Hands-on workshops
 
@@ -101,7 +103,8 @@ tiny-agent/
 ├── internal/
 │   ├── agent/        Agent loop and tests
 │   ├── llm/          Model interface and API adapter
-│   └── tool/         Tool contracts, runtime and handlers
+│   ├── tool/         Tool contracts, runtime and handlers
+│   └── contextmanager/  Context selection and rolling compaction
 ├── articles/         Technical articles and SVG diagrams
 ├── workshops/        Hands-on exercises
 ├── docs/             Research notes, specifications, decisions

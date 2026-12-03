@@ -106,7 +106,7 @@ The Agent retains full history but calls Manager.Build before Generate when conf
 
 ### Phase 3C observed bounded/unbounded pair
 
-Author-supplied trace, gpt-4o-mini-2024-07-18, branch implementation 3ba47308f1d9b7d9815ef2a9629a5a4ba9fec511 (exact local SHA not supplied). Main CI run 47080089250 passed on that revision.
+Author-supplied trace, gpt-4o-mini-2024-07-18, branch implementation 3ba47308f1d9b7d9815ef2a9629a5a4ba9fec511 (exact local SHA not supplied). PR CI run 47080089250 passed on that revision.
 
 | Metric | Unbounded | Sliding window 310 |
 | --- | ---: | ---: |
@@ -122,3 +122,49 @@ The bounded run selected 2,4,4,4,4,4,4,4 messages from history lengths 2,4,6,8,1
 ### Phase 3D — optional rolling compaction
 
 Author approved adding minimal LLM compaction after the observed semantic loss. Keep the baseline and sliding window unchanged. On overflow, compact older groups (all uncompacted groups except the newest) once into a short rolling summary, using the original goal and previous summary. Keep the newest complete group unchanged. State is local to Run; advance the exclusive original-history offset only after the summary fits. Represent summary as an assistant message, not a system instruction; original system and user messages remain unchanged. Auxiliary request has no tools and consumes the same MaxSteps budget, with one call reserved for the next main inference. Usage traces include auxiliary calls. The main estimated budget applies to the selected main request, not the auxiliary request; the latter may exceed 310 and its actual usage must be counted. If even the minimum context or compacted result does not fit, fail explicitly; no repeated compression attempt. No guarantee of summary fidelity or fit. Validation pending.
+
+### Phase 3D observations (author-supplied traces)
+
+Model gpt-4o-mini-2024-07-18, same synthetic investigation, default 8 total model calls. Branch implementation ea6de8c69b1e99f3ef5ea72916ae43e2dbecf879; exact local SHA not supplied. All cached-token counts zero.
+
+| Run | Budget | Main / aux calls | Tools executed | Input | Output | Total | Outcome |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Full history (3C baseline) | 0 | 3 / 0 | 2 | 809 | 111 | 920 | Complete |
+| Sliding window (3C) | 310 | 8 / 0 | 7 | 2110 | 128 | 2238 | MaxSteps exhausted |
+| Compaction | 310 | 2 / 1 | 2 | 708 | 47 | 755 | Compacted estimate 319 > 310 |
+| Sliding window | 325 | 8 / 0 | 7 | 2110 | 128 | 2238 | MaxSteps exhausted |
+| Compaction | 325 | 5 / 3 | 4 | 2049 | 192 | 2241 | Final answer, partial semantic loss |
+
+The 310 compaction run consumed main input/output pairs 223/17 and 270/15, then auxiliary 215/15. The proposed context was rejected before a third main inference. The summary text was not logged on failure. Relative to the earlier full-context estimate of 339, the estimated size was 20 tokens smaller but exceeded the configured budget by nine.
+
+The 325 sliding run repeated the same selected-message counts, no-ID estimates, actual input/output sequence and tool alternation as the 310 sliding run. The final requested tool was not executed. The author then explicitly enabled compaction. Budget 325 was selected after the 310 failure, not preregistered.
+
+| Call | Type | Main estimate | Actual input | Actual output | History / selected messages | Through |
+| --- | --- | ---: | ---: | ---: | --- | ---: |
+| 1 | Main | 251 | 223 | 17 | 2 / 2 | — |
+| 2 | Main | 295 | 270 | 15 | 4 / 4 | — |
+| 3 | Compact | — | 207 | 17 | — | 4 |
+| 4 | Main | 321 | 295 | 17 | 6 / 5 | 4 |
+| 5 | Compact | — | 230 | 19 | — | 6 |
+| 6 | Main | 324 | 299 | 15 | 8 / 5 | 6 |
+| 7 | Compact | — | 230 | 16 | — | 8 |
+| 8 | Main | 321 | 295 | 76 | 10 / 5 | 8 |
+
+Main totals 1382 input / 140 output; auxiliary totals 667 input / 52 output. Main peak actual input 299. The compacted requests fit the estimated main budget. Original history lengths grew and the exclusive offset advanced 4, 6, 8. Main tool sequence: incident, metric, incident, metric, final answer.
+
+Observed rolling summaries:
+1. Checkout requests failing for some users; affected count unknown. Related metric: checkout_errors.
+2. 120 failed checkout requests in 5 minutes; user count unknown. Related metric: checkout_errors.
+3. 120 failed checkout requests; affected user count unknown. Related metric: checkout_errors.
+
+The final report recovered the five-minute metric window from the newest raw observation and correctly distinguished requests from users. Its impact field was the failed-request count rather than the original description of checkout failures for some users. Therefore classify as a final answer with partial semantic loss, not a fully completed task. The first summary contained the original impact; later summaries lost it. Repeated tool calls despite the first summary are observed; their internal model cause is not known.
+
+### Cost interpretation
+
+The fixed system/user/tool input is repeated in all main-loop strategies. Using the first request's 223 tokens as an illustrative fixed-input baseline, full history spends 669 on fixed inputs and 140 on incremental history; sliding spends 1784 and 326 respectively. The repeated fixed-input component explains 1115 of the 1301 additional input tokens, but the root cause is the extra invocations, not the presence of fixed inputs. Auxiliary requests have a different prompt and no tool definitions; their 667 input tokens must be counted separately. Token totals are not monetary cost; input/output prices may differ. No wall-clock comparison measured.
+
+With fixed initial input b and constant per-call addition d, N equal-count full-history requests sum to Nb + dN(N-1)/2. A fixed bounded input per request gives linear cumulative input in N, ignoring auxiliary work. The live experiment did not hold N constant and cannot establish general savings or reliability. The user approved ending experiments here; no usage calibration, additional prompt tuning, or new memory mechanism.
+
+### Validation
+
+[PR Go checks run 47081456951](https://github.com/yanqian/tiny-agent/actions/runs/47081456951) succeeded for the compaction implementation ea6de8c69b1e99f3ef5ea72916ae43e2dbecf879. The author supplied the live traces above. The earlier 3A/3B/3C pending statements describe historical checkpoints, superseded by subsequent evidence. Documentation-only follow-up CI and author article review are separate release gates.

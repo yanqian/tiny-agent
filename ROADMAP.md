@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | 01 Agent Loop | `v0.1.0` | 模型、工具执行与循环终止如何协作？ | 已合并 main；[v0.1.0](https://github.com/yanqian/tiny-agent/tree/v0.1.0) 已创建；文章、Workshop 与真实 API 实验已完成 |
 | 02 Tool System | `v0.2.0` | 工具如何定义、注册、校验并返回结果？ | 已合并 main；[v0.2.0](https://github.com/yanqian/tiny-agent/tree/v0.2.0) 已发布；32 次探索性实验、最终 Smoke Test 与 CI 均已记录 |
-| 03 Context Management | `v0.3.0` | 有限上下文如何承载持续增长的历史？ | 待研究 |
+| 03 Context Management | `v0.3.0` | 有限上下文如何承载持续增长的历史？ | 实现与探索性实验已完成；文章、Workshop 待审核；未发布 |
 | 04 Steering & Interruptions | `v0.4.0` | 用户消息何时进入循环，运行中的工作如何中断？ | 待研究 |
 | 05 Permission & Security | `v0.5.0` | 工具执行的授权与安全边界在哪里？ | 待研究 |
 | 06 Session & State Management | `v0.6.0` | 会话状态如何保存与恢复？ | 待研究 |
@@ -31,7 +31,7 @@
 
 交接背景见 [handoff.md](docs/handoff.md)，讨论整理见 [研究索引](docs/research/README.md)，问题统一维护在 [Research Backlog](docs/questions.md)。第一阶段已形成 [行为规格](docs/specs/001-agent-loop.md)；不将后续讨论中的组件列表直接转为实现任务。
 
-第一阶段已合并 main，并创建 v0.1.0 标签。作者已确认本地 Go 验证通过，两次真实 API 实验已记录于第一篇文章。第二阶段 Tool System 已于 2026-12-03 合并并发布 v0.2.0（`fa139af`），最终 Smoke Test 与 main 分支 CI 均通过。下一阶段为 Context Management（计划 v0.3.0），尚未开始实现；重点研究内存消息历史的增长、上下文预算与管理边界。后续主题的研究可提前记录，模块随实际需要引入。
+第一阶段已合并 main，并创建 v0.1.0 标签。作者已确认本地 Go 验证通过，两次真实 API 实验已记录于第一篇文章。第二阶段 Tool System 已于 2026-12-03 合并并发布 v0.2.0（`fa139af`），最终 Smoke Test 与 main 分支 CI 均通过。第三阶段 Context Management 已实现预算、完整交互组选择和可选滚动压缩，实验及 CI 已记录；待文章审核和最终验证后发布 v0.3.0。后续主题的研究可提前记录，模块随实际需要引入。
 
 ## 文章结构
 

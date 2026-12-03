@@ -1,6 +1,6 @@
 # Part 3 — Context Management
 
-Status: initial scope approved; Phase 3A live traces recorded; Phase 3B author-reported local tests and vet passed; Phase 3C CI passed and live comparison recorded; Phase 3D optional compaction implemented, validation pending.
+Status: initial scope approved; Phase 3A live traces recorded; Phase 3B author-reported local tests and vet passed; Phase 3C CI passed and live comparison recorded; Phase 3D optional compaction implemented; PR CI and exploratory live validation recorded. Release candidate, article review and final smoke test pending.
 
 ## Contract
 
@@ -28,4 +28,4 @@ Deterministic tests: pinned-only, exact budget, multi-call atomicity, contiguous
 - Summary is an assistant data message, not a privileged instruction. No guarantees of semantic fidelity.
 - At most one compaction attempt per build. Fixed/latest overflow, empty or invalid model response, summary overflow and provider errors terminate explicitly.
 - Auxiliary calls share MaxSteps and timeout; reserve one main call. Main input budget does not constrain auxiliary input; log actual usage of both types. Compaction overhead counts toward the total comparison.
-- Tests cover incremental state, reuse without recompression, oversized results, and total model-call budget. Live validation pending.
+- Tests cover incremental state, reuse without recompression, oversized results, and total model-call budget. Live validation recorded: budget 310 failed with estimated size 319; budget 325 returned an answer with partial semantic loss. PR CI passed for ea6de8c; see research notes. No universal completion or exact provider budget guarantee.
