@@ -23,7 +23,9 @@ func main() {
 }
 
 func run() error {
-	steps := flag.Int("steps", 8, "maximum model calls")
+	steps := flag.Int("steps", 8, "maximum model calls per task")
+	interactive := flag.Bool("interactive", false, "accept /steer, /follow and /cancel while running")
+	toolDelay := flag.Duration("tool-delay", 0, "artificial delay before each synthetic demo tool result")
 	timeout := flag.Duration("timeout", 60*time.Second, "total run deadline")
 	model := flag.String("model", os.Getenv("OPENAI_MODEL"), "model supporting Chat Completions tools")
 	debug := flag.Bool("debug", false, "log raw tool arguments and observations (synthetic data only)")
@@ -36,6 +38,9 @@ func run() error {
 	recoveryPolicy := flag.String("recovery-policy", "baseline", "system recovery guidance: baseline or guided")
 	toolCalls := flag.String("tool-calls", "multiple", "model tool calls per response: multiple or single")
 	flag.Parse()
+	if *toolDelay < 0 {
+		return fmt.Errorf("tool-delay must be non-negative")
+	}
 	if *compact && *contextBudget <= 0 {
 		return fmt.Errorf("compaction requires a positive context budget")
 	}
@@ -56,6 +61,9 @@ func run() error {
 	entries, err := tool.DemoWithContract(*contract)
 	if err != nil {
 		return err
+	}
+	if *toolDelay > 0 {
+		entries = delayTools(entries, *toolDelay)
 	}
 	key := os.Getenv("OPENAI_API_KEY")
 	if key == "" || *model == "" || *timeout <= 0 {
@@ -95,10 +103,21 @@ func run() error {
 		Compact:        *compact,
 		Trace:          func(s string) { fmt.Fprintln(os.Stderr, s) },
 	}
+	if *interactive {
+		a.Steering = &agent.SteeringQueue{}
+		a.FollowUp = &agent.FollowUpQueue{}
+		a.OnTaskComplete = func(answer string) { fmt.Println(answer) }
+		fmt.Fprintln(os.Stderr, "Interactive: /steer MESSAGE, /follow MESSAGE, /cancel")
+		// This is a one-run CLI. A terminal read can block until a line
+		// arrives; do not wait for the reader when the process exits.
+		go readCommands(ctx, os.Stdin, os.Stderr, a.Steering, a.FollowUp, cancel)
+	}
 	answer, err := a.Run(ctx, strings.Join(flag.Args(), " "))
 	if err != nil {
 		return err
 	}
-	fmt.Println(answer)
+	if !*interactive {
+		fmt.Println(answer)
+	}
 	return nil
 }

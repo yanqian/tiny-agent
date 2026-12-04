@@ -1,13 +1,13 @@
 # Part 4 — Steering & Interruptions
 
-Status: 4A–4C author-reported local tests and race detector passed; 4D lifecycle implementation and tests pending validation.
+Status: 4A–4D author-reported local tests and race detector passed; interactive CLI implementation pending validation.
 
 - A single-run SteeringQueue accepts nonblank user messages concurrently and drains FIFO at safe points. Only Agent.Run mutates history.
 - Drain before model iterations and immediately before each tool dispatch. A submission after the final check for a particular tool cannot prevent that dispatch; already running tools may finish.
 - On steering during a tool batch, append skipped observations with the original call IDs for all remaining calls, then append user messages. Preserve actual results. Never execute skipped calls.
 - At a candidate final answer, atomically prioritize pending steering, otherwise dequeue one follow-up, otherwise close both admissions. Steering continues within the current task budget; follow-up starts a new task. Closed queues reject submissions; acceptance is not a guarantee of consumption on failed runs.
 - Steering is distinct from cancellation. Existing context cancellation and model-call budget remain in effect.
-- Context selection pins the system message and all user messages verbatim, in original relative order. Complete tool groups remain indivisible. Tool-free superseded assistant answers are allowed at group boundaries. Both sliding window and compaction retain user instructions. Compaction receives all user instructions as separate context and only summarizes older non-user evidence; its offset remains an original-history boundary. Return a budget error if mandatory input cannot fit. Recheck steering before main inference after context construction. Interactive CLI and broader lifecycle semantics remain pending.
+- Context selection pins the system message and all user messages verbatim, in original relative order. Complete tool groups remain indivisible. Tool-free superseded assistant answers are allowed at group boundaries. Both sliding window and compaction retain user instructions. Compaction receives all user instructions as separate context and only summarizes older non-user evidence; its offset remains an original-history boundary. Return a budget error if mandatory input cannot fit. Recheck steering before main inference after context construction. Interactive CLI routes explicit commands; no persistent session.
 - No automatic permission enforcement, rollback or semantic filtering.
 
 Tests: FIFO, pre-dispatch steering, mid-batch steering, final-answer supersession, closed admission, bounded steering, pinned user messages, compaction state reuse and budget errors.
@@ -27,3 +27,10 @@ Tests: FIFO, pre-dispatch steering, mid-batch steering, final-answer supersessio
 - OnTaskComplete is optional and synchronous on the loop goroutine, outside queue locks. Emit once for each committed task answer, never a superseded candidate or a failed task. Run still returns its last answer on success; prior emitted answers survive later errors. The callback must return promptly and is not itself cancellable.
 - Completion/next-task selection is committed by nextTask before the callback. If both queues were empty, admissions are already closed when the final callback runs. New input after a transition targets the next task. Cancellation after final completion has committed does not retroactively revoke the answer.
 - Tests use channel barriers for in-flight cancellation, an HTTP test server for adapter cancellation, concurrent producers racing successful exit, and completion-event ordering and later failure. No live-provider cancellation claim.
+
+## Interactive CLI
+
+- Opt-in -interactive accepts newline-delimited /steer MESSAGE, /follow MESSAGE and /cancel on stdin. The reader runs separately from the agent loop and submits only through the explicit queue APIs. Reject empty or unknown commands; acknowledge queue acceptance, not task completion. EOF stops reading without cancelling the run. Scanner errors are reported; no idle waiting or reusable terminal session.
+- Print each committed answer once using OnTaskComplete; do not print the returned final answer twice. Noninteractive default behavior remains unchanged. Ctrl+C and /cancel share run cancellation.
+- Optional -tool-delay duration defaults to zero and wraps only synthetic demo handlers in a cancellable timer before execution. Reject negative duration. Delay does not change tool definitions or fixture results and is not a provider latency measurement.
+- Reader may block in stdin until process exit; do not join a blocking terminal reader on run completion. This implementation is a one-run CLI, not a reusable background reader service.
