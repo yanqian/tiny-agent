@@ -28,12 +28,19 @@ type Agent struct {
 	Estimator  *llm.TokenizerEstimator
 	Context    *contextmanager.Manager
 	Compact    bool
+	Steering   *SteeringQueue
 }
 
 func (a Agent) Run(ctx context.Context, input string) (string, error) {
 	if a.MaxSteps <= 0 || a.Model == nil || strings.TrimSpace(input) == "" {
 		return "", errors.New("model, positive budget and input required")
 	}
+	// The Part 3 bounded-context grammar does not yet support mid-run user
+	// messages. Reject this combination rather than silently evict instructions.
+	if a.Steering != nil && a.Context != nil {
+		return "", errors.New("steering with bounded context is not supported yet")
+	}
+	defer a.Steering.close()
 	if a.Compact && a.Context == nil {
 		return "", errors.New("compaction requires a context budget")
 	}
@@ -50,12 +57,19 @@ func (a Agent) Run(ctx context.Context, input string) (string, error) {
 		{Role: "system", Content: prompt},
 		{Role: "user", Content: input},
 	}
+	appendSteering := func(messages []string) {
+		for _, message := range messages {
+			history = append(history, llm.Message{Role: "user", Content: message})
+			a.log("steering: applied")
+		}
+	}
 	var compactState contextmanager.CompactionState
 	modelCalls := 0
 	for step := 1; modelCalls < a.MaxSteps; step++ {
 		if err := ctx.Err(); err != nil {
 			return "", err
 		}
+		appendSteering(a.Steering.drain())
 		messages := history
 		if a.Context != nil {
 			if a.Compact {
@@ -143,6 +157,11 @@ func (a Agent) Run(ctx context.Context, input string) (string, error) {
 			if strings.TrimSpace(reply.Content) == "" {
 				return "", errors.New("empty final response")
 			}
+			pending := a.Steering.finish()
+			if len(pending) > 0 {
+				appendSteering(pending)
+				continue
+			}
 			return reply.Content, nil
 		}
 		// Do not execute tools if we cannot send their results back to the model.
@@ -156,9 +175,21 @@ func (a Agent) Run(ctx context.Context, input string) (string, error) {
 			}
 			seen[call.ID] = true
 		}
-		for _, call := range reply.ToolCalls {
+		for i, call := range reply.ToolCalls {
 			if err := ctx.Err(); err != nil {
 				return "", err
+			}
+			if pending := a.Steering.drain(); len(pending) > 0 {
+				for _, skipped := range reply.ToolCalls[i:] {
+					history = append(history, llm.Message{
+						Role:       "tool",
+						ToolCallID: skipped.ID,
+						Content:    `{"status":"skipped","reason":"USER_STEERING","message":"Tool was not executed because a new user instruction arrived."}`,
+					})
+					a.log("tool skipped: " + skipped.Function.Name)
+				}
+				appendSteering(pending)
+				break
 			}
 			a.log("tool: " + call.Function.Name)
 			if a.DebugTools {
