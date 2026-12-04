@@ -35,11 +35,6 @@ func (a Agent) Run(ctx context.Context, input string) (string, error) {
 	if a.MaxSteps <= 0 || a.Model == nil || strings.TrimSpace(input) == "" {
 		return "", errors.New("model, positive budget and input required")
 	}
-	// The Part 3 bounded-context grammar does not yet support mid-run user
-	// messages. Reject this combination rather than silently evict instructions.
-	if a.Steering != nil && a.Context != nil {
-		return "", errors.New("steering with bounded context is not supported yet")
-	}
 	defer a.Steering.close()
 	if a.Compact && a.Context == nil {
 		return "", errors.New("compaction requires a context budget")
@@ -111,7 +106,7 @@ func (a Agent) Run(ctx context.Context, input string) (string, error) {
 			}
 			if a.Compact && compactState.Summary != "" {
 				a.log(fmt.Sprintf("step %d: context history_messages=%d selected_messages=%d compacted_messages=%d budget=%d",
-					step, len(history), len(messages), compactState.Through-2, a.Context.InputBudget))
+					step, len(history), len(messages), len(history)-len(messages)+1, a.Context.InputBudget))
 			} else {
 				a.log(fmt.Sprintf("step %d: context history_messages=%d selected_messages=%d dropped_messages=%d budget=%d",
 					step, len(history), len(messages), len(history)-len(messages), a.Context.InputBudget))
@@ -135,6 +130,10 @@ func (a Agent) Run(ctx context.Context, input string) (string, error) {
 				return "", fmt.Errorf("estimate model input fields without IDs: %w", err)
 			}
 			a.log(fmt.Sprintf("step %d: json_estimate=%d field_estimate=%d field_without_ids=%d", step, estimated, fields, withoutIDs))
+		}
+		if pending := a.Steering.drain(); len(pending) > 0 {
+			appendSteering(pending)
+			continue
 		}
 		modelCalls++
 		response, err := a.Model.Generate(ctx, messages, definitions)

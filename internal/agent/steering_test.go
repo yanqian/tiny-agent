@@ -98,13 +98,30 @@ func TestSteeringSupersedesFinalAnswer(t *testing.T) {
 	}
 }
 
-func TestSteeringRejectsBoundedContext(t *testing.T) {
-	a := Agent{MaxSteps: 1, Steering: &SteeringQueue{}, Context: &contextmanager.Manager{}, Model: fake(func(context.Context, []llm.Message, []llm.Tool) (llm.Message, error) {
-		t.Fatal("unsupported combination reached model")
-		return llm.Message{}, nil
-	})}
-	if _, err := a.Run(context.Background(), "goal"); err == nil {
-		t.Fatal("expected configuration error")
+func TestSteeringWithBoundedContext(t *testing.T) {
+	q := &SteeringQueue{}
+	calls := 0
+	a := Agent{
+		MaxSteps: 3,
+		Steering: q,
+		Context:  &contextmanager.Manager{InputBudget: 3, Estimator: messageEstimator{}},
+		Model: fake(func(_ context.Context, h []llm.Message, _ []llm.Tool) (llm.Message, error) {
+			calls++
+			if calls == 1 {
+				if err := q.Submit("Answer in one sentence."); err != nil {
+					t.Fatal(err)
+				}
+				return llm.Message{Role: "assistant", Content: "old answer"}, nil
+			}
+			if len(h) != 3 || h[1].Content != "goal" || h[2].Role != "user" || h[2].Content != "Answer in one sentence." {
+				t.Fatal(h)
+			}
+			return llm.Message{Role: "assistant", Content: "new answer"}, nil
+		}),
+	}
+	got, err := a.Run(context.Background(), "goal")
+	if err != nil || got != "new answer" || calls != 2 {
+		t.Fatalf("answer=%q calls=%d err=%v", got, calls, err)
 	}
 }
 
