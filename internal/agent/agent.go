@@ -30,6 +30,9 @@ type Agent struct {
 	Compact    bool
 	Steering   *SteeringQueue
 	FollowUp   *FollowUpQueue
+	// OnTaskComplete observes committed answers synchronously, outside queue locks.
+	// The callback must return promptly; it is not a cancellable operation.
+	OnTaskComplete func(answer string)
 }
 
 func (a Agent) Run(ctx context.Context, input string) (string, error) {
@@ -139,6 +142,9 @@ tasks:
 				appendSteering(pending)
 				continue
 			}
+			if err := ctx.Err(); err != nil {
+				return "", err
+			}
 			modelCalls++
 			response, err := a.Model.Generate(ctx, messages, definitions)
 			if err != nil {
@@ -160,10 +166,16 @@ tasks:
 				if strings.TrimSpace(reply.Content) == "" {
 					return "", errors.New("empty final response")
 				}
+				if err := ctx.Err(); err != nil {
+					return "", err
+				}
 				pending, next := a.nextTask()
 				if len(pending) > 0 {
 					appendSteering(pending)
 					continue
+				}
+				if a.OnTaskComplete != nil {
+					a.OnTaskComplete(reply.Content)
 				}
 				if next != "" {
 					history = append(history, llm.Message{Role: "user", Content: next})

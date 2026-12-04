@@ -1,6 +1,6 @@
 # Part 4 — Steering & Interruptions
 
-Status: 4A–4B and context integration author-reported local tests and race detector passed; follow-up implementation validation pending.
+Status: 4A–4C author-reported local tests and race detector passed; 4D lifecycle implementation and tests pending validation.
 
 - A single-run SteeringQueue accepts nonblank user messages concurrently and drains FIFO at safe points. Only Agent.Run mutates history.
 - Drain before model iterations and immediately before each tool dispatch. A submission after the final check for a particular tool cannot prevent that dispatch; already running tools may finish.
@@ -17,5 +17,13 @@ Tests: FIFO, pre-dispatch steering, mid-batch steering, final-answer supersessio
 - Separate FollowUpQueue accepts nonblank messages in FIFO order. The inner loop never consumes it. Outer loop starts each next task by appending a user message after the previous assistant answer.
 - Preserve original history, system prompt, runtime and compaction state across tasks. Reset model-call budget per task; use the same caller context and total deadline. No persistent session or independent per-task cancellation.
 - At successful task completion, acquire steering then follow-up locks, consume steering first, then one follow-up if available, or close both admissions before returning. A steering message accepted after a task transition applies to the new task. A failure ends the run and closes both queues; accepted pending work may remain unprocessed.
-- Run retains its existing string/error interface and returns only the last completed answer on successful run termination. Earlier answers remain in history, subject to context selection; no intermediate-result API yet.
+- Run retains its existing string/error interface and returns only the last completed answer on successful run termination. Earlier answers remain in history, subject to context selection; optional synchronous OnTaskComplete callback delivers each committed answer before the next task.
 - No total task-count cap or queue bound in this learning implementation; caller must supply a deadline for bounded run duration. No idle wait for future submissions.
+
+## Cancellation and task completion
+
+- Keep one caller-owned context for the run. Pass it to main and auxiliary model calls and tool handlers. Check cancellation before dispatch and before accepting a final answer. Cancellation is cooperative, not rollback; an in-flight operation can ignore cancellation or commit an effect. HTTP client cancellation does not prove remote inference stopped.
+- An observed cancellation terminates the run with an error and closes both queues; queued work is not guaranteed to execute on failure. Do not dispatch remaining tools or follow-ups after observed cancellation.
+- OnTaskComplete is optional and synchronous on the loop goroutine, outside queue locks. Emit once for each committed task answer, never a superseded candidate or a failed task. Run still returns its last answer on success; prior emitted answers survive later errors. The callback must return promptly and is not itself cancellable.
+- Completion/next-task selection is committed by nextTask before the callback. If both queues were empty, admissions are already closed when the final callback runs. New input after a transition targets the next task. Cancellation after final completion has committed does not retroactively revoke the answer.
+- Tests use channel barriers for in-flight cancellation, an HTTP test server for adapter cancellation, concurrent producers racing successful exit, and completion-event ordering and later failure. No live-provider cancellation claim.

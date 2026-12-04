@@ -3,11 +3,13 @@ package llm
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestOpenAIToolCallMode(t *testing.T) {
@@ -114,4 +116,46 @@ func TestOpenAIUsage(t *testing.T) {
 
 func intPointer(value int) *int {
 	return &value
+}
+
+func TestOpenAICancellationInFlight(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	started := make(chan struct{})
+	release := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]json.RawMessage
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		close(started)
+		select {
+		case <-r.Context().Done():
+		case <-release:
+		}
+	}))
+	defer server.Close()
+	defer close(release)
+	cancelled := make(chan struct{})
+	go func() {
+		defer close(cancelled)
+		select {
+		case <-started:
+			cancel()
+		case <-ctx.Done():
+		}
+	}()
+	_, err := (OpenAI{Model: "test", Endpoint: server.URL}).Generate(ctx, []Message{{Role: "user", Content: "test"}}, nil)
+	// Ensure the cancellation goroutine terminates even if Generate fails early.
+	cancel()
+	<-cancelled
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected request cancellation, got %v", err)
+	}
+	select {
+	case <-started:
+	default:
+		t.Fatal("request never reached server")
+	}
 }
