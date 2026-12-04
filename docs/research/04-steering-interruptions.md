@@ -104,3 +104,87 @@ Final main estimate decreased by 20 tokens (5.4%) across these two traces; actua
 ### Interpretation and scope
 
 The steering instruction remained effective in both runs, supported by the code's explicit pinning policy and prior deterministic tests. The summary lost “for some users”; the final compacted answer also omitted qualitative checkout impact and the metric name. The latter was still available in the summary and metric call, and even the uncompressed answer omitted the name, so that omission alone is not attributable to compaction. This separates instruction preservation, factual preservation, and answer completeness. No causal claim about internal model reasoning. The author agreed to archive these results without changing the compactor. A deterministic test of input arriving during an auxiliary call remains an open validation item, not a prerequisite for the current documentation update.
+
+
+## Steering arriving during compaction
+
+Author-supplied live experiment, 2026-12-04. Model gpt-4o-mini-2024-07-18; exact local commit not supplied. Unlike the two preceding traces, the user submits a steering message after the auxiliary model call starts and before its result is logged. The initial prompt is the original Part 3 investigation, not the longer prompt used in the 450/355 comparison. This is a distinct timing and failure-path demonstration, not another controlled budget comparison.
+
+### Reproduction
+
+```bash
+go run ./cmd/tiny-agent \
+  -interactive \
+  -context-budget 325 \
+  -compact \
+  -tool-delay 10s \
+  -trace-usage \
+  -trace-estimate \
+  -timeout 180s \
+  -debug \
+  "Investigate demo-42. Report the impact and unknowns. Look up its related metric."
+```
+
+After the log line `step 3: compaction model call=3`, submit `/steer Report the findings in Chinese.`.
+
+### Author-supplied trace
+
+```text
+Interactive: /steer MESSAGE, /follow MESSAGE, /cancel
+step 1: context history_messages=2 selected_messages=2 dropped_messages=0 budget=325
+step 1: model
+step 1: json_estimate=273 field_estimate=251 field_without_ids=251
+step 1: usage model="gpt-4o-mini-2024-07-18" messages=2 input_tokens=223 output_tokens=17 cached_tokens=0
+step 1: tool calls=1
+tool: read_incident
+  call_id="call_YyyXMgCZfTFLmBcJbRHS2F2e" arguments="{\"id\":\"demo-42\"}"
+  observation[call_YyyXMgCZfTFLmBcJbRHS2F2e]="Checkout requests are failing for some users. Affected user count is unknown. Related metric: checkout_errors."
+step 2: context history_messages=4 selected_messages=4 dropped_messages=0 budget=325
+step 2: model
+step 2: json_estimate=381 field_estimate=333 field_without_ids=295
+step 2: usage model="gpt-4o-mini-2024-07-18" messages=4 input_tokens=270 output_tokens=15 cached_tokens=0
+step 2: tool calls=1
+tool: read_metric
+  call_id="call_w3xxYcqN4ztbKk48xwAcpJNX" arguments="{\"name\":\"checkout_errors\"}"
+  observation[call_w3xxYcqN4ztbKk48xwAcpJNX]="120 failed checkout requests in the last 5 minutes; this is a request count, not a unique user count."
+step 3: compaction model call=3
+/steer Report the findings in Chinese.
+steering: queued
+step 3: compaction result
+step 3: usage model="gpt-4o-mini-2024-07-18" messages=2 input_tokens=230 output_tokens=18 cached_tokens=0
+step 3: compacted_through=4
+  summary="Checkout requests failing for some users; affected user count unknown. Related metric: checkout_errors."
+step 3: context history_messages=6 selected_messages=5 compacted_messages=2 budget=325
+step 3: model
+step 3: json_estimate=411 field_estimate=360 field_without_ids=322
+steering: applied
+build context at step 4: estimated context budget exceeded: existing summary and latest group do not fit
+exit status 1
+```
+
+| Actual call | Input tokens | Output tokens | Cached |
+| --- | ---: | ---: | ---: |
+| Main 1 | 223 | 17 | 0 |
+| Main 2 | 270 | 15 | 0 |
+| Auxiliary compaction | 230 | 18 | 0 |
+| Total | 723 | 50 | 0 |
+
+Three actual model calls (two main, one auxiliary), 773 total tokens, two completed tools, no completed task. The step-3 main context estimate of 322 was produced but that request was not dispatched. There is no observed provider usage for a third main call or step 4.
+
+### Reconstructing the failure path
+
+The compacted context is reconstructed from the trace and the implementation, not a captured HTTP request. At the successful auxiliary return, Through=4; original history contains system, original user, incident call/result and metric call/result. The selected context contains system, original user, summary, metric call/result. Its no-ID estimate is 322, leaving three tokens of estimated headroom under the 325 limit. The summary preserves the qualitative impact, unknown affected-user count and metric name in this trace.
+
+The auxiliary call was already built before the steering message was queued. Agent.Run stores the successful CompactionState, then checks Steering again before incrementing modelCalls and invoking the main Generate. The queue is drained, the new user message is appended to original history, and continue advances to step 4. The selected context is rebuilt with the new instruction pinned. The prior summary is reused for the budget check; the existing summary and newest complete interaction together no longer fit.
+
+The exact error branch in BuildCompact is latest <= state.Through, after the minimum candidate (without summary) has passed the budget check. Both latest and Through are 4: no older unprocessed tool group remains to compact. The implementation deliberately does not shorten or discard the existing summary, remove the newest interaction, or drop a user instruction. The exact rebuilt estimate and the incremental token cost of steering are not logged; only the fact that the current candidate exceeds 325 and that the minimum candidate fits can be inferred from this branch.
+
+### Evaluation and open questions
+
+Harness objectives met: accept input while auxiliary inference is in flight; consume it before the next main dispatch; rebuild instead of sending stale context; enforce the estimated input budget. User task objective not met: no final answer was emitted, and therefore no behavioral evidence of the Chinese-output instruction being followed in this run. The auxiliary call was not preempted or restarted.
+
+A compaction result that fits at construction time can become invalid when new mandatory input arrives. This is a dynamic budget conflict, distinct from the semantic loss seen in the preceding 355 trace. Candidate future policies (not adopted): reserve estimated headroom for new instructions, explicitly recompact existing summaries, adjust the configured budget only under caller policy, or expose budget failure for caller-directed recovery. Each has trade-offs; further lossy compression can harm fact fidelity. No automatic budget expansion or recovery was added.
+
+Observability issue: the existing step-N: model log precedes estimation and the last steering check. It indicates preparation, not actual dispatch; in this trace step 3: model is misleading. Provider usage and the code path establish the actual call count. Consider moving the dispatch log immediately before Generate or distinguishing preparation from dispatch in a future change. No logging change in this archive.
+
+The previously open live timing validation is now demonstrated for the budget-failure path. A deterministic auxiliary-inference arrival test (both a fitting rebuilt context and an overflow case) remains unimplemented. No claim that all timing schedules or successful reuse paths were validated. The author requested archival without expanding implementation.

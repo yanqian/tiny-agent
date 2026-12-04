@@ -62,7 +62,10 @@
 - [ ] 全量 History 保留已有工具观察时，Steering 后为什么仍会重复读取？如何区分必要刷新与冗余调用？（关联 Part 3 续执行问题）
 - [ ] 如何控制长期运行中原文保留的用户指令增长与冲突？
 
-- [ ] Compaction 辅助推理期间收到 Steering 时，如何验证重新构建 Context 与复用旧摘要的行为？（已实现检查点，待独立确定性测试）
+- [x] Compaction 辅助推理期间收到 Steering 时，能否在主推理前消费新指令并重新构建 Context？（真实实验：预算 325，压缩后估算 322，新增指令后明确返回 ErrBudget；未发起旧 Context 的主推理）
+- [ ] 如何处理动态用户输入导致已压缩 Context 再次超预算？（预留空间、再次压缩、调用方调整预算或恢复策略，尚未选择）
+- [ ] 如何确定性验证辅助推理期间 Steering 到达后，复用摘要的成功路径和超预算路径？（已有真实失败路径证据）
+- [ ] 如何区分 Context 构建 / 推理准备与实际 Model Dispatch 的日志？（本次 step 3: model 已打印但未发送请求；关联 Part 10 Observability）
 
 本阶段证据：[文章](../articles/04-steering-interruptions.md)、[研究记录](research/04-steering-interruptions.md)、[规格](specs/004-steering-interruptions.md)。
 
