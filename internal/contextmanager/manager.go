@@ -14,7 +14,7 @@ type Manager struct {
 	Estimator   llm.TokenEstimator
 }
 
-// Build retains the pinned prefix and the longest fitting contiguous suffix
+// Build retains all user instructions and the longest fitting contiguous suffix
 // encountered by walking backward through complete groups. It never mutates
 // history. The budget applies to estimates, not provider-reported token counts.
 func (m Manager) Build(history []llm.Message, tools []llm.Tool) ([]llm.Message, error) {
@@ -25,7 +25,7 @@ func (m Manager) Build(history []llm.Message, tools []llm.Tool) ([]llm.Message, 
 	if err != nil {
 		return nil, err
 	}
-	pinned := append([]llm.Message(nil), history[:2]...)
+	pinned := selectHistory(history, len(history))
 	fixed, err := m.estimate(pinned, tools)
 	if err != nil {
 		return nil, err
@@ -34,10 +34,17 @@ func (m Manager) Build(history []llm.Message, tools []llm.Tool) ([]llm.Message, 
 		return nil, fmt.Errorf("%w: fixed input %d > %d", ErrBudget, fixed, m.InputBudget)
 	}
 	selected := pinned
+	// Preserve all messages when they fit, including superseded answers.
+	full := append([]llm.Message(nil), history...)
+	count, err := m.estimate(full, tools)
+	if err != nil {
+		return nil, err
+	}
+	if count <= m.InputBudget {
+		return full, nil
+	}
 	for i := len(groups) - 1; i >= 0; i-- {
-		candidate := make([]llm.Message, 0, 2+len(history)-groups[i].Start)
-		candidate = append(candidate, pinned...)
-		candidate = append(candidate, history[groups[i].Start:]...)
+		candidate := selectHistory(history, groups[i].Start)
 		count, err := m.estimate(candidate, tools)
 		if err != nil {
 			return nil, err

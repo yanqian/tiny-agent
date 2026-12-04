@@ -47,17 +47,27 @@
 
 ## 04. Steering & Interruptions
 
-- [ ] Agent 正在执行时，用户的新输入应该放在哪里？
-- [ ] 用户输入能否影响正在进行的 LLM 推理？
-- [ ] 为什么 Agent Loop 可以设计成内外两层循环？
-- [ ] Steering Queue 和 Follow-up Queue 的区别是什么？
-- [ ] 如何判断用户输入应该进入哪个 Queue？
-- [ ] 消息路由应该由 UI、程序逻辑还是 LLM 决定？
-- [ ] 应该在什么位置设置 Safe Point？
-- [ ] 用户要求不要执行某些操作时，如何拦截尚未执行的 Tool Call？
-- [ ] 如何取消正在执行的 Tool Call？
+- [x] Agent 正在执行时，用户的新输入应该放在哪里？（本阶段最小实现与验证）
+- [x] 用户输入能否影响正在进行的 LLM 推理？（本阶段最小实现与验证）
+- [x] 为什么 Agent Loop 可以设计成内外两层循环？（本阶段最小实现与验证）
+- [x] Steering Queue 和 Follow-up Queue 的区别是什么？（本阶段最小实现与验证）
+- [x] 如何判断用户输入应该进入哪个 Queue？（本阶段最小实现与验证）
+- [x] 消息路由应该由 UI、程序逻辑还是 LLM 决定？（本阶段最小实现与验证）
+- [x] 应该在什么位置设置 Safe Point？（本阶段最小实现与验证）
+- [x] 用户要求不要执行某些操作时，如何拦截尚未执行的 Tool Call？（本阶段最小实现与验证）
+- [x] 如何取消正在执行的 Tool Call？（本阶段最小实现与验证）
 - [ ] 如何处理已经产生的外部副作用？
-- [ ] 如何避免 Agent 退出与用户新消息到达之间的 Race Condition？
+- [x] 如何避免 Agent 退出与用户新消息到达之间的 Race Condition？（本阶段最小实现与验证）
+
+- [ ] 全量 History 保留已有工具观察时，Steering 后为什么仍会重复读取？如何区分必要刷新与冗余调用？（关联 Part 3 续执行问题）
+- [ ] 如何控制长期运行中原文保留的用户指令增长与冲突？
+
+- [x] Compaction 辅助推理期间收到 Steering 时，能否在主推理前消费新指令并重新构建 Context？（真实实验：预算 325，压缩后估算 322，新增指令后明确返回 ErrBudget；未发起旧 Context 的主推理）
+- [ ] 如何处理动态用户输入导致已压缩 Context 再次超预算？（预留空间、再次压缩、调用方调整预算或恢复策略，尚未选择）
+- [ ] 如何确定性验证辅助推理期间 Steering 到达后，复用摘要的成功路径和超预算路径？（已有真实失败路径证据）
+- [ ] 如何区分 Context 构建 / 推理准备与实际 Model Dispatch 的日志？（本次 step 3: model 已打印但未发送请求；关联 Part 10 Observability）
+
+本阶段证据：[文章](../articles/04-steering-interruptions.md)、[研究记录](research/04-steering-interruptions.md)、[规格](specs/004-steering-interruptions.md)。
 
 ## 05. Permission & Security
 
