@@ -60,7 +60,9 @@ Dropping an old tool observation may lose evidence. Dropping a user instruction 
 
 We therefore pin every user message verbatim, preserving its relative position in the selected history. Sliding window may omit older tool groups and assistant messages. Compaction summarizes older non-user evidence, with the instructions supplied separately to the summarizer. The actual instructions remain user messages, not a summary.
 
-![Pinned instructions survive tool-group selection](assets/04-pinned-instructions.svg)
+![Sliding window and compaction both preserve steering instructions](assets/04-pinned-instructions.svg)
+
+In this example, both strategies keep S1 and S2 and the newest tool group G3. Sliding window omits G1 and G2; compaction replaces their evidence with a summary at the original-history boundary before G3. The original history is unchanged.
 
 The selection rule remains small:
 
