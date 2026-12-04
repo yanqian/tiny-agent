@@ -8,7 +8,7 @@ Go 1.26.1 or newer. Save local changes before switching.
 
 ```bash
 git fetch origin
-git switch part-04-steering-interruptions
+git switch main
 git pull --ff-only
 go mod download
 go test ./...
@@ -16,7 +16,7 @@ go test -race ./...
 go vet ./...
 ```
 
-If the branch is not local, use `git switch --track origin/part-04-steering-interruptions`. For live calls, configure OPENAI_API_KEY and OPENAI_MODEL as in [Workshop 01](01-agent-loop.md). Live calls can incur charges. Debug logs contain raw synthetic observations.
+For pre-merge review, use `part-04-steering-interruptions` instead. Once v0.4.0 is published, use `git switch --detach v0.4.0` for the frozen implementation. For live calls, configure OPENAI_API_KEY and OPENAI_MODEL as in [Workshop 01](01-agent-loop.md). Live calls can incur charges. Debug logs contain raw synthetic observations.
 
 The interactive CLI accepts commands only while the run is active. EOF ends input, not the run. When the queues are empty at completion, the process exits. The 10-second tool delay below is artificial and cancellable; it makes it easier to type commands before the next safe point.
 

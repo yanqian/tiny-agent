@@ -33,7 +33,7 @@ Part 4 adds explicit steering and follow-up queues, safe-point interruption, tas
 | 01 | Agent Loop | [Read](articles/01-agent-loop.md) | [Run](workshops/01-agent-loop.md) | [v0.1.0](https://github.com/yanqian/tiny-agent/tree/v0.1.0) |
 | 02 | Tool System | [Read](articles/02-tool-system.md) | [Run](workshops/02-tool-system.md) | [v0.2.0](https://github.com/yanqian/tiny-agent/tree/v0.2.0) |
 | 03 | Context Management | [Read](articles/03-context-management.md) | [Run](workshops/03-context-management.md) | [v0.3.0](https://github.com/yanqian/tiny-agent/tree/v0.3.0) |
-| 04 | Steering & Interruptions | [Read](articles/04-steering-interruptions.md) | [Run](workshops/04-steering-interruptions.md) | Release candidate |
+| 04 | Steering & Interruptions | [Read](articles/04-steering-interruptions.md) | [Run](workshops/04-steering-interruptions.md) | Validated; tag pending |
 | 05 | Permission & Security | Planned | — | — |
 | 06 | Session & State Management | Planned | — | — |
 | 07 | Memory Lifecycle | Planned | — | — |
@@ -79,7 +79,7 @@ The demo tools use synthetic incident and metric records. Live model behavior ca
 
 For Part 2, see [Workshop 02](workshops/02-tool-system.md) for experiments and default configuration.
 
-Use `v0.1.0` for Part 1, `v0.2.0` for Part 2 and `v0.3.0` for Part 3. The main branch may include later documentation or development changes. See [Workshop 03](workshops/03-context-management.md) for the three context strategies. Part 4 is available on the part-04-steering-interruptions development branch; v0.4.0 is not yet published.
+Use `v0.1.0` for Part 1, `v0.2.0` for Part 2 and `v0.3.0` for Part 3. The main branch may include later documentation or development changes. See [Workshop 03](workshops/03-context-management.md) for the three context strategies. Part 4 is validated; v0.4.0 is pending publication.
 
 ## Hands-on workshops
 
