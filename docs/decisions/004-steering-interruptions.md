@@ -1,6 +1,6 @@
 # 004 — Input routing and execution lifecycle
 
-Status: adopted for Part 4; final regression passed; tag pending.
+Status: adopted for Part 4; published in v0.4.0; final regression, PR CI and main CI passed.
 
 Problem: allow new user input during a run without breaking tool protocols or conflating cancellation with intent changes.
 

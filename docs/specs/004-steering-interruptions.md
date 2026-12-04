@@ -1,6 +1,6 @@
 # Part 4 — Steering & Interruptions
 
-Status: 4A–4D author-reported local tests and race detector passed; interactive CLI implemented; PR CI and three author-supplied live demonstrations passed their behavioral objectives; three additional steering-with-compaction traces recorded, including an observed budget-conflict failure path. Article and diagrams approved by the author; final default smoke and local race regression passed. Release tag pending.
+Status: 4A–4D author-reported local tests and race detector passed; interactive CLI implemented; PR CI and three author-supplied live demonstrations passed their behavioral objectives; three additional steering-with-compaction traces recorded, including an observed budget-conflict failure path. Article and diagrams approved by the author; final default smoke and local race regression passed. Published as [v0.4.0](https://github.com/yanqian/tiny-agent/tree/v0.4.0).
 
 - A single-run SteeringQueue accepts nonblank user messages concurrently and drains FIFO at safe points. Only Agent.Run mutates history.
 - Drain before model iterations and immediately before each tool dispatch. A submission after the final check for a particular tool cannot prevent that dispatch; already running tools may finish.
@@ -44,3 +44,7 @@ See [research notes](../research/04-steering-interruptions.md#phase-4e--live-int
 ## Final validation
 
 Author approved the article and diagrams and supplied a successful default noninteractive smoke trace: three main model calls, two completed tools, no repeated calls, and a complete report (qualitative checkout impact, unknown affected-user count, checkout_errors, 120 failed requests in five minutes, explicitly not unique users). The smoke trace does not identify the exact local SHA or model snapshot. Author subsequently reported git pull --ff-only already up to date, go test -race ./... successful for all five packages (cached), and empty git status --short. A limited credential-pattern check of the current contents of all 30 PR-changed files found no OpenAI-like keys, GitHub tokens, AWS access key IDs or private-key headers. This is not a comprehensive secret audit or history scan. No Go changes in this documentation commit.
+
+## Publication
+
+PR #4 merged into main on 2026-12-04 at `736bb06fd2818a6281038491b565c097ebe673ed`. The remote v0.4.0 tag resolves to that commit. [Final PR CI run 47301868544](https://github.com/yanqian/tiny-agent/actions/runs/47301868544) and [main CI run 47302116258](https://github.com/yanqian/tiny-agent/actions/runs/47302116258) completed successfully. Tags v0.1.0, v0.2.0 and v0.3.0 remain unchanged. Publication does not resolve the documented open research and validation items.

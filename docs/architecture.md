@@ -1,6 +1,6 @@
 # 架构边界
 
-状态：Part 1、2 已发布 v0.1.0、v0.2.0；Part 3 Context Management 已发布 v0.3.0；Part 4 为发布候选。
+状态：Part 1、2 已发布 v0.1.0、v0.2.0；Part 3 Context Management 已发布 v0.3.0；Part 4 Steering & Interruptions 已发布 v0.4.0。
 
 ![当前架构](../articles/assets/04-current-architecture.svg)
 

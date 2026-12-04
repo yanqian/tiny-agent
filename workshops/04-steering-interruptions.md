@@ -7,16 +7,15 @@ Companion to [Part 4](../articles/04-steering-interruptions.md). Use the synthet
 Go 1.26.1 or newer. Save local changes before switching.
 
 ```bash
-git fetch origin
-git switch main
-git pull --ff-only
+git fetch origin --tags
+git switch --detach v0.4.0
 go mod download
 go test ./...
 go test -race ./...
 go vet ./...
 ```
 
-For pre-merge review, use `part-04-steering-interruptions` instead. Once v0.4.0 is published, use `git switch --detach v0.4.0` for the frozen implementation. For live calls, configure OPENAI_API_KEY and OPENAI_MODEL as in [Workshop 01](01-agent-loop.md). Live calls can incur charges. Debug logs contain raw synthetic observations.
+Use the v0.4.0 tag for the frozen Part 4 implementation. For live calls, configure OPENAI_API_KEY and OPENAI_MODEL as in [Workshop 01](01-agent-loop.md). Live calls can incur charges. Debug logs contain raw synthetic observations.
 
 The interactive CLI accepts commands only while the run is active. EOF ends input, not the run. When the queues are empty at completion, the process exits. The 10-second tool delay below is artificial and cancellable; it makes it easier to type commands before the next safe point.
 
