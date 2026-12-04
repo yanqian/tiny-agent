@@ -22,7 +22,7 @@ Part 2 treats tools as APIs for an LLM, separates tool definitions from executio
 
 Part 3 separates original history from model context, adds a configurable input estimate budget, and explores sliding window and rolling compaction. The validated implementation includes both successful and unsuccessful live traces.
 
-Part 4 adds explicit steering and follow-up queues, safe-point interruption, task lifecycle transitions and an interactive CLI. Three live demonstrations illustrate the behavior and limitations.
+Part 4 adds explicit steering and follow-up queues, safe-point interruption, task lifecycle transitions and an interactive CLI. Six live demonstrations illustrate the behavior and limitations, including steering with compaction and a dynamic budget conflict.
 
 ![The current architecture of Tiny Agent](articles/assets/04-current-architecture.svg)
 

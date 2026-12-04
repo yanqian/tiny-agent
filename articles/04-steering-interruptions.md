@@ -44,7 +44,7 @@ Part 3 established that a tool-call batch and its matching results form an indiv
 }
 ```
 
-Each observation carries the original call ID. After the batch is complete, we append the new user messages in FIFO order. The next inference sees both the executed results and the skipped calls.
+Each observation carries the original call ID. After the batch is complete, we append the new user messages in FIFO order. With full history, the next inference sees both the executed results and the skipped calls; bounded selection still preserves whole tool groups.
 
 In a live run, the model requested read_incident and read_metric together. While the incident tool was running, we submitted the instruction not to read the metric. The incident result was preserved, the metric call was skipped, and the final answer contained only incident information.
 
@@ -74,9 +74,9 @@ for i, message := range history {
 
 If mandatory input cannot fit, the agent fails explicitly rather than silently dropping instructions. This policy can itself increase the fixed input over a long run. We leave instruction consolidation and conflict resolution for later research. Preserving an instruction does not guarantee the model will obey it.
 
-Two additional live runs used the same steering instruction with compaction enabled. At an estimated budget of 450 tokens, the full context fit. At 355, the older incident interaction was compacted, reducing the final main-input estimate from 367 in the first trace to 347 in the second. The steering instruction still worked: both answers were in Chinese and distinguished failed requests from affected users. However, the compacted answer omitted some incident details. **Preserving instructions does not guarantee preserving facts or completing the task.** See the [comparison](../docs/research/04-steering-interruptions.md#steering-with-compaction) for evidence and token usage.
+Two live runs with compaction enabled used estimated budgets of 450 and 355 tokens. Both retained the steering instruction and produced Chinese answers distinguishing failed requests from affected users. At 355, compaction actually ran, but the answer lost some incident details. **Preserving instructions does not guarantee preserving facts or completing the task.** The [comparison](../docs/research/04-steering-interruptions.md#steering-with-compaction) records the estimates and usage.
 
-A further experiment submitted steering while compaction itself was running. The summary initially fit the 325-token budget with only three estimated tokens to spare. The agent consumed the new instruction before main inference and rebuilt context, but the existing summary and latest interaction no longer fit alongside the pinned instructions. It returned a budget error rather than sending stale context or dropping the instruction. A context that fits now may not fit after new input arrives. The [failure trace](../docs/research/04-steering-interruptions.md#steering-arriving-during-compaction) demonstrates correct budget protection, not task completion.
+In another run, steering arrived during compaction. The compacted context fit the 325-token budget with only three estimated tokens to spare. The new instruction invalidated that fit. The agent rebuilt context and returned a budget error before main inference, instead of dropping the instruction or sending stale context. A context that fits now may not fit after new input arrives. See the [failure trace](../docs/research/04-steering-interruptions.md#steering-arriving-during-compaction).
 
 ## 4. One Run, Multiple Tasks
 
@@ -92,7 +92,7 @@ At a candidate final answer, the harness makes one decision:
 2. Otherwise, commit the answer and start the oldest pending follow-up, if any.
 3. Otherwise, commit the answer, close admission to both queues and exit.
 
-Checking the queues separately and then exiting would create a race: a producer could submit between the empty checks and closure. We hold the queue locks in a fixed order while making the transition. New input after a task transition belongs to the next task. A normal exit either consumes accepted input or rejects new submissions as closed; failures can leave accepted input unprocessed.
+Checking the queues separately and then exiting would create a race: a producer could submit between the empty checks and closure. We hold the queue locks in a fixed order while making the transition. The diagram shows the logical flow; the steering decision, follow-up selection and admission closure are atomic, before the completion callback. New input after a task transition belongs to the next task. A normal exit either consumes accepted input or rejects new submissions as closed; failures can leave accepted input unprocessed.
 
 The optional OnTaskComplete callback publishes each committed answer before the next task runs. It is synchronous and runs outside queue locks. A superseded candidate answer does not trigger it.
 
@@ -104,7 +104,7 @@ There is no persistent session or idle waiting in this implementation. A run exi
 
 Cancellation is already supported by Go's context.Context. We propagate one caller-owned context through main inference, auxiliary compaction and tool execution.
 
-In a third live run, we cancelled during a synthetic tool's artificial delay. The run returned context canceled without a tool observation or another dispatch. The trace demonstrates propagation through that execution path, not a measured cancellation latency or cancellation of remote inference.
+In a live cancellation run, we cancelled during a synthetic tool's artificial delay. The run returned context canceled without a tool observation or another dispatch. The trace demonstrates propagation through that execution path, not a measured cancellation latency or cancellation of remote inference.
 
 Cancellation is cooperative. A handler may ignore the signal, and an external effect may already have occurred. Our deterministic tests include a noncooperative handler that commits a simulated effect even though the run reports cancellation. Cancelling a request cannot promise to undo its effects.
 

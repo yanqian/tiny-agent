@@ -1,6 +1,6 @@
 # Part 4 — Steering & Interruptions
 
-Status: 4A–4D author-reported local tests and race detector passed; interactive CLI implemented; PR CI and three author-supplied live demonstrations passed their behavioral objectives; three additional steering-with-compaction traces recorded, including an observed budget-conflict failure path. Article review and final validation pending.
+Status: 4A–4D author-reported local tests and race detector passed; interactive CLI implemented; PR CI and three author-supplied live demonstrations passed their behavioral objectives; three additional steering-with-compaction traces recorded, including an observed budget-conflict failure path. Article and diagrams refined; author review and final local regression validation pending.
 
 - A single-run SteeringQueue accepts nonblank user messages concurrently and drains FIFO at safe points. Only Agent.Run mutates history.
 - Drain before model iterations and immediately before each tool dispatch. A submission after the final check for a particular tool cannot prevent that dispatch; already running tools may finish.
@@ -38,3 +38,5 @@ Tests: FIFO, pre-dispatch steering, mid-batch steering, final-answer supersessio
 ## Live validation
 
 See [research notes](../research/04-steering-interruptions.md#phase-4e--live-interactive-traces) for steering (remaining metric call skipped; redundant incident read), cancellation (during artificial delay), and follow-up (two answers with shared history). The initial three traces have no timing or token-usage measurements. Two subsequent [steering-with-compaction traces](../research/04-steering-interruptions.md#steering-with-compaction) record usage and demonstrate instruction retention with actual compaction at budget 355, but partial loss of incident detail. A further [live trace](../research/04-steering-interruptions.md#steering-arriving-during-compaction) queued steering during auxiliary inference. The final pre-dispatch check consumed it, rebuilt context and returned ErrBudget without a third main call. The budget-failure path is demonstrated; deterministic coverage and a successful fitting rebuild in this timing scenario remain unverified. Local final CLI race test and default smoke test remain pending.
+
+[PR CI run 47297307527](https://github.com/yanqian/tiny-agent/actions/runs/47297307527) passed on `0efc7d315a345552498dc38994ba8ee55b833bbd` (formatting, unit tests and vet). The subsequent refinement changes documentation only; its own CI and final local race/smoke tests remain pending.

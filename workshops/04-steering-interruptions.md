@@ -71,3 +71,23 @@ go test -race ./internal/agent -run TestConcurrentAdmissionAtRunExit -count=100
 ```
 
 Inspect [steering.go](../internal/agent/steering.go), [followup.go](../internal/agent/followup.go), [agent.go](../internal/agent/agent.go) and [interactive.go](../cmd/tiny-agent/interactive.go). Check skipped-result correlation, pinned instructions, task budget reset, callback ordering and admission closure. See [research notes](../docs/research/04-steering-interruptions.md) for the observed traces and limitations.
+
+## Optional: steering with compaction
+
+Use the following command twice, first with budget 450, then with budget 355:
+
+```bash
+go run ./cmd/tiny-agent -interactive -context-budget 355 -compact \
+  -tool-delay 10s -trace-usage -trace-estimate -timeout 180s -debug \
+  "Investigate demo-42. Read the incident and then its related metric in separate tool calls. Report all findings."
+```
+
+During the incident tool delay, type:
+
+```text
+/steer Continue the investigation, but report the final findings in Chinese. Clearly distinguish failed requests from affected users.
+```
+
+The recorded 450-token run did not compact; the 355-token run did, retained the instruction, and omitted some incident detail. Check actual compaction logs and the no-ID estimate rather than assuming a threshold always triggers compaction. Model and summary behavior vary.
+
+For the timing-dependent budget-conflict exercise, use the command and instruction in [Steering arriving during compaction](../docs/research/04-steering-interruptions.md#steering-arriving-during-compaction). Submit steering only after the auxiliary call begins and before it returns. In the recorded trace the new instruction caused a budget error before the next main request. A fitting rebuild or a missed timing window is also possible. The tool delay does not delay auxiliary inference. See [the two-budget comparison](../docs/research/04-steering-interruptions.md#steering-with-compaction) for detailed usage and limitations.
