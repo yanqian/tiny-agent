@@ -74,6 +74,8 @@ for i, message := range history {
 
 If mandatory input cannot fit, the agent fails explicitly rather than silently dropping instructions. This policy can itself increase the fixed input over a long run. We leave instruction consolidation and conflict resolution for later research. Preserving an instruction does not guarantee the model will obey it.
 
+Two additional live runs used the same steering instruction with compaction enabled. At an estimated budget of 450 tokens, the full context fit. At 355, the older incident interaction was compacted, reducing the final main-input estimate from 367 in the first trace to 347 in the second. The steering instruction still worked: both answers were in Chinese and distinguished failed requests from affected users. However, the compacted answer omitted some incident details. **Preserving instructions does not guarantee preserving facts or completing the task.** See the [comparison](../docs/research/04-steering-interruptions.md#steering-with-compaction) for evidence and token usage.
+
 ## 4. One Run, Multiple Tasks
 
 Follow-up requires a different lifecycle. The next task often depends on information from the previous one, so starting an entirely fresh agent invocation would lose useful history.
@@ -112,7 +114,7 @@ We also tested in-flight HTTP client cancellation and concurrent admission at su
 
 The Agent Loop remains the coordinator. An optional interactive CLI submits to the two queues or cancels the shared run context. The outer loop owns task transitions, the inner loop owns inference and dispatch, and Context Manager preserves user instructions across context selection.
 
-The three live traces are individual demonstrations, not a statistical evaluation. Their model snapshot, token usage and precise timing were not recorded. Full history and noninteractive execution remain the defaults.
+The five live traces are individual demonstrations, not a statistical evaluation. The two compaction-enabled traces record the model snapshot and token usage; the initial three do not. Precise timing was not recorded. Full history and noninteractive execution remain the defaults.
 
 In Part 5, we will distinguish a user's steering instruction from an enforceable permission: who decides whether an operation is allowed, and where the harness must enforce that decision.
 

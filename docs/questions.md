@@ -62,6 +62,8 @@
 - [ ] 全量 History 保留已有工具观察时，Steering 后为什么仍会重复读取？如何区分必要刷新与冗余调用？（关联 Part 3 续执行问题）
 - [ ] 如何控制长期运行中原文保留的用户指令增长与冲突？
 
+- [ ] Compaction 辅助推理期间收到 Steering 时，如何验证重新构建 Context 与复用旧摘要的行为？（已实现检查点，待独立确定性测试）
+
 本阶段证据：[文章](../articles/04-steering-interruptions.md)、[研究记录](research/04-steering-interruptions.md)、[规格](specs/004-steering-interruptions.md)。
 
 ## 05. Permission & Security

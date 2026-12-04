@@ -59,3 +59,48 @@ Step 1 read_incident demo-42. During delay, user entered /follow Summarize the f
 | Follow-up | 4 | 2 | 0 | 2 |
 
 Author agreed to stop feature expansion and proceed to writing. Open issues: redundant reads even with full history, persistent lifecycle, instruction growth, noncooperative external operations, and permission enforcement. No new optimization or experiments planned for this part.
+
+## Steering with compaction
+
+Follow-up experiments requested by the author, using the same initial task and steering instruction in both runs. Model: gpt-4o-mini-2024-07-18. Exact local commit not supplied. Flags: -interactive -context-budget 450 (then 355) -compact -tool-delay 10s -trace-usage -trace-estimate -timeout 180s -debug. No steering arrived during the auxiliary call itself; that timing path remains to be validated separately. Both runs used sequential read_incident and read_metric calls; the steering was queued during the first tool delay and applied after its observation.
+
+Initial task: Investigate demo-42. Read the incident and then its related metric in separate tool calls. Report all findings.
+
+Steering: Continue the investigation, but report the final findings in Chinese. Clearly distinguish failed requests from affected users.
+
+### Observed per-call trace
+
+| Budget | Call | History messages | Selected/request messages | JSON estimate | Field estimate | No-ID estimate | Actual input | Output | Cached |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 450 | Main 1 | 2 | 2 | 277 | 255 | 255 | 227 | 17 | 0 |
+| 450 | Main 2 | 5 | 5 | 414 | 363 | 323 | 298 | 15 | 0 |
+| 450 | Main 3 | 7 | 7 | 518 | 441 | 367 | 344 | 86 | 0 |
+| 355 | Main 1 | 2 | 2 | 277 | 255 | 255 | 227 | 17 | 0 |
+| 355 | Main 2 | 5 | 5 | 412 | 361 | 323 | 298 | 15 | 0 |
+| 355 | Auxiliary | — | 2 | — | — | — | 254 | 15 | 0 |
+| 355 | Main 3 | 7 | 6 | 443 | 389 | 347 | 321 | 84 | 0 |
+
+Budget 450: compaction enabled but not triggered. Final answer described checkout failures affecting some users, unknown affected-user count, and 120 failed requests in five minutes (not unique users). It did not explicitly name checkout_errors.
+
+Budget 355: auxiliary call ran before main step 3, compacted_through=5, compacted_messages=2. Exact summary: “Checkout requests are failing; affected user count unknown. Metric: checkout_errors.” Final answer in Chinese reported 120 failed requests in five minutes, not unique users, and unknown affected-user count. It omitted the qualitative checkout impact and metric name. Both runs completed with two tool executions and no repeated tool calls.
+
+### Reconstructed context
+
+From the trace and compact.go, not a captured provider request: original history [system, original user, incident assistant call, incident tool result, steering user, metric assistant call, metric tool result]. Through=5 is an exclusive original-history boundary, not a count of removed messages. Selected context: [system, original user, steering user, assistant summary prefixed Earlier observations (summary):, metric assistant call, metric tool result]. Only the two incident messages are removed; the user message survives verbatim. The six selected messages include one synthetic summary. The logged budget estimate 347 leaves eight tokens of headroom, not a guaranteed provider limit. The auxiliary request is outside the main-input budget and shares the task call budget.
+
+| Metric | 450 | 355 |
+| --- | ---: | ---: |
+| Main model calls | 3 | 3 |
+| Auxiliary calls | 0 | 1 |
+| Completed tools | 2 | 2 |
+| Main input tokens | 869 | 846 |
+| Auxiliary input tokens | 0 | 254 |
+| Total input tokens | 869 | 1100 |
+| Total output tokens | 118 | 131 |
+| Total tokens | 987 | 1231 |
+
+Final main estimate decreased by 20 tokens (5.4%) across these two traces; actual final main input decreased by 23. Total tokens increased by 244 (24.7%). The 355 threshold was selected after seeing the 450 trace; these are exploratory runs rather than a statistical comparison or a measurement of billing. No pre-compaction estimate was logged for the 355 third main call, so 367 is the corresponding estimate from the 450 trace, not a directly measured before/after pair within the 355 run.
+
+### Interpretation and scope
+
+The steering instruction remained effective in both runs, supported by the code's explicit pinning policy and prior deterministic tests. The summary lost “for some users”; the final compacted answer also omitted qualitative checkout impact and the metric name. The latter was still available in the summary and metric call, and even the uncompressed answer omitted the name, so that omission alone is not attributable to compaction. This separates instruction preservation, factual preservation, and answer completeness. No causal claim about internal model reasoning. The author agreed to archive these results without changing the compactor. A deterministic test of input arriving during an auxiliary call remains an open validation item, not a prerequisite for the current documentation update.
