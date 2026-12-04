@@ -22,7 +22,9 @@ Part 2 treats tools as APIs for an LLM, separates tool definitions from executio
 
 Part 3 separates original history from model context, adds a configurable input estimate budget, and explores sliding window and rolling compaction. The validated implementation includes both successful and unsuccessful live traces.
 
-![The current architecture of Tiny Agent](articles/assets/03-current-architecture.svg)
+Part 4 adds explicit steering and follow-up queues, safe-point interruption, task lifecycle transitions and an interactive CLI. Three live demonstrations illustrate the behavior and limitations.
+
+![The current architecture of Tiny Agent](articles/assets/04-current-architecture.svg)
 
 ## The series
 
@@ -31,7 +33,7 @@ Part 3 separates original history from model context, adds a configurable input 
 | 01 | Agent Loop | [Read](articles/01-agent-loop.md) | [Run](workshops/01-agent-loop.md) | [v0.1.0](https://github.com/yanqian/tiny-agent/tree/v0.1.0) |
 | 02 | Tool System | [Read](articles/02-tool-system.md) | [Run](workshops/02-tool-system.md) | [v0.2.0](https://github.com/yanqian/tiny-agent/tree/v0.2.0) |
 | 03 | Context Management | [Read](articles/03-context-management.md) | [Run](workshops/03-context-management.md) | [v0.3.0](https://github.com/yanqian/tiny-agent/tree/v0.3.0) |
-| 04 | Steering & Interruptions | Planned | — | — |
+| 04 | Steering & Interruptions | [Read](articles/04-steering-interruptions.md) | [Run](workshops/04-steering-interruptions.md) | Release candidate |
 | 05 | Permission & Security | Planned | — | — |
 | 06 | Session & State Management | Planned | — | — |
 | 07 | Memory Lifecycle | Planned | — | — |
@@ -77,13 +79,13 @@ The demo tools use synthetic incident and metric records. Live model behavior ca
 
 For Part 2, see [Workshop 02](workshops/02-tool-system.md) for experiments and default configuration.
 
-Use `v0.1.0` for Part 1, `v0.2.0` for Part 2 and `v0.3.0` for Part 3. The main branch may include later documentation or development changes. See [Workshop 03](workshops/03-context-management.md) for the three context strategies. Next: Part 4 — Steering & Interruptions.
+Use `v0.1.0` for Part 1, `v0.2.0` for Part 2 and `v0.3.0` for Part 3. The main branch may include later documentation or development changes. See [Workshop 03](workshops/03-context-management.md) for the three context strategies. Part 4 is available on the part-04-steering-interruptions development branch; v0.4.0 is not yet published.
 
 ## Hands-on workshops
 
 The workshops complement the articles with commands, expected behavior, actual experiment traces, troubleshooting, and questions to explore.
 
-Start with [Workshop 01 — Run and Explore the Agent Loop](workshops/01-agent-loop.md). It covers direct responses, single tool calls, dependent tool calls, execution budgets, timeout, cancellation, and tool failures. [Workshop 02](workshops/02-tool-system.md) explores tool contracts and runtime behavior; its advanced experiments are optional. [Workshop 03](workshops/03-context-management.md) compares full history, sliding window and rolling compaction.
+Start with [Workshop 01 — Run and Explore the Agent Loop](workshops/01-agent-loop.md). It covers direct responses, single tool calls, dependent tool calls, execution budgets, timeout, cancellation, and tool failures. [Workshop 02](workshops/02-tool-system.md) explores tool contracts and runtime behavior; its advanced experiments are optional. [Workshop 03](workshops/03-context-management.md) compares full history, sliding window and rolling compaction. [Workshop 04](workshops/04-steering-interruptions.md) explores interactive steering, follow-up and cancellation.
 
 ## Design principles
 

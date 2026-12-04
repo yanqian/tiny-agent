@@ -47,17 +47,22 @@
 
 ## 04. Steering & Interruptions
 
-- [ ] Agent 正在执行时，用户的新输入应该放在哪里？
-- [ ] 用户输入能否影响正在进行的 LLM 推理？
-- [ ] 为什么 Agent Loop 可以设计成内外两层循环？
-- [ ] Steering Queue 和 Follow-up Queue 的区别是什么？
-- [ ] 如何判断用户输入应该进入哪个 Queue？
-- [ ] 消息路由应该由 UI、程序逻辑还是 LLM 决定？
-- [ ] 应该在什么位置设置 Safe Point？
-- [ ] 用户要求不要执行某些操作时，如何拦截尚未执行的 Tool Call？
-- [ ] 如何取消正在执行的 Tool Call？
+- [x] Agent 正在执行时，用户的新输入应该放在哪里？（本阶段最小实现与验证）
+- [x] 用户输入能否影响正在进行的 LLM 推理？（本阶段最小实现与验证）
+- [x] 为什么 Agent Loop 可以设计成内外两层循环？（本阶段最小实现与验证）
+- [x] Steering Queue 和 Follow-up Queue 的区别是什么？（本阶段最小实现与验证）
+- [x] 如何判断用户输入应该进入哪个 Queue？（本阶段最小实现与验证）
+- [x] 消息路由应该由 UI、程序逻辑还是 LLM 决定？（本阶段最小实现与验证）
+- [x] 应该在什么位置设置 Safe Point？（本阶段最小实现与验证）
+- [x] 用户要求不要执行某些操作时，如何拦截尚未执行的 Tool Call？（本阶段最小实现与验证）
+- [x] 如何取消正在执行的 Tool Call？（本阶段最小实现与验证）
 - [ ] 如何处理已经产生的外部副作用？
-- [ ] 如何避免 Agent 退出与用户新消息到达之间的 Race Condition？
+- [x] 如何避免 Agent 退出与用户新消息到达之间的 Race Condition？（本阶段最小实现与验证）
+
+- [ ] 全量 History 保留已有工具观察时，Steering 后为什么仍会重复读取？如何区分必要刷新与冗余调用？（关联 Part 3 续执行问题）
+- [ ] 如何控制长期运行中原文保留的用户指令增长与冲突？
+
+本阶段证据：[文章](../articles/04-steering-interruptions.md)、[研究记录](research/04-steering-interruptions.md)、[规格](specs/004-steering-interruptions.md)。
 
 ## 05. Permission & Security
 

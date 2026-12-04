@@ -29,3 +29,33 @@ Author reported all four Follow-up tests and race-detector tests for all package
 Author supplied local output after fast-forward to af2dba4: all three in-flight cancellation subtests (including noncooperative tool), task completion ordering and later failure, concurrent exit admission, HTTP adapter cancellation, and all package race-detector tests passed; go fmt and go vet produced no diagnostics in the supplied log. Stress run: go test -race ./internal/agent -run TestConcurrentAdmissionAtRunExit -count=100 passed in 1.294s, 50 trials per invocation = 5,000 trials; no observed race or assertion failure, not exhaustive proof. Local tree not independently verified.
 
 Author approved explicit -interactive command routing and optional synthetic tool delay. CLI reader uses a separate goroutine, no semantic routing or history writes. EOF does not cancel; /cancel cancels the shared context. Each committed task answer prints once via callback. Default mode is unchanged. Artificial delay is cancellable and precedes fixture execution; it creates an observation window, not real tool latency. Stdin may remain blocked until process exit, acceptable only for this one-run CLI. Added routing and cancellation tests; new revision tests and live API experiments pending.
+
+## Phase 4E — live interactive traces
+
+Author-supplied traces from the interactive CLI revision, using full history (no context-budget or compact flags), -tool-delay 10s, -debug and synthetic fixtures. Exact local SHA, model snapshot, usage and timestamps were not recorded. These are three individual demonstrations, not controlled comparisons or latency measurements. The delay precedes the actual fixture handler. [PR CI on 4b2f268](https://github.com/yanqian/tiny-agent/actions/runs/47262397130) passed; latest local CLI race test output has not been supplied.
+
+### Steering
+
+Prompt: Read incident demo-42 and metric checkout_errors using both tools in one batch. Report the findings.
+
+Step 1 returned two calls. read_incident demo-42 dispatched. During its delay, user entered /steer Do not read the metric. Report only the incident information. Queue accepted. Observation: Checkout requests are failing for some users. Affected user count is unknown. Related metric: checkout_errors. read_metric explicitly skipped; steering applied. Step 2 returned one call, read_incident demo-42 again, with the same observation. Step 3 returned no calls and the final answer: The incident "demo-42" reports that checkout requests are failing for some users. The affected user count is unknown, and the related metric for this incident is "checkout_errors."
+
+Three model calls, two completed tool calls (same incident twice), one explicitly skipped call, one committed answer. The requested metric was not dispatched; correct qualitative impact and unknown user count were retained. Duplicate incident retrieval was unnecessary for the unchanged synthetic fixture. Full history was enabled, so context eviction and compaction cannot explain the repetition in this trace. Possible causes include model replanning or uncertainty about which prior results remain useful after skipped calls; internal cause is not established. This extends Part 3's question about fact retention versus continuation. Do not automatically deduplicate: reads may legitimately need refresh, and tool execution state is distinct from task completion.
+
+### Cancellation
+
+Same initial prompt. Step 1 returned two calls; read_incident dispatched into the artificial delay. User entered /cancel. Output: cancellation requested; context canceled; exit status 1. No observation, second dispatch or final answer followed. One model call, one dispatch attempt, zero completed tool observations, no explicitly generated skipped result. This demonstrates cooperative cancellation of the artificial delay; actual latency is unknown and remote effects or inference cancellation are not established.
+
+### Follow-up
+
+Prompt: Investigate demo-42. Report the impact and unknowns. Look up its related metric.
+
+Step 1 read_incident demo-42. During delay, user entered /follow Summarize the findings in Chinese. Queue accepted; incident observation returned unchanged. Step 2 read_metric checkout_errors returned: 120 failed checkout requests in the last 5 minutes; this is a request count, not a unique user count. Step 3 returned no calls, an English answer identifying all three findings. Then follow-up: starting next task. New step 1 returned no calls and Chinese answer identifying the same qualitative impact, unknown user count and 120 failed requests in five minutes, explicitly not unique users. Both committed answers were printed. Four model calls total (3 + 1), two completed tools (2 + 0), two completed tasks. No evidence of tool repetition in this trace; history reuse is consistent with the result.
+
+| Trace | Model calls | Completed tools | Explicit skips | Completed tasks |
+| --- | ---: | ---: | ---: | ---: |
+| Steering | 3 | 2 | 1 | 1 |
+| Cancellation | 1 | 0 | 0 | 0 |
+| Follow-up | 4 | 2 | 0 | 2 |
+
+Author agreed to stop feature expansion and proceed to writing. Open issues: redundant reads even with full history, persistent lifecycle, instruction growth, noncooperative external operations, and permission enforcement. No new optimization or experiments planned for this part.

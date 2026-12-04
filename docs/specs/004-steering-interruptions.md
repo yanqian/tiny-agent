@@ -1,6 +1,6 @@
 # Part 4 — Steering & Interruptions
 
-Status: 4A–4D author-reported local tests and race detector passed; interactive CLI implementation pending validation.
+Status: 4A–4D author-reported local tests and race detector passed; interactive CLI implemented; PR CI and three author-supplied live demonstrations passed their behavioral objectives. Article review and final validation pending.
 
 - A single-run SteeringQueue accepts nonblank user messages concurrently and drains FIFO at safe points. Only Agent.Run mutates history.
 - Drain before model iterations and immediately before each tool dispatch. A submission after the final check for a particular tool cannot prevent that dispatch; already running tools may finish.
@@ -34,3 +34,7 @@ Tests: FIFO, pre-dispatch steering, mid-batch steering, final-answer supersessio
 - Print each committed answer once using OnTaskComplete; do not print the returned final answer twice. Noninteractive default behavior remains unchanged. Ctrl+C and /cancel share run cancellation.
 - Optional -tool-delay duration defaults to zero and wraps only synthetic demo handlers in a cancellable timer before execution. Reject negative duration. Delay does not change tool definitions or fixture results and is not a provider latency measurement.
 - Reader may block in stdin until process exit; do not join a blocking terminal reader on run completion. This implementation is a one-run CLI, not a reusable background reader service.
+
+## Live validation
+
+See [research notes](../research/04-steering-interruptions.md#phase-4e--live-interactive-traces) for steering (remaining metric call skipped; redundant incident read), cancellation (during artificial delay), and follow-up (two answers with shared history). No live provider timing or token-cost comparison. Local final CLI race test and default smoke test remain pending.
