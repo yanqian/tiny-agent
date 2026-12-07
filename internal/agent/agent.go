@@ -8,6 +8,7 @@ import (
 
 	"tiny-agent/internal/contextmanager"
 	"tiny-agent/internal/llm"
+	"tiny-agent/internal/permission"
 	"tiny-agent/internal/tool"
 )
 
@@ -30,6 +31,9 @@ type Agent struct {
 	Compact    bool
 	Steering   *SteeringQueue
 	FollowUp   *FollowUpQueue
+	// Permission is supplied by the trusted caller, never by the model.
+	// Nil retains the historical registered-tool demo policy.
+	Permission *permission.Policy
 	// OnTaskComplete observes committed answers synchronously, outside queue locks.
 	// The callback must return promptly; it is not a cancellable operation.
 	OnTaskComplete func(answer string)
@@ -48,7 +52,12 @@ func (a Agent) Run(ctx context.Context, input string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	runtime, err := tool.NewRuntime(a.Tools)
+	var runtime *tool.Runtime
+	if a.Permission == nil {
+		runtime, err = tool.NewRuntime(a.Tools)
+	} else {
+		runtime, err = tool.NewRestrictedRuntime(a.Tools, a.Permission)
+	}
 	if err != nil {
 		return "", err
 	}

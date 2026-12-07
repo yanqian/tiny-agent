@@ -12,6 +12,7 @@ import (
 	"tiny-agent/internal/agent"
 	"tiny-agent/internal/contextmanager"
 	"tiny-agent/internal/llm"
+	"tiny-agent/internal/permission"
 	"tiny-agent/internal/tool"
 )
 
@@ -24,6 +25,7 @@ func main() {
 
 func run() error {
 	steps := flag.Int("steps", 8, "maximum model calls per task")
+	permissionMode := flag.String("permission", "demo", "demo tool policy: demo, incident-only, deny-all")
 	interactive := flag.Bool("interactive", false, "accept /steer, /follow and /cancel while running")
 	toolDelay := flag.Duration("tool-delay", 0, "artificial delay before each synthetic demo tool result")
 	timeout := flag.Duration("timeout", 60*time.Second, "total run deadline")
@@ -38,6 +40,17 @@ func run() error {
 	recoveryPolicy := flag.String("recovery-policy", "baseline", "system recovery guidance: baseline or guided")
 	toolCalls := flag.String("tool-calls", "multiple", "model tool calls per response: multiple or single")
 	flag.Parse()
+	var access *permission.Policy
+	switch *permissionMode {
+	case "demo":
+		access = permission.NewPolicy("read_incident", "read_metric")
+	case "incident-only":
+		access = permission.NewPolicy("read_incident")
+	case "deny-all":
+		access = permission.NewPolicy()
+	default:
+		return fmt.Errorf("invalid permission mode %q: expected demo, incident-only or deny-all", *permissionMode)
+	}
 	if *toolDelay < 0 {
 		return fmt.Errorf("tool-delay must be non-negative")
 	}
@@ -101,6 +114,7 @@ func run() error {
 		Estimator:      estimator,
 		Context:        manager,
 		Compact:        *compact,
+		Permission:     access,
 		Trace:          func(s string) { fmt.Fprintln(os.Stderr, s) },
 	}
 	if *interactive {

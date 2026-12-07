@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"tiny-agent/internal/llm"
+	"tiny-agent/internal/permission"
 )
 
 // Runtime owns registration and dispatch for one agent run.
@@ -12,10 +13,30 @@ import (
 type Runtime struct {
 	handlers    map[string]Handler
 	definitions []llm.Tool
+	policy      *permission.Policy
 }
 
+// NewRuntime preserves the historical demo behavior by explicitly allowing
+// the registered tools. Use NewRestrictedRuntime for an explicit allowlist.
 func NewRuntime(entries []Entry) (*Runtime, error) {
-	r := &Runtime{handlers: make(map[string]Handler), definitions: make([]llm.Tool, 0, len(entries))}
+	names := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		names = append(names, entry.Definition.Function.Name)
+	}
+	return NewRestrictedRuntime(entries, permission.NewPolicy(names...))
+}
+
+// NewRestrictedRuntime installs the caller-owned policy at the dispatch boundary.
+// A missing policy is rejected instead of implicitly permitting execution.
+func NewRestrictedRuntime(entries []Entry, policy *permission.Policy) (*Runtime, error) {
+	if policy == nil {
+		return nil, errors.New("permission policy required")
+	}
+	r := &Runtime{
+		handlers:    make(map[string]Handler),
+		definitions: make([]llm.Tool, 0, len(entries)),
+		policy:      policy,
+	}
 	for _, entry := range entries {
 		name := entry.Definition.Function.Name
 		if name == "" || entry.Execute == nil || r.handlers[name] != nil {
@@ -48,6 +69,9 @@ func (r *Runtime) ExecuteWithFormat(ctx context.Context, call llm.Call, format R
 	handler := r.handlers[call.Function.Name]
 	if handler == nil {
 		return formatFailure(format, call, &Failure{Code: "UNKNOWN_TOOL", Message: "unknown tool"})
+	}
+	if r.policy.Decide(call.Function.Name) != permission.Allow {
+		return formatFailure(format, call, &Failure{Code: "PERMISSION_DENIED", Message: "tool execution denied by policy"})
 	}
 	result, err := handler(ctx, call.Function.Arguments)
 	if ctx.Err() != nil {
