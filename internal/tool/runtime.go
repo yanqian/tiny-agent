@@ -12,6 +12,7 @@ import (
 // The agent still controls call order and observation history.
 type Runtime struct {
 	handlers    map[string]Handler
+	resolvers   map[string]ResolveOperation
 	definitions []llm.Tool
 	policy      *permission.Policy
 }
@@ -34,6 +35,7 @@ func NewRestrictedRuntime(entries []Entry, policy *permission.Policy) (*Runtime,
 	}
 	r := &Runtime{
 		handlers:    make(map[string]Handler),
+		resolvers:   make(map[string]ResolveOperation),
 		definitions: make([]llm.Tool, 0, len(entries)),
 		policy:      policy,
 	}
@@ -43,6 +45,7 @@ func NewRestrictedRuntime(entries []Entry, policy *permission.Policy) (*Runtime,
 			return nil, errors.New("invalid or duplicate tool")
 		}
 		r.handlers[name] = entry.Execute
+		r.resolvers[name] = entry.Resolve
 		r.definitions = append(r.definitions, entry.Definition)
 	}
 	return r, nil
@@ -70,8 +73,26 @@ func (r *Runtime) ExecuteWithFormat(ctx context.Context, call llm.Call, format R
 	if handler == nil {
 		return formatFailure(format, call, &Failure{Code: "UNKNOWN_TOOL", Message: "unknown tool"})
 	}
-	if r.policy.Decide(call.Function.Name) != permission.Allow {
+	name := call.Function.Name
+	decision := r.policy.Decide(name)
+	if decision != permission.Allow && r.policy.HasResourceRules(name) {
+		if resolve := r.resolvers[name]; resolve != nil {
+			op, err := resolve(call.Function.Arguments)
+			if err != nil {
+				return formatFailure(format, call, err)
+			}
+			// Reject an inconsistent operation rather than authorize a
+			// different tool's grant.
+			if op.Tool == name && op.Action != "" && op.Resource != "" {
+				decision = r.policy.DecideOperation(op)
+			}
+		}
+	}
+	if decision != permission.Allow {
 		return formatFailure(format, call, &Failure{Code: "PERMISSION_DENIED", Message: "tool execution denied by policy"})
+	}
+	if err := ctx.Err(); err != nil {
+		return "", err
 	}
 	result, err := handler(ctx, call.Function.Arguments)
 	if ctx.Err() != nil {

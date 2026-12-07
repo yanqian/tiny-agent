@@ -25,7 +25,7 @@ func main() {
 
 func run() error {
 	steps := flag.Int("steps", 8, "maximum model calls per task")
-	permissionMode := flag.String("permission", "demo", "demo tool policy: demo, incident-only, deny-all")
+	permissionMode := flag.String("permission", "demo", "demo tool policy: demo, incident-only, incident-42-only, deny-all")
 	interactive := flag.Bool("interactive", false, "accept /steer, /follow and /cancel while running")
 	toolDelay := flag.Duration("tool-delay", 0, "artificial delay before each synthetic demo tool result")
 	timeout := flag.Duration("timeout", 60*time.Second, "total run deadline")
@@ -46,10 +46,12 @@ func run() error {
 		access = permission.NewPolicy("read_incident", "read_metric")
 	case "incident-only":
 		access = permission.NewPolicy("read_incident")
+	case "incident-42-only":
+		access = permission.NewResourcePolicy(permission.Operation{Tool: "read_incident", Action: "read", Resource: "incident/demo-42"})
 	case "deny-all":
 		access = permission.NewPolicy()
 	default:
-		return fmt.Errorf("invalid permission mode %q: expected demo, incident-only or deny-all", *permissionMode)
+		return fmt.Errorf("invalid permission mode %q: expected demo, incident-only, incident-42-only or deny-all", *permissionMode)
 	}
 	if *toolDelay < 0 {
 		return fmt.Errorf("tool-delay must be non-negative")
