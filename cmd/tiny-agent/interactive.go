@@ -36,9 +36,24 @@ func readCommandsWithApproval(ctx context.Context, input io.Reader, output io.Wr
 		var err error
 		switch command {
 		case "/steer":
-			err = steering.Submit(message)
+			var invalidated bool
+			invalidated, err = approvals.steer(steering, message)
 			if err == nil {
 				fmt.Fprintln(output, "steering: queued")
+				if invalidated {
+					fmt.Fprintln(output, "pending approval invalidated by steering")
+				}
+			}
+		case "/revoke":
+			if message != "all" {
+				err = fmt.Errorf("usage: /revoke all")
+				break
+			}
+			var count int
+			var invalidated bool
+			count, invalidated, err = approvals.revokeAll()
+			if err == nil {
+				fmt.Fprintf(output, "grants revoked: count=%d pending_invalidated=%t\n", count, invalidated)
 			}
 		case "/follow":
 			err = followUp.Submit(message)

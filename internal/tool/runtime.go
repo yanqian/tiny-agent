@@ -16,7 +16,7 @@ type Runtime struct {
 	definitions []llm.Tool
 	policy      *permission.Policy
 	approve     permission.ScopedApprover
-	grants      permission.GrantStore
+	grants      *permission.GrantStore
 }
 
 // NewRuntime preserves the historical demo behavior by explicitly allowing
@@ -53,6 +53,15 @@ func NewRuntimeWithApproval(entries []Entry, policy *permission.Policy, approve 
 
 // NewRuntimeWithGrants installs the approval callback and run-owned grants.
 func NewRuntimeWithGrants(entries []Entry, policy *permission.Policy, approve permission.ScopedApprover) (*Runtime, error) {
+	return NewRuntimeWithGrantStore(entries, policy, approve, &permission.GrantStore{})
+}
+
+// NewRuntimeWithGrantStore shares one run-owned store with trusted controls.
+// The caller must not reuse the store for another run.
+func NewRuntimeWithGrantStore(entries []Entry, policy *permission.Policy, approve permission.ScopedApprover, grants *permission.GrantStore) (*Runtime, error) {
+	if grants == nil {
+		return nil, errors.New("grant store required")
+	}
 	if policy == nil {
 		return nil, errors.New("permission policy required")
 	}
@@ -62,6 +71,7 @@ func NewRuntimeWithGrants(entries []Entry, policy *permission.Policy, approve pe
 		definitions: make([]llm.Tool, 0, len(entries)),
 		policy:      policy,
 		approve:     approve,
+		grants:      grants,
 	}
 	for _, entry := range entries {
 		name := entry.Definition.Function.Name
@@ -132,7 +142,8 @@ func (r *Runtime) ExecuteWithFormat(ctx context.Context, call llm.Call, format R
 		key := request.Key()
 		// The immutable base policy is checked on every call. Only ASK
 		// can be satisfied by a grant; a DENY can never be overridden.
-		if !r.grants.Allows(key) {
+		allowed, epoch := r.grants.Check(key)
+		if !allowed {
 			if r.approve == nil {
 				return formatFailure(format, call, &Failure{Code: "APPROVAL_REQUIRED", Message: "human approval required; no approver available"})
 			}
@@ -140,14 +151,20 @@ func (r *Runtime) ExecuteWithFormat(ctx context.Context, call llm.Call, format R
 			if ctx.Err() != nil {
 				return "", ctx.Err()
 			}
+			if errors.Is(err, permission.ErrApprovalInvalidated) {
+				return formatFailure(format, call, &Failure{Code: "APPROVAL_INVALIDATED", Message: "pending approval was invalidated"})
+			}
 			if err != nil {
 				return formatFailure(format, call, &Failure{Code: "APPROVAL_FAILED", Message: "human approval failed"})
 			}
 			if scope == "" {
 				return formatFailure(format, call, &Failure{Code: "APPROVAL_REJECTED", Message: "human approval was not granted"})
 			}
-			if !r.grants.Authorize(key, scope) {
-				return formatFailure(format, call, &Failure{Code: "APPROVAL_FAILED", Message: "invalid or expired approval scope"})
+			if !scope.Valid() {
+				return formatFailure(format, call, &Failure{Code: "APPROVAL_FAILED", Message: "invalid approval scope"})
+			}
+			if !r.grants.AuthorizeAt(key, scope, epoch) {
+				return formatFailure(format, call, &Failure{Code: "APPROVAL_INVALIDATED", Message: "approval expired or grants were revoked"})
 			}
 		}
 		decision = permission.Allow

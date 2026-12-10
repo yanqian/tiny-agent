@@ -64,3 +64,14 @@ func (q *SteeringQueue) close() {
 	defer q.mu.Unlock()
 	q.closed = true
 }
+
+// HasPending is a read-only check for the approval broker. The agent remains
+// the only consumer. It prevents opening an approval for a queued old intent.
+func (q *SteeringQueue) HasPending() bool {
+	if q == nil {
+		return false
+	}
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	return len(q.pending) != 0
+}

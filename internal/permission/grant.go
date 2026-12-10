@@ -30,16 +30,35 @@ func (r ApprovalRequest) Key() GrantKey {
 // Close removes everything and prevents future use. Once is never retained:
 // its approval is consumed by the current invocation at dispatch.
 type GrantStore struct {
-	mu     sync.Mutex
-	grants map[GrantKey]Scope
-	closed bool
+	mu      sync.Mutex
+	grants  map[GrantKey]Scope
+	epoch   uint64
+	closed  bool
 }
 
 func (s *GrantStore) Allows(key GrantKey) bool {
+	allowed, _ := s.Check(key)
+	return allowed
+}
+
+// Check atomically admits an existing grant or captures the epoch for a new
+// approval. A successful check is the grant-based admission boundary.
+func (s *GrantStore) Check(key GrantKey) (bool, uint64) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	_, ok := s.grants[key]
-	return !s.closed && ok
+	return !s.closed && ok, s.epoch
+}
+
+// RevokeAll removes reusable grants and invalidates approvals started in an
+// earlier epoch. It cannot undo an already admitted handler invocation.
+func (s *GrantStore) RevokeAll() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	count := len(s.grants)
+	clear(s.grants)
+	s.epoch++
+	return count
 }
 
 // Authorize records only reusable grants. Once authorizes the caller's
@@ -47,6 +66,21 @@ func (s *GrantStore) Allows(key GrantKey) bool {
 func (s *GrantStore) Authorize(key GrantKey, scope Scope) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.authorize(key, scope)
+}
+
+// AuthorizeAt checks the approval epoch and consumes the response in the
+// same critical section. A stale approval cannot recreate revoked grants.
+func (s *GrantStore) AuthorizeAt(key GrantKey, scope Scope, epoch uint64) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if epoch != s.epoch {
+		return false
+	}
+	return s.authorize(key, scope)
+}
+
+func (s *GrantStore) authorize(key GrantKey, scope Scope) bool {
 	if s.closed || !scope.Valid() || key.Operation.Tool == "" ||
 		key.Operation.Action == "" || key.Operation.Resource == "" || key.Arguments == "" {
 		return false

@@ -38,6 +38,8 @@ type Agent struct {
 	Approve permission.Approver
 	// ApproveScoped optionally allows exact-argument task/run grants.
 	ApproveScoped permission.ScopedApprover
+	// Grants optionally shares the run-owned store with trusted revocation controls.
+	Grants *permission.GrantStore
 	// OnTaskComplete observes committed answers synchronously, outside queue locks.
 	// The callback must return promptly; it is not a cancellable operation.
 	OnTaskComplete func(answer string)
@@ -59,6 +61,8 @@ func (a Agent) Run(ctx context.Context, input string) (string, error) {
 	var runtime *tool.Runtime
 	if a.Permission == nil {
 		runtime, err = tool.NewRuntime(a.Tools)
+	} else if a.Grants != nil {
+		runtime, err = tool.NewRuntimeWithGrantStore(a.Tools, a.Permission, a.ApproveScoped, a.Grants)
 	} else if a.ApproveScoped != nil {
 		runtime, err = tool.NewRuntimeWithGrants(a.Tools, a.Permission, a.ApproveScoped)
 	} else {

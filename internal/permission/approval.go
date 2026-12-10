@@ -1,6 +1,12 @@
 package permission
 
-import "context"
+import (
+	"context"
+	"errors"
+)
+
+// ErrApprovalInvalidated distinguishes a superseded approval from a rejection.
+var ErrApprovalInvalidated = errors.New("approval invalidated")
 
 // ApprovalRequest describes the exact pending invocation. Arguments are the
 // immutable raw arguments already validated by the trusted resolver.

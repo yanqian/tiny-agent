@@ -5,12 +5,18 @@ import (
 	"errors"
 	"sync"
 
+	"tiny-agent/internal/agent"
 	"tiny-agent/internal/permission"
 )
 
+type approvalResponse struct {
+	scope permission.Scope
+	err   error
+}
+
 type pendingApproval struct {
 	id     uint64
-	answer chan permission.Scope
+	answer chan approvalResponse
 }
 
 // approvalBroker binds one terminal response to one pending invocation.
@@ -19,8 +25,10 @@ type approvalBroker struct {
 	mu      sync.Mutex
 	nextID  uint64
 	pending *pendingApproval
-	closed  bool
-	notify  func(uint64, permission.ApprovalRequest)
+	closed   bool
+	notify   func(uint64, permission.ApprovalRequest)
+	steering *agent.SteeringQueue
+	grants   *permission.GrantStore
 }
 
 // ask preserves the single-invocation interface for existing callers/tests.
@@ -42,8 +50,12 @@ func (b *approvalBroker) askScoped(ctx context.Context, request permission.Appro
 		b.mu.Unlock()
 		return "", errors.New("another approval is pending")
 	}
+	if b.steering.HasPending() {
+		b.mu.Unlock()
+		return "", permission.ErrApprovalInvalidated
+	}
 	b.nextID++
-	p := &pendingApproval{id: b.nextID, answer: make(chan permission.Scope, 1)}
+	p := &pendingApproval{id: b.nextID, answer: make(chan approvalResponse, 1)}
 	b.pending = p
 	b.mu.Unlock()
 
@@ -62,7 +74,7 @@ func (b *approvalBroker) askScoped(ctx context.Context, request permission.Appro
 		if err := ctx.Err(); err != nil {
 			return "", err
 		}
-		return approved, nil
+		return approved.scope, approved.err
 	}
 }
 
@@ -86,7 +98,7 @@ func (b *approvalBroker) respondScoped(id uint64, scope permission.Scope) error 
 	if b.closed || b.pending == nil || b.pending.id != id {
 		return errors.New("no matching pending approval")
 	}
-	b.pending.answer <- scope
+	b.pending.answer <- approvalResponse{scope: scope}
 	b.pending = nil
 	return nil
 }
@@ -100,7 +112,44 @@ func (b *approvalBroker) close() {
 	defer b.mu.Unlock()
 	b.closed = true
 	if b.pending != nil {
-		b.pending.answer <- ""
+		b.pending.answer <- approvalResponse{}
 		b.pending = nil
 	}
+}
+
+// invalidateLocked invalidates only the still-unanswered request.
+func (b *approvalBroker) invalidateLocked() bool {
+	if b.pending == nil {
+		return false
+	}
+	b.pending.answer <- approvalResponse{err: permission.ErrApprovalInvalidated}
+	b.pending = nil
+	return true
+}
+
+// steer publishes the new intent and invalidates any outstanding approval
+// under the same broker lock. Approval responses and steering are ordered.
+func (b *approvalBroker) steer(q *agent.SteeringQueue, message string) (bool, error) {
+	if b == nil {
+		return false, q.Submit(message)
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if err := q.Submit(message); err != nil {
+		return false, err
+	}
+	return b.invalidateLocked(), nil
+}
+
+func (b *approvalBroker) revokeAll() (int, bool, error) {
+	if b == nil || b.grants == nil {
+		return 0, false, errors.New("approval mode is not enabled")
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.closed {
+		return 0, false, errors.New("approval input is closed")
+	}
+	count := b.grants.RevokeAll()
+	return count, b.invalidateLocked(), nil
 }

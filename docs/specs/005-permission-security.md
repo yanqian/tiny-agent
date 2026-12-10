@@ -1,6 +1,6 @@
 # Part 5 — Permission & Security
 
-Status: Phase 5A–5C CI and observed live experiments passed; Phase 5D implementation, validation pending.
+Status: Phase 5A–5D CI and observed live experiments passed their stated objectives; Phase 5E implementation, validation pending.
 
 - The model proposes a tool call; Runtime authorizes it before invoking its registered handler.
 - Phase 5A Policy is an immutable tool-name allowlist. Every unlisted name is denied; only explicit Allow permits dispatch. NewRestrictedRuntime requires a non-nil policy. Unknown tools return UNKNOWN_TOOL without invoking a handler.
@@ -27,11 +27,19 @@ Validation: explicit allow/deny, empty policy, missing restricted policy, both r
 - Runtime asks the trusted caller through Approver(ctx, ApprovalRequest), including call ID, resolved operation, and complete immutable raw arguments. Only true with no error and no observed cancellation permits this dispatch. No callback returns APPROVAL_REQUIRED; false returns APPROVAL_REJECTED; callback failure returns APPROVAL_FAILED. All are correlated tool failures; cancellation is a run error.
 - An ASK rule removes a conflicting broad allow for the same tool in NewApprovalPolicy. The policy remains immutable. In the Phase 5C single-invocation mode, no grants survive the invocation.
 - Terminal broker assigns host-generated increasing IDs; matching explicit responses are consumed once. Stale, duplicate or unknown IDs cannot approve a request. EOF rejects unanswered approvals and closes future admission. /cancel and the shared deadline cancel the wait. The model never receives approval commands as user messages.
-- Steering queues remain independent: a pending /steer alone does not revoke an approval or stop a dispatch already waiting on it. No rollback after side effects; cancellation is cooperative. Subsequent proposals require fresh approval. Long-running approval persistence and mutable permission lifecycle remain out of scope.
+- In Phase 5C, steering did not invalidate approval; Phase 5E changes the pending-request behavior below. No rollback after side effects; cancellation is cooperative. In Once mode, subsequent proposals require fresh approval. Long-running approval persistence and mutable permission lifecycle remain out of scope.
 
 ## Phase 5D: grant lifetime
 
 - ScopedApprover returns Once, Task, Run or empty rejection. The existing bool Approver is adapted to Once. Invalid scopes fail closed. /approve ID defaults to once; explicit task/run require a matching pending approval ID.
 - GrantKey is the resolved operation plus exact validated raw arguments, not a call ID or tool name alone. Different argument bytes require a new grant even if semantically equivalent. Base DENY always wins; only ASK consults the grant store.
 - Once is consumed by the current invocation without reusable state. Task grants expire on committed task completion before OnTaskComplete, not on superseded candidates or steering. Run grants persist across follow-ups. Runtime owns its store and closes it on all run exits.
-- Store access is mutex-protected. Dispatch remains serial; concurrent lifecycle transitions and in-flight revocation are not supported. No persistence, grant widening, revocation or rollback.
+- Store access is mutex-protected. Dispatch remains serial; concurrent lifecycle transitions and in-flight revocation are not supported. No persistence, grant widening or rollback. Phase 5E adds revocation below.
+
+## Phase 5E: explicit revocation
+
+- /revoke all is a trusted CLI control in approval mode, not model input. It clears all reusable grants and invalidates pending approvals. It does not modify base policy; subsequent ASK requires fresh approval.
+- GrantStore.Check and AuthorizeAt define admission under the store mutex. RevokeAll increments an epoch atomically with clearing grants. An old approval response cannot authorize any scope after revocation. An invocation admitted before revocation may still execute; no forced interruption or rollback.
+- Broker serializes explicit response, accepted steering submission and pending invalidation. Pending steering prevents publishing a new approval for the old intent. Steering invalidates unanswered approvals, not existing grants. A response already accepted wins over later steering; revocation remains effective until store admission. /follow remains independent.
+- Invalidated requests return APPROVAL_INVALIDATED with their original call correlation; no handler is invoked. Remaining calls are skipped by the existing steering safe point. Stale IDs cannot be reused. Cancellation remains a run error.
+- GrantStore is shared only with trusted run controls and closed at run end. No per-grant revocation, dynamic policy or external sandbox.
