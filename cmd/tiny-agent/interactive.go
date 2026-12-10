@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"strconv"
 	"strings"
 	"time"
 
@@ -15,6 +16,11 @@ import (
 // readCommands routes explicit commands. EOF ends input, not the run.
 // The reader never mutates model history or waits for a task to complete.
 func readCommands(ctx context.Context, input io.Reader, output io.Writer, steering *agent.SteeringQueue, followUp *agent.FollowUpQueue, cancel context.CancelFunc) {
+	readCommandsWithApproval(ctx, input, output, steering, followUp, cancel, nil)
+}
+
+func readCommandsWithApproval(ctx context.Context, input io.Reader, output io.Writer, steering *agent.SteeringQueue, followUp *agent.FollowUpQueue, cancel context.CancelFunc, approvals *approvalBroker) {
+	defer approvals.close()
 	scanner := bufio.NewScanner(input)
 	for scanner.Scan() {
 		if ctx.Err() != nil {
@@ -37,6 +43,16 @@ func readCommands(ctx context.Context, input io.Reader, output io.Writer, steeri
 			err = followUp.Submit(message)
 			if err == nil {
 				fmt.Fprintln(output, "follow-up: queued")
+			}
+		case "/approve", "/reject":
+			id, parseErr := strconv.ParseUint(message, 10, 64)
+			if parseErr != nil || id == 0 {
+				err = fmt.Errorf("usage: %s ID", command)
+				break
+			}
+			err = approvals.respond(id, command == "/approve")
+			if err == nil {
+				fmt.Fprintf(output, "approval response accepted: id=%d\n", id)
 			}
 		case "/cancel":
 			if message != "" {

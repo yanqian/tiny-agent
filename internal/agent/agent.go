@@ -34,6 +34,8 @@ type Agent struct {
 	// Permission is supplied by the trusted caller, never by the model.
 	// Nil retains the historical registered-tool demo policy.
 	Permission *permission.Policy
+	// Approve handles ASK at dispatch; it is not a model interaction.
+	Approve permission.Approver
 	// OnTaskComplete observes committed answers synchronously, outside queue locks.
 	// The callback must return promptly; it is not a cancellable operation.
 	OnTaskComplete func(answer string)
@@ -56,7 +58,7 @@ func (a Agent) Run(ctx context.Context, input string) (string, error) {
 	if a.Permission == nil {
 		runtime, err = tool.NewRuntime(a.Tools)
 	} else {
-		runtime, err = tool.NewRestrictedRuntime(a.Tools, a.Permission)
+		runtime, err = tool.NewRuntimeWithApproval(a.Tools, a.Permission, a.Approve)
 	}
 	if err != nil {
 		return "", err

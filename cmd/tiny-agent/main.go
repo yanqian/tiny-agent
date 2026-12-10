@@ -25,7 +25,7 @@ func main() {
 
 func run() error {
 	steps := flag.Int("steps", 8, "maximum model calls per task")
-	permissionMode := flag.String("permission", "demo", "demo tool policy: demo, incident-only, incident-42-only, deny-all")
+	permissionMode := flag.String("permission", "demo", "demo tool policy: demo, incident-only, incident-42-only, deny-all, approval")
 	interactive := flag.Bool("interactive", false, "accept /steer, /follow and /cancel while running")
 	toolDelay := flag.Duration("tool-delay", 0, "artificial delay before each synthetic demo tool result")
 	timeout := flag.Duration("timeout", 60*time.Second, "total run deadline")
@@ -50,8 +50,16 @@ func run() error {
 		access = permission.NewResourcePolicy(permission.Operation{Tool: "read_incident", Action: "read", Resource: "incident/demo-42"})
 	case "deny-all":
 		access = permission.NewPolicy()
+	case "approval":
+		if !*interactive {
+			return fmt.Errorf("approval permission mode requires -interactive")
+		}
+		access = permission.NewApprovalPolicy(
+			[]string{"read_incident", "read_metric"},
+			permission.Operation{Tool: "update_incident", Action: "update", Resource: "incident/demo-42"},
+		)
 	default:
-		return fmt.Errorf("invalid permission mode %q: expected demo, incident-only, incident-42-only or deny-all", *permissionMode)
+		return fmt.Errorf("invalid permission mode %q: expected demo, incident-only, incident-42-only, deny-all or approval", *permissionMode)
 	}
 	if *toolDelay < 0 {
 		return fmt.Errorf("tool-delay must be non-negative")
@@ -74,6 +82,9 @@ func run() error {
 		return err
 	}
 	entries, err := tool.DemoWithContract(*contract)
+	if *permissionMode == "approval" {
+		entries, err = tool.DemoWithIncidentUpdates(*contract)
+	}
 	if err != nil {
 		return err
 	}
@@ -124,9 +135,19 @@ func run() error {
 		a.FollowUp = &agent.FollowUpQueue{}
 		a.OnTaskComplete = func(answer string) { fmt.Println(answer) }
 		fmt.Fprintln(os.Stderr, "Interactive: /steer MESSAGE, /follow MESSAGE, /cancel")
+		var approvals *approvalBroker
+		if *permissionMode == "approval" {
+			approvals = &approvalBroker{notify: func(id uint64, request permission.ApprovalRequest) {
+				fmt.Fprintf(os.Stderr, "approval required: id=%d tool=%q action=%q resource=%q call_id=%q arguments=%q\n", id, request.Operation.Tool, request.Operation.Action, request.Operation.Resource, request.CallID, request.Arguments)
+				fmt.Fprintf(os.Stderr, "Use /approve %d or /reject %d. /cancel stops the run; /steer only queues a new instruction.\n", id, id)
+			}}
+			defer approvals.close()
+			a.Approve = approvals.ask
+			fmt.Fprintln(os.Stderr, "Approval mode: /approve ID, /reject ID")
+		}
 		// This is a one-run CLI. A terminal read can block until a line
 		// arrives; do not wait for the reader when the process exits.
-		go readCommands(ctx, os.Stdin, os.Stderr, a.Steering, a.FollowUp, cancel)
+		go readCommandsWithApproval(ctx, os.Stdin, os.Stderr, a.Steering, a.FollowUp, cancel, approvals)
 	}
 	answer, err := a.Run(ctx, strings.Join(flag.Args(), " "))
 	if err != nil {

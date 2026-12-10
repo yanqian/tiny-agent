@@ -5,6 +5,7 @@ type Decision string
 
 const (
 	Allow Decision = "ALLOW"
+	Ask   Decision = "ASK"
 	Deny  Decision = "DENY"
 )
 
@@ -16,11 +17,11 @@ type Operation struct {
 	Resource string
 }
 
-// Policy is an immutable allowlist. Whole-tool grants and exact operation
-// grants are alternatives; an unlisted operation is denied.
+// Policy is immutable. Whole-tool allows and exact operation rules are
+// alternatives; an unlisted operation is denied.
 type Policy struct {
 	allowed    map[string]struct{}
-	operations map[Operation]struct{}
+	operations map[Operation]Decision
 }
 
 func NewPolicy(allowed ...string) *Policy {
@@ -33,10 +34,25 @@ func NewPolicy(allowed ...string) *Policy {
 
 // NewResourcePolicy grants only the supplied exact operations.
 func NewResourcePolicy(allowed ...Operation) *Policy {
-	p := &Policy{operations: make(map[Operation]struct{}, len(allowed))}
+	p := &Policy{operations: make(map[Operation]Decision, len(allowed))}
 	for _, op := range allowed {
 		if op.Tool != "" && op.Action != "" && op.Resource != "" {
-			p.operations[op] = struct{}{}
+			p.operations[op] = Allow
+		}
+	}
+	return p
+}
+
+// NewApprovalPolicy allows the named tools and requires approval for the
+// listed exact operations. Do not include an ASK tool in the broad allowlist.
+func NewApprovalPolicy(allowed []string, ask ...Operation) *Policy {
+	p := NewPolicy(allowed...)
+	p.operations = make(map[Operation]Decision, len(ask))
+	for _, op := range ask {
+		if op.Tool != "" && op.Action != "" && op.Resource != "" {
+			// An explicit ASK rule must not be bypassed by a broad allow.
+			delete(p.allowed, op.Tool)
+			p.operations[op] = Ask
 		}
 	}
 	return p
@@ -67,8 +83,8 @@ func (p *Policy) DecideOperation(op Operation) Decision {
 		return Allow
 	}
 	if p != nil {
-		if _, ok := p.operations[op]; ok {
-			return Allow
+		if decision, ok := p.operations[op]; ok {
+			return decision
 		}
 	}
 	return Deny

@@ -1,0 +1,15 @@
+package permission
+
+import "context"
+
+// ApprovalRequest describes the exact pending invocation. Arguments are the
+// immutable raw arguments already validated by the trusted resolver.
+type ApprovalRequest struct {
+	CallID    string
+	Operation Operation
+	Arguments string
+}
+
+// Approver is a trusted caller callback. A positive result authorizes only
+// this invocation, not a later call. The callback should observe ctx.
+type Approver func(context.Context, ApprovalRequest) (bool, error)
