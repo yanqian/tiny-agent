@@ -13,3 +13,7 @@ type ApprovalRequest struct {
 // Approver is a trusted caller callback. A positive result authorizes only
 // this invocation, not a later call. The callback should observe ctx.
 type Approver func(context.Context, ApprovalRequest) (bool, error)
+
+// ScopedApprover returns an explicit scope chosen by the trusted caller.
+// An empty scope means rejection. Unknown scopes are rejected by Runtime.
+type ScopedApprover func(context.Context, ApprovalRequest) (Scope, error)

@@ -36,6 +36,8 @@ type Agent struct {
 	Permission *permission.Policy
 	// Approve handles ASK at dispatch; it is not a model interaction.
 	Approve permission.Approver
+	// ApproveScoped optionally allows exact-argument task/run grants.
+	ApproveScoped permission.ScopedApprover
 	// OnTaskComplete observes committed answers synchronously, outside queue locks.
 	// The callback must return promptly; it is not a cancellable operation.
 	OnTaskComplete func(answer string)
@@ -57,12 +59,15 @@ func (a Agent) Run(ctx context.Context, input string) (string, error) {
 	var runtime *tool.Runtime
 	if a.Permission == nil {
 		runtime, err = tool.NewRuntime(a.Tools)
+	} else if a.ApproveScoped != nil {
+		runtime, err = tool.NewRuntimeWithGrants(a.Tools, a.Permission, a.ApproveScoped)
 	} else {
 		runtime, err = tool.NewRuntimeWithApproval(a.Tools, a.Permission, a.Approve)
 	}
 	if err != nil {
 		return "", err
 	}
+	defer runtime.Close()
 	definitions := runtime.Definitions()
 	history := []llm.Message{
 		{Role: "system", Content: prompt},
@@ -185,6 +190,7 @@ tasks:
 					appendSteering(pending)
 					continue
 				}
+				runtime.EndTask()
 				if a.OnTaskComplete != nil {
 					a.OnTaskComplete(reply.Content)
 				}

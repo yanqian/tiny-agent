@@ -10,7 +10,7 @@ import (
 
 type pendingApproval struct {
 	id     uint64
-	answer chan bool
+	answer chan permission.Scope
 }
 
 // approvalBroker binds one terminal response to one pending invocation.
@@ -23,21 +23,27 @@ type approvalBroker struct {
 	notify  func(uint64, permission.ApprovalRequest)
 }
 
+// ask preserves the single-invocation interface for existing callers/tests.
 func (b *approvalBroker) ask(ctx context.Context, request permission.ApprovalRequest) (bool, error) {
+	scope, err := b.askScoped(ctx, request)
+	return scope == permission.Once, err
+}
+
+func (b *approvalBroker) askScoped(ctx context.Context, request permission.ApprovalRequest) (permission.Scope, error) {
 	if err := ctx.Err(); err != nil {
-		return false, err
+		return "", err
 	}
 	b.mu.Lock()
 	if b.closed {
 		b.mu.Unlock()
-		return false, nil
+		return "", nil
 	}
 	if b.pending != nil {
 		b.mu.Unlock()
-		return false, errors.New("another approval is pending")
+		return "", errors.New("another approval is pending")
 	}
 	b.nextID++
-	p := &pendingApproval{id: b.nextID, answer: make(chan bool, 1)}
+	p := &pendingApproval{id: b.nextID, answer: make(chan permission.Scope, 1)}
 	b.pending = p
 	b.mu.Unlock()
 
@@ -51,16 +57,27 @@ func (b *approvalBroker) ask(ctx context.Context, request permission.ApprovalReq
 	b.notify(p.id, request)
 	select {
 	case <-ctx.Done():
-		return false, ctx.Err()
+		return "", ctx.Err()
 	case approved := <-p.answer:
 		if err := ctx.Err(); err != nil {
-			return false, err
+			return "", err
 		}
 		return approved, nil
 	}
 }
 
 func (b *approvalBroker) respond(id uint64, approved bool) error {
+	var scope permission.Scope
+	if approved {
+		scope = permission.Once
+	}
+	return b.respondScoped(id, scope)
+}
+
+func (b *approvalBroker) respondScoped(id uint64, scope permission.Scope) error {
+	if scope != "" && !scope.Valid() {
+		return errors.New("invalid approval scope")
+	}
 	if b == nil {
 		return errors.New("approval mode is not enabled")
 	}
@@ -69,7 +86,7 @@ func (b *approvalBroker) respond(id uint64, approved bool) error {
 	if b.closed || b.pending == nil || b.pending.id != id {
 		return errors.New("no matching pending approval")
 	}
-	b.pending.answer <- approved
+	b.pending.answer <- scope
 	b.pending = nil
 	return nil
 }
@@ -83,7 +100,7 @@ func (b *approvalBroker) close() {
 	defer b.mu.Unlock()
 	b.closed = true
 	if b.pending != nil {
-		b.pending.answer <- false
+		b.pending.answer <- ""
 		b.pending = nil
 	}
 }

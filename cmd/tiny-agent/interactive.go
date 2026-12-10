@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"tiny-agent/internal/agent"
+	"tiny-agent/internal/permission"
 	"tiny-agent/internal/tool"
 )
 
@@ -45,14 +46,26 @@ func readCommandsWithApproval(ctx context.Context, input io.Reader, output io.Wr
 				fmt.Fprintln(output, "follow-up: queued")
 			}
 		case "/approve", "/reject":
-			id, parseErr := strconv.ParseUint(message, 10, 64)
-			if parseErr != nil || id == 0 {
-				err = fmt.Errorf("usage: %s ID", command)
+			fields := strings.Fields(message)
+			if len(fields) == 0 || len(fields) > 2 || (command == "/reject" && len(fields) != 1) {
+				err = fmt.Errorf("usage: /approve ID [once|task|run] or /reject ID")
 				break
 			}
-			err = approvals.respond(id, command == "/approve")
+			id, parseErr := strconv.ParseUint(fields[0], 10, 64)
+			if parseErr != nil || id == 0 {
+				err = fmt.Errorf("invalid approval ID")
+				break
+			}
+			var scope permission.Scope
+			if command == "/approve" {
+				scope = permission.Once
+				if len(fields) == 2 {
+					scope = permission.Scope(fields[1])
+				}
+			}
+			err = approvals.respondScoped(id, scope)
 			if err == nil {
-				fmt.Fprintf(output, "approval response accepted: id=%d\n", id)
+				fmt.Fprintf(output, "approval response accepted: id=%d scope=%q\n", id, scope)
 			}
 		case "/cancel":
 			if message != "" {

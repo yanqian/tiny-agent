@@ -139,11 +139,11 @@ func run() error {
 		if *permissionMode == "approval" {
 			approvals = &approvalBroker{notify: func(id uint64, request permission.ApprovalRequest) {
 				fmt.Fprintf(os.Stderr, "approval required: id=%d tool=%q action=%q resource=%q call_id=%q arguments=%q\n", id, request.Operation.Tool, request.Operation.Action, request.Operation.Resource, request.CallID, request.Arguments)
-				fmt.Fprintf(os.Stderr, "Use /approve %d or /reject %d. /cancel stops the run; /steer only queues a new instruction.\n", id, id)
+				fmt.Fprintf(os.Stderr, "Use /approve %d [once|task|run] or /reject %d. Scope applies only to these exact arguments. /cancel stops the run; /steer only queues a new instruction.\n", id, id)
 			}}
 			defer approvals.close()
-			a.Approve = approvals.ask
-			fmt.Fprintln(os.Stderr, "Approval mode: /approve ID, /reject ID")
+			a.ApproveScoped = approvals.askScoped
+			fmt.Fprintln(os.Stderr, "Approval mode: /approve ID [once|task|run], /reject ID")
 		}
 		// This is a one-run CLI. A terminal read can block until a line
 		// arrives; do not wait for the reader when the process exits.

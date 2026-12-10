@@ -15,7 +15,8 @@ type Runtime struct {
 	resolvers   map[string]ResolveOperation
 	definitions []llm.Tool
 	policy      *permission.Policy
-	approve     permission.Approver
+	approve     permission.ScopedApprover
+	grants      permission.GrantStore
 }
 
 // NewRuntime preserves the historical demo behavior by explicitly allowing
@@ -37,6 +38,21 @@ func NewRestrictedRuntime(entries []Entry, policy *permission.Policy) (*Runtime,
 // NewRuntimeWithApproval installs a trusted synchronous approval callback.
 // ASK without a callback fails closed.
 func NewRuntimeWithApproval(entries []Entry, policy *permission.Policy, approve permission.Approver) (*Runtime, error) {
+	var scoped permission.ScopedApprover
+	if approve != nil {
+		scoped = func(ctx context.Context, request permission.ApprovalRequest) (permission.Scope, error) {
+			ok, err := approve(ctx, request)
+			if !ok || err != nil {
+				return "", err
+			}
+			return permission.Once, nil
+		}
+	}
+	return NewRuntimeWithGrants(entries, policy, scoped)
+}
+
+// NewRuntimeWithGrants installs the approval callback and run-owned grants.
+func NewRuntimeWithGrants(entries []Entry, policy *permission.Policy, approve permission.ScopedApprover) (*Runtime, error) {
 	if policy == nil {
 		return nil, errors.New("permission policy required")
 	}
@@ -58,6 +74,12 @@ func NewRuntimeWithApproval(entries []Entry, policy *permission.Policy, approve 
 	}
 	return r, nil
 }
+
+// EndTask expires task grants at a committed task boundary.
+func (r *Runtime) EndTask() { r.grants.EndTask() }
+
+// Close ends the lifetime of all grants owned by this runtime.
+func (r *Runtime) Close() { r.grants.Close() }
 
 func (r *Runtime) Definitions() []llm.Tool {
 	return append([]llm.Tool{}, r.definitions...)
@@ -102,24 +124,32 @@ func (r *Runtime) ExecuteWithFormat(ctx context.Context, call llm.Call, format R
 		if err := ctx.Err(); err != nil {
 			return "", err
 		}
-		if r.approve == nil {
-			return formatFailure(format, call, &Failure{Code: "APPROVAL_REQUIRED", Message: "human approval required; no approver available"})
-		}
-		approved, err := r.approve(ctx, permission.ApprovalRequest{
+		request := permission.ApprovalRequest{
 			CallID:    call.ID,
 			Operation: operation,
 			Arguments: call.Function.Arguments,
-		})
-		if ctx.Err() != nil {
-			return "", ctx.Err()
 		}
-		if err != nil {
-			return formatFailure(format, call, &Failure{Code: "APPROVAL_FAILED", Message: "human approval failed"})
+		key := request.Key()
+		// The immutable base policy is checked on every call. Only ASK
+		// can be satisfied by a grant; a DENY can never be overridden.
+		if !r.grants.Allows(key) {
+			if r.approve == nil {
+				return formatFailure(format, call, &Failure{Code: "APPROVAL_REQUIRED", Message: "human approval required; no approver available"})
+			}
+			scope, err := r.approve(ctx, request)
+			if ctx.Err() != nil {
+				return "", ctx.Err()
+			}
+			if err != nil {
+				return formatFailure(format, call, &Failure{Code: "APPROVAL_FAILED", Message: "human approval failed"})
+			}
+			if scope == "" {
+				return formatFailure(format, call, &Failure{Code: "APPROVAL_REJECTED", Message: "human approval was not granted"})
+			}
+			if !r.grants.Authorize(key, scope) {
+				return formatFailure(format, call, &Failure{Code: "APPROVAL_FAILED", Message: "invalid or expired approval scope"})
+			}
 		}
-		if !approved {
-			return formatFailure(format, call, &Failure{Code: "APPROVAL_REJECTED", Message: "human approval was not granted"})
-		}
-		// Consume the approval on this stack only. No reusable grant exists.
 		decision = permission.Allow
 	}
 	if decision != permission.Allow {

@@ -1,6 +1,6 @@
 # Part 5 — Permission & Security
 
-Status: Phase 5A and 5B CI and observed live experiments passed; Phase 5C implementation, validation pending.
+Status: Phase 5A–5C CI and observed live experiments passed; Phase 5D implementation, validation pending.
 
 - The model proposes a tool call; Runtime authorizes it before invoking its registered handler.
 - Phase 5A Policy is an immutable tool-name allowlist. Every unlisted name is denied; only explicit Allow permits dispatch. NewRestrictedRuntime requires a non-nil policy. Unknown tools return UNKNOWN_TOOL without invoking a handler.
@@ -8,7 +8,7 @@ Status: Phase 5A and 5B CI and observed live experiments passed; Phase 5C implem
 - Definitions are not filtered by the policy. Discovery is not authorization.
 - Denied operations return PERMISSION_DENIED through the existing tool-failure observation format. Agent retains call correlation and the normal model-call budget. The handler is never invoked for a denied call. Both Runtime.Execute and ExecuteWithFormat share the same gate.
 - Policy is controlled by trusted host code, never by user-message interpretation or model-generated fields. Phase 5A demonstrates tool-name enforcement; Phase 5B adds exact resource authorization below.
-- No reusable grants, runtime policy mutation, persistent state, or sandbox yet. ASK and synthetic effects are introduced in Phase 5C below. Enforcement applies to Runtime dispatch, not arbitrary Go code or direct handler calls.
+- No runtime policy mutation, persistent state, or sandbox yet. Phase 5D adds reusable in-memory grants. ASK and synthetic effects are introduced in Phase 5C below. Enforcement applies to Runtime dispatch, not arbitrary Go code or direct handler calls.
 
 Validation: explicit allow/deny, empty policy, missing restricted policy, both result formats and execution methods, unchanged definitions, correlated denial and repeated model retries.
 
@@ -25,6 +25,13 @@ Validation: explicit allow/deny, empty policy, missing restricted policy, both r
 - The opt-in approval policy requires -interactive, allows read_incident/read_metric, and asks for exact update_incident/update/incident/demo-42. Other update resources deny. Non-approval CLI modes continue to expose only the two existing read tools and retain their prior outputs.
 - DemoWithIncidentUpdates has fresh mutex-protected in-memory statuses for both incidents, initially open. update_incident accepts exactly id and status (open/resolved); resolver and handler share strict parsing. Read observations in this mode include status; no external effects.
 - Runtime asks the trusted caller through Approver(ctx, ApprovalRequest), including call ID, resolved operation, and complete immutable raw arguments. Only true with no error and no observed cancellation permits this dispatch. No callback returns APPROVAL_REQUIRED; false returns APPROVAL_REJECTED; callback failure returns APPROVAL_FAILED. All are correlated tool failures; cancellation is a run error.
-- An ASK rule removes a conflicting broad allow for the same tool in NewApprovalPolicy. The policy remains immutable. No grants survive the invocation.
+- An ASK rule removes a conflicting broad allow for the same tool in NewApprovalPolicy. The policy remains immutable. In the Phase 5C single-invocation mode, no grants survive the invocation.
 - Terminal broker assigns host-generated increasing IDs; matching explicit responses are consumed once. Stale, duplicate or unknown IDs cannot approve a request. EOF rejects unanswered approvals and closes future admission. /cancel and the shared deadline cancel the wait. The model never receives approval commands as user messages.
 - Steering queues remain independent: a pending /steer alone does not revoke an approval or stop a dispatch already waiting on it. No rollback after side effects; cancellation is cooperative. Subsequent proposals require fresh approval. Long-running approval persistence and mutable permission lifecycle remain out of scope.
+
+## Phase 5D: grant lifetime
+
+- ScopedApprover returns Once, Task, Run or empty rejection. The existing bool Approver is adapted to Once. Invalid scopes fail closed. /approve ID defaults to once; explicit task/run require a matching pending approval ID.
+- GrantKey is the resolved operation plus exact validated raw arguments, not a call ID or tool name alone. Different argument bytes require a new grant even if semantically equivalent. Base DENY always wins; only ASK consults the grant store.
+- Once is consumed by the current invocation without reusable state. Task grants expire on committed task completion before OnTaskComplete, not on superseded candidates or steering. Run grants persist across follow-ups. Runtime owns its store and closes it on all run exits.
+- Store access is mutex-protected. Dispatch remains serial; concurrent lifecycle transitions and in-flight revocation are not supported. No persistence, grant widening, revocation or rollback.
