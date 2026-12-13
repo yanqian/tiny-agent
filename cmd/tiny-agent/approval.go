@@ -22,9 +22,9 @@ type pendingApproval struct {
 // approvalBroker binds one terminal response to one pending invocation.
 // IDs are assigned by the host, not the model, and never reused in a run.
 type approvalBroker struct {
-	mu      sync.Mutex
-	nextID  uint64
-	pending *pendingApproval
+	mu       sync.Mutex
+	nextID   uint64
+	pending  *pendingApproval
 	closed   bool
 	notify   func(uint64, permission.ApprovalRequest)
 	steering *agent.SteeringQueue

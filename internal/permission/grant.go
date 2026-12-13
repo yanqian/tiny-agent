@@ -30,10 +30,10 @@ func (r ApprovalRequest) Key() GrantKey {
 // Close removes everything and prevents future use. Once is never retained:
 // its approval is consumed by the current invocation at dispatch.
 type GrantStore struct {
-	mu      sync.Mutex
-	grants  map[GrantKey]Scope
-	epoch   uint64
-	closed  bool
+	mu     sync.Mutex
+	grants map[GrantKey]Scope
+	epoch  uint64
+	closed bool
 }
 
 func (s *GrantStore) Allows(key GrantKey) bool {
