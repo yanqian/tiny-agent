@@ -1,6 +1,6 @@
 # Part 5 — Permission & Security
 
-Status: Phase 5A–5D CI and observed live experiments passed their stated objectives; Phase 5E implemented; three observed live traces met their stated objectives; formatting-fix CI and final local validation pending.
+Status: Phase 5A–5D CI and observed live experiments passed their stated objectives; Phase 5E implemented; three observed live traces met their stated objectives; formatting-fix included in passing PR CI; final local validation pending.
 
 - The model proposes a tool call; Runtime authorizes it before invoking its registered handler.
 - Phase 5A Policy is an immutable tool-name allowlist. Every unlisted name is denied; only explicit Allow permits dispatch. NewRestrictedRuntime requires a non-nil policy. Unknown tools return UNKNOWN_TOOL without invoking a handler.
@@ -46,4 +46,8 @@ Validation: explicit allow/deny, empty policy, missing restricted policy, both r
 
 ## Validation status
 
-Phase 5E live traces show an admitted update completing after grant revocation, a later identical call requiring approval again, explicit revocation invalidating a pending request, and steering invalidating a pending update with a fresh read confirming unchanged status. The second revocation trace ends at the third pending approval. See [research notes](../research/05-permission-security.md#phase-5e--observed-validation). The author's formatting-only commit c8a0076 is verified; its CI and final local race results are not yet confirmed. Phase 5F security checks, article and workshop remain pending.
+Phase 5E live traces show an admitted update completing after grant revocation, a later identical call requiring approval again, explicit revocation invalidating a pending request, and steering invalidating a pending update with a fresh read confirming unchanged status. The second revocation trace ends at the third pending approval. See [research notes](../research/05-permission-security.md#phase-5e--observed-validation). The author's formatting-only commit c8a0076 is verified; PR CI on f4dc108 including that fix passed; final local race results remain pending. Phase 5F security checks, article and workshop remain pending.
+
+## Phase 5F: adversarial validation
+
+Untrusted tool observations and assistant text cannot authorize execution. Fake-model tests intentionally propose unauthorized writes in response to injected claims of approval, exercise both DENY and ASK with trusted rejection, and reject a forged approved:true argument before approval. Assert correlated failures, no write execution and unchanged synthetic status. Existing grant/revocation tests cover escalation and stale authority. Test implementation added; new CI and local race validation pending. These are bounded harness tests, not proof of general prompt-injection resistance.
