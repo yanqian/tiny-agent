@@ -132,7 +132,13 @@ In our implementation, finding a matching grant or successfully recording a new 
 
 Revocation prevents further use of revoked grants and stale approvals, but does not cancel calls that have already passed this point. An authorized call may still execute even if its handler has not started.
 
-In a live experiment, we revoked a Run grant while an update was in progress. That update completed, but the next identical call required approval again. We revoked again while waiting for this new approval and received APPROVAL_INVALIDATED. The third call requested approval once more.
+In one experiment, we asked the agent to perform the same update three times:
+
+- First call: we approved it with Run scope, then revoked the grant during execution. The update still completed.
+- Second call: the agent requested approval again. We revoked it while approval was pending, preventing execution.
+- Third call: the agent requested a new approval.
+
+This shows that revocation removes existing grants and invalidates pending approvals, but does not cancel already authorized calls.
 
 Steering changes the user's intent, while revocation removes previously granted permissions.
 
@@ -140,7 +146,11 @@ When the agent is waiting for approval, it cannot consume new steering instructi
 
 Existing grants remain unchanged. An approval that has already been accepted by the Broker is not undone by steering. Revocation can still invalidate that response if the Runtime has not yet accepted it.
 
-In another live run, steering invalidated a pending update and skipped the remaining read in the batch. A fresh read confirmed that the incident was still open.
+In another experiment, we asked the agent to read an incident, update its status, and read it again.
+
+While waiting for approval, we sent a steering instruction: "Do not update the incident. Read its current status only."
+
+The pending approval was invalidated, and the remaining tool call was skipped. The agent then followed the new instruction and read the incident again, confirming that its status was still `open`.
 
 ## 6. Assume the Model Can Be Manipulated
 
