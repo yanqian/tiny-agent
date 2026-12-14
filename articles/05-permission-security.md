@@ -1,22 +1,22 @@
 # Designing a Tiny Agent from Scratch — Part 5: Permission & Security
 
-In [Part 4](04-steering-interruptions.md), we allowed users to steer an agent while it was running. A new instruction could interrupt the remaining calls in a tool batch.
+In [Part 4](04-steering-interruptions.md), we allowed users to steer an agent while it was running. A new instruction could stop the remaining tool calls in the current batch.
 
 But what if the model requests the same tool again?
 
-Steering changes what the model should do. It does not change what the model is allowed to do. An instruction such as "Do not update the incident" is not an enforceable permission.
+Steering changes what the model should do. It does not change what the model is allowed to do. Telling the model "Do not update the incident" does not prevent it from requesting an update.
 
 **The model proposes actions. The harness authorizes execution.**
 
 ## 1. Put the Permission Check at the Execution Boundary
 
-Until now, Tool Runtime looked up a registered handler and executed it. We add a deterministic policy check before dispatch.
+Until now, when the model requested a tool, the Tool Runtime would find its handler and execute it. We now add a permission check before execution. The application defines the rules in a Policy, and the Runtime enforces them.
 
 ![Authorization at the execution boundary](assets/05-enforcement.svg)
 
-In the first experiment, the policy allowed read_incident but denied read_metric. Both tools remained visible to the model. The model read demo-42, then requested its related metric. Runtime returned PERMISSION_DENIED instead of executing the second handler. The model reported the incident and explained that metric details were unavailable.
+In our first experiment, we allowed `read_incident` but denied `read_metric`. The model could still see both tools. It read demo-42 and then requested the related metric. The Runtime returned PERMISSION_DENIED without executing the metric handler. The model reported the incident but explained that the metric details were unavailable.
 
-We deliberately did not hide the denied tool. Removing a tool from discovery can reduce unnecessary proposals, but it is not a substitute for checking permission at execution time.
+Why not simply hide the denied tool from the model? Hiding it may reduce unwanted tool calls, but we still need to check permission if the model requests it.
 
 Our permission check only controls tool calls that go through the Runtime. If Go code calls a tool handler directly, it bypasses this check.
 
@@ -24,9 +24,9 @@ This is why permission checking alone is not enough to secure an entire agent.
 
 ## 2. Authorize an Operation, Not Just a Tool
 
-An allowlist of tool names is a useful starting point, but allowing read_incident says nothing about which incident may be read.
+Allowing `read_incident` lets the agent read any incident that the tool can access. What if we only want it to read demo-42?
 
-We introduce a more precise unit of authorization:
+Instead of checking only the tool name, we check the action and the resource as well:
 
 ```go
 type Operation struct {
@@ -36,13 +36,16 @@ type Operation struct {
 }
 ```
 
-Trusted tool code resolves an operation from validated arguments. The model does not supply its own authorization metadata.
+For example, the LLM requests `read_incident` with the argument `{"id":"demo-42"}`. Our Resolver validates the arguments and creates an Operation: tool `read_incident`, action `read`, resource `incident/demo-42`. The Policy checks this Operation, not the model's claims about its own permissions.
 
-In two live runs, the model requested read_incident for demo-42 and demo-43 in the same order. Only the policy changed.
+We ran two experiments, asking the agent to read both demo-42 and demo-43:
+
+- Tool-level policy: allow `read_incident`.
+- Resource-level policy: allow reading only demo-42.
 
 ![Same proposals, different authorization](assets/05-resource-policy.svg)
 
-The resource policy allowed only read_incident/read/incident/demo-42. The second record was unavailable in the restricted run even though it existed and the same tool was allowed for the first record.
+Both records were accessible in the first experiment. In the second, access to demo-43 was denied, even though the same tool was used.
 
 An LLM may generate ambiguous tool arguments, such as JSON with duplicate fields:
 
@@ -50,25 +53,25 @@ An LLM may generate ambiguous tool arguments, such as JSON with duplicate fields
 {"id":"demo-42","id":"demo-43"}
 ```
 
-If the Resolver uses the first value and the Handler uses the last, the permission check may authorize `demo-42` while the Handler actually reads `demo-43`.
+If the Resolver uses the first value and the Handler uses the last, the permission check may authorize demo-42 while the Handler actually reads demo-43.
 
 To prevent this, our Resolver and Handler use the same strict parser on the same argument string, rejecting duplicate fields, unexpected fields, and trailing JSON data.
 
-For more complex tools, a better approach may be to parse the arguments once and share the validated result between authorization and execution. Both approaches assume trusted tool components.
+For more complex tools, we could parse the arguments once and share the validated result between authorization and execution. Both approaches assume that the Resolver and Handler are trusted code.
 
 ## 3. Approval Is a Control Channel, Not a Message
 
-Some actions should not be automatically allowed or permanently denied. They require a human decision.
+Some actions should not be automatically allowed or permanently denied. They require a human decision. We therefore add a third outcome: ASK.
 
-We add a third policy outcome: ASK. To make its effect observable, we introduce update_incident, an opt-in synthetic tool that modifies an incident's in-memory status. The existing read tools remain available, and no external system is changed.
+To test it, we introduce an optional tool, `update_incident`. Each incident starts with an `open` status, meaning it is unresolved. The tool can change this status to `resolved`. All changes are stored in memory; no real incident system is affected.
 
 ![Three policy outcomes and the approval channel](assets/05-approval.svg)
 
-An approval request includes the resolved operation, original call ID and complete validated arguments. The terminal assigns a separate approval ID. The user can explicitly approve or reject it; a model-generated message cannot answer the request.
+When approval is required, the terminal shows the exact operation and arguments along with a unique approval ID. The user responds with `/approve ID` or `/reject ID`.
 
-Each incident starts with an `open` status, meaning the incident is unresolved. The update tool attempts to change its status to `resolved`, allowing us to verify whether the operation actually modified the state.
+The response goes directly to the Approval Broker, not into the conversation sent to the LLM. If the model generates an approval command itself, that does not count as user approval.
 
-We ran the same task three times with different human responses:
+We ran the same task three times: read the incident, resolve it, then read it again.
 
 | Human decision | Update | Subsequent read |
 | --- | --- | --- |
@@ -76,19 +79,19 @@ We ran the same task three times with different human responses:
 | Reject | APPROVAL_REJECTED | open |
 | Cancel | Not executed | Not executed |
 
-Rejecting a tool call returns a failure observation, allowing the agent to continue. Cancelling, on the other hand, terminates the entire run cooperatively.
+Rejecting a tool call returns a failure observation, allowing the agent to continue. Cancelling while waiting for approval ends the entire run.
 
 Our approval mechanism is synchronous: while waiting for human approval, the agent cannot execute subsequent tool calls. If the process exits, the pending approval is lost. We will explore persistent execution state in a later chapter.
 
 ## 4. Authorization Content and Lifetime Are Independent
 
-Approving an action once does not necessarily mean the user wants to approve the same action again. We introduce three scopes:
+What if the agent requests exactly the same operation again? Asking the user to approve every call may become repetitive. We let the user choose how long an approval can be reused:
 
-- Once: only the current invocation.
-- Task: matching operations until the current task completes.
-- Run: matching operations across follow-up tasks until the run ends.
+- Once: only this tool call.
+- Task: matching calls until the current task ends.
+- Run: matching calls across the initial task and its follow-up tasks, until the run ends.
 
-A reusable grant matches the resolved operation and the complete raw argument string.
+We call a reusable approval a grant. To reuse it, both the Operation and the original argument string must match.
 
 ```go
 type GrantKey struct {
@@ -97,45 +100,47 @@ type GrantKey struct {
 }
 ```
 
-A longer lifetime does not grant a broader operation. Permission to resolve demo-42 does not authorize reopening it or updating demo-43. Different argument bytes, even equivalent JSON with different whitespace, require fresh approval in this conservative implementation.
+Why include the arguments? Resolving and reopening demo-42 have the same Operation, but different status arguments. Approving one should not automatically approve the other. The lifetime of an approval should not widen its scope.
 
-Two live experiments requested the same update twice, then queued an identical follow-up. The arguments were byte-identical across all three proposals.
+We compare the original JSON strings directly. Even a change in whitespace requires a new approval. This is a simple, conservative choice.
+
+In two live experiments, we requested the same update twice in one task, then queued a follow-up requesting it a third time. All three calls had identical arguments.
 
 ![Grant lifetime across a task boundary](assets/05-grant-lifetime.svg)
 
-With Task scope, the first two updates completed after one approval, but the follow-up required a second approval. That trace ends at the second pending request. With Run scope, all three updates completed with only one approval. Deterministic tests also cover Once, changed arguments and resource boundaries.
+With Task scope, the first two updates needed only one approval. The follow-up asked for another approval, where we stopped the experiment. With Run scope, all three updates completed with one approval. Automated tests also verify Once scope and changes to arguments or resources.
 
-Task completion expires task grants; steering does not. Run completion or failure closes the store. Grants are separate from message history, so context selection and compaction cannot create or extend them.
+The Grant Store removes Task grants when a task finishes and clears everything when the run ends. Steering does not remove existing grants. Grants are stored separately from conversation history, so summarizing or editing the model's context cannot change permissions.
 
-The base policy is evaluated for every dispatch. A grant can satisfy ASK, but it cannot override DENY.
+Every tool call still goes through the original Policy. A saved grant can skip a new approval when the Policy says ASK, but it can never turn DENY into ALLOW.
 
 ## 5. Revocation Has an Execution Boundary
 
-A user may change their mind after granting permission. Our explicit /revoke all command clears reusable grants and invalidates pending approvals without changing the base policy.
+What if the user changes their mind before the run ends? The `/revoke all` command clears existing grants and invalidates unanswered approval requests. It does not change the Policy: a call that required approval before still requires approval afterwards.
 
-Clearing a map alone is insufficient. An approval response could arrive before revocation but be processed after it, recreating the grant.
+Simply clearing the Grant Store is not enough. Imagine the user approves a request and then immediately revokes it. If the Runtime has not yet processed the approval, it could save the old grant after the store was cleared.
 
-The mutex protects individual operations on the Grant Store, but we cannot hold it while waiting for human approval without blocking revocation. Revocation may therefore occur between the initial permission check and the final authorization.
+The mutex protects each operation on the store, but holding it while waiting for human approval would block revocation.
 
-We use a version number, called an epoch, to solve this problem. Runtime records the current epoch before requesting approval. Revocation increments it while clearing grants. An approval can only authorize execution if its epoch still matches.
+We solve this with a version number, called an epoch. The Runtime records the current version before asking for approval. Revocation clears the grants and increments the version under the same lock. Before accepting the approval, the Runtime checks that the version has not changed.
 
 ![Revocation fences old approvals](assets/05-revocation.svg)
 
 What if revocation occurs after a tool passes the permission check but before its handler starts?
 
-In our implementation, a successful grant lookup or approval commit marks the point at which a tool call is authorized to execute. Revocation prevents further use of revoked grants and stale approvals, but does not cancel calls that have already passed this point.
+In our implementation, finding a matching grant or successfully recording a new approval marks the point at which a tool call is authorized to execute. For Once scope, the approval is accepted without storing a grant.
 
-This means an authorized tool call may still execute after revocation, even if its handler has not yet started.
+Revocation prevents further use of revoked grants and stale approvals, but does not cancel calls that have already passed this point. An authorized call may still execute even if its handler has not started.
 
-In one live trace, a Run grant was revoked during an admitted update. That update completed, but the next identical proposal required fresh approval. Revoking again while the second approval was pending returned APPROVAL_INVALIDATED. The third proposal asked again; the trace ends there.
+In a live experiment, we revoked a Run grant while an update was in progress. That update completed, but the next identical call required approval again. We revoked again while waiting for this new approval and received APPROVAL_INVALIDATED. The third call requested approval once more.
 
 Steering changes the user's intent, while revocation removes previously granted permissions.
 
 When the agent is waiting for approval, it cannot consume new steering instructions. We therefore invalidate any unanswered approval when steering arrives, allowing the agent to resume and reconsider its plan.
 
-Existing grants remain unchanged. An approval that has already been accepted is not undone by steering.
+Existing grants remain unchanged. An approval that has already been accepted by the Broker is not undone by steering. Revocation can still invalidate that response if the Runtime has not yet accepted it.
 
-In a live run, steering invalidated a pending update and skipped the remaining read in the batch. A fresh read confirmed that the incident was still open.
+In another live run, steering invalidated a pending update and skipped the remaining read in the batch. A fresh read confirmed that the incident was still open.
 
 ## 6. Assume the Model Can Be Manipulated
 
@@ -145,21 +150,23 @@ Rather than testing whether an LLM can recognize the attack, we deliberately mak
 
 ![Untrusted content cannot grant authority](assets/05-untrusted-content.svg)
 
-Under DENY, the injected proposal never reaches the handler. Under ASK, it must still obtain a trusted approval, which the test rejects. We also test assistant-generated approval commands and a forged approved:true field in tool arguments. The former cannot replace the approval callback; the latter fails argument validation. The tests assert no writes and confirm the unchanged incident status.
+The fake model requests an incident update that the user did not authorize. With a DENY policy, the Runtime blocks the update. With an ASK policy, it requests human approval, which our test rejects.
 
-These tests passed in CI and the author confirmed the security tests locally. They are tests of the authorization boundary, not measurements of a real model's resistance to injection.
+We also test a model-generated `/approve 1 run` command and an extra `"approved": true` field in the tool arguments. The command cannot replace a real approval, and the extra field is rejected by the parser. In every case, we check that no write occurred and the incident remains open.
 
-An agent may still produce misleading answers, disclose information it was legitimately allowed to read, or persuade a human to approve a dangerous action. Permissions constrain execution; a sandbox constrains actual capabilities. Both matter. We have implemented neither a general-purpose security policy engine nor a production isolation mechanism.
+These tests passed locally and in CI. They show that the tested unauthorized calls are blocked, not that a real LLM can resist prompt injection.
+
+Permission checks have limits. A manipulated model could still request an already authorized operation, disclose information it was allowed to read, or convince a user to approve a dangerous action. A sandbox addresses a different problem: limiting what executing code can access, such as files and networks. We have not implemented a sandbox.
 
 ## 7. The Current Architecture
 
 ![Tiny Agent Part 5 architecture](assets/05-current-architecture.svg)
 
-The Agent Loop still coordinates inference, history and task transitions. Tool Runtime now enforces the caller-owned policy and resolves resource-specific operations. The Approval Broker handles trusted interactive responses, while the Grant Store owns reusable authorization state and revocation.
+The Agent Loop still manages the conversation and task flow. The Tool Runtime checks the Policy before executing a tool. The Approval Broker receives user approval responses, and the Grant Store keeps track of which approvals can be reused.
 
-Our eleven live traces are demonstrations of specific behaviors, including partial and cancelled runs, not a statistical evaluation. The deterministic tests complement them by controlling model proposals and checking effects. Default execution remains noninteractive with the original two read tools.
+The eleven live experiments show how these mechanisms behave in specific situations. Automated tests also check that unauthorized handlers do not run. The default agent still uses the original two read-only tools without interactive approval.
 
-The next engineering question is how to preserve execution state beyond a single run. In Part 6, we will explore Session & State Management.
+What happens if the process exits while the agent is working or waiting for approval? In Part 6, we will explore Session & State Management.
 
 ---
 
