@@ -1,6 +1,6 @@
 # 005 — Authorization at the runtime boundary
 
-Status: adopted for Part 5; release-candidate behavior and author review validated; publication pending.
+Status: adopted and published in v0.5.0; release validation and author review completed.
 
 Problem: model proposals, observations and conversational instructions cannot be trusted as authorization.
 

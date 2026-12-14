@@ -5,15 +5,14 @@ Companion to [Part 5](../articles/05-permission-security.md). All incident updat
 ## 1. Setup
 
 ```bash
-git fetch origin
-git switch part-05-permission-security
-git pull --ff-only
+git fetch origin --tags
+git switch --detach v0.5.0
 go test ./...
 go test -race ./...
 go vet ./...
 ```
 
-Until v0.5.0 is published, use the Part 5 development branch shown above. Use `git switch --track origin/part-05-permission-security` if needed. Configure OPENAI_API_KEY and OPENAI_MODEL as in [Workshop 01](01-agent-loop.md). Live calls may incur charges. Use debug output only with synthetic data.
+Use the published v0.5.0 tag for the Part 5 implementation. If you are starting from a fresh clone, see the [repository quick start](../README.md). Configure OPENAI_API_KEY and OPENAI_MODEL as in [Workshop 01](01-agent-loop.md). Live calls may incur charges. Use debug output only with synthetic data.
 
 ## 2. Compare policies
 

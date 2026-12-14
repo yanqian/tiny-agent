@@ -71,26 +71,30 @@
 
 ## 05. Permission & Security
 
-- [ ] Agent 的权限管理应该如何设计？
-- [ ] LLM 是否应该参与权限决策？
-- [ ] 权限应该绑定到 Tool、Action、Resource，还是具体参数？
+- [x] Agent 的权限管理应该如何设计？
+- [x] LLM 是否应该参与权限决策？
+- [x] 权限应该绑定到 Tool、Action、Resource，还是具体参数？
 - [ ] RBAC、ABAC 和 Capability-based Authorization 哪种更适合 Agent？
-- [ ] 如何设计 Allow / Ask / Deny 决策机制？
+- [x] 如何设计 Allow / Ask / Deny 决策机制？
 - [ ] 如何定义系统策略、用户策略和任务策略的优先级？
-- [ ] 用户授权是否应该具有生命周期？
-- [ ] 如何支持一次性授权、Task 授权和 Session 授权？
+- [x] 用户授权是否应该具有生命周期？
+- [x] 如何支持一次性授权、Task 授权和 Run 授权？
+- [ ] 如何支持跨 Session 的授权？
 - [ ] 如何防止一次性授权被并发重复消费？
-- [ ] 用户授权后，如何保证实际执行的操作与审批内容一致？
+- [x] 用户授权后，如何保证实际执行的操作与审批内容一致？
 - [ ] Agent 等待用户授权时，应该阻塞还是保存状态并退出？
-- [ ] PermissionManager 和 Sandbox 的职责有什么区别？
+- [x] PermissionManager 和 Sandbox 的职责有什么区别？
 - [ ] 如何限制 Shell Command 的实际能力？
-- [ ] 如何防止 Prompt Injection 导致越权操作？
-- [ ] 用户能否在 Agent 执行过程中撤销权限？
-- [ ] Steering 和 Permission Revocation 应该如何协作？
+- [x] 如何在 Runtime 执行边界阻止被 Prompt Injection 诱导的未授权工具调用？
+- [ ] 如何进一步防御 Prompt Injection、已授权操作滥用与信息泄露？
+- [x] 用户能否在 Agent 执行过程中撤销权限？
+- [x] Steering 和 Permission Revocation 应该如何协作？
 - [ ] 如何限制 Subagent 的权限？
 - [ ] 如何记录和审计 Agent 的权限决策？
 
 - [ ] Persistent 授权应如何保存、过期与撤销，并在恢复执行时重新校验？
+
+Part 5 已发布 v0.5.0。已勾选项目仅代表当前最小实现的研究范围已完成，不代表通用权限系统或安全问题已解决。保留现有 Policy、Approval Broker 与 Run 范围共享 Grant Store，不进行 Permission Manager 重构；跨 Session 授权、持久化审批、并行消费、审计与 Sandbox 仍待研究。详见 [文章](../articles/05-permission-security.md)、[研究记录](research/05-permission-security.md)、[规格](specs/005-permission-security.md)。
 
 ## 06. Session & State Management
 

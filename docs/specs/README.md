@@ -4,6 +4,6 @@
 - [002 — Tool System](002-tool-system.md)：第二阶段已发布 v0.2.0。
 - [003 — Context Management](003-context-management.md)：已发布 v0.3.0；实现、探索性验证及最终默认配置 Smoke Test 已完成。
 - [004 — Steering & Interruptions](004-steering-interruptions.md)：已发布 v0.4.0；真实实验、文章审核及最终回归验证已完成。
-- [005 — Permission & Security](005-permission-security.md)：实现、十一组功能实验、文章审核及最终回归验证已完成，待 PR 合并与 v0.5.0 发布。
+- [005 — Permission & Security](005-permission-security.md)：已发布 v0.5.0；十一组功能实验、确定性安全测试、文章审核及最终回归验证已完成。
 
 本目录记录阶段目标、范围、非目标、行为约束、验证方式与待确认项，不将研究假设自动转为实现承诺。
