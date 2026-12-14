@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1090" height="710" viewBox="0 0 1090 710" role="img" aria-labelledby="title desc">
+  <title id="title">Tiny Agent Part 5 architecture</title>
+  <desc id="desc">Start supplies the initial task directly to the Agent Loop. The CLI submits interactive input and handles approval through a broker. The Agent Loop drains queues, coordinates model and context, and calls the Tool Runtime. Runtime checks policy and grants, requests approval when necessary, and dispatches handlers. The broker can revoke shared grants.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
+  </defs>
+  <rect width="1090" height="710" rx="16" fill="#fafbfd"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#243247" text-anchor="middle" font-size="15">
+    <!-- Initial task and interactive control -->
+    <rect x="365" y="20" width="130" height="48" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="430" y="49">Start</text>
+    <rect x="637.5" y="20" width="260" height="48" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+    <text x="767.5" y="39">CLI</text><text x="767.5" y="56" font-size="12">Trusted controls</text>
+    <rect x="475" y="130" width="260" height="56" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="605" y="148" font-size="12">Queues</text>
+    <path d="M605 155V178" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="540" y="173">Steering</text><text x="670" y="173">Follow-up</text>
+    <rect x="800" y="130" width="260" height="56" rx="7" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+    <text x="930" y="151">Approval Broker</text><text x="930" y="170" font-size="12">Pending approval</text>
+    <!-- Agent and its context -->
+    <rect x="390" y="242" width="345" height="166" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="562.5" y="320" font-size="18">Agent Loop</text><text x="562.5" y="342" font-size="13">Task + execution loops</text>
+    <rect x="30" y="238" width="230" height="48" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="145" y="267">LLM</text>
+    <rect x="30" y="306" width="230" height="48" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="145" y="335">Context Manager</text>
+    <rect x="30" y="374" width="230" height="48" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+    <text x="145" y="403">History</text>
+    <!-- Authorization / dispatch row -->
+    <rect x="30" y="490" width="230" height="58" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+    <text x="145" y="512">Policy</text><text x="145" y="532" font-size="12">Trusted configuration</text>
+    <rect x="390" y="490" width="260" height="58" rx="7" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+    <text x="520" y="512">Tool Runtime</text><text x="520" y="532" font-size="12">Dispatch gate</text>
+    <rect x="800" y="490" width="210" height="58" rx="7" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
+    <text x="905" y="512">Grant Store</text><text x="905" y="532" font-size="12">Exact arguments + epoch</text>
+    <rect x="390" y="610" width="260" height="48" rx="7" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+    <text x="520" y="639">Tool Handlers</text>
+    <!-- Non-crossing orthogonal connectors -->
+    <g fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)">
+      <path d="M430 68V241"/>
+      <path d="M767.5 68V94H605V129"/>
+      <path d="M767.5 94H930V129"/>
+      <path d="M605 186V241"/>
+      <path d="M390 252H261"/>
+      <path d="M260 274H389"/>
+      <path d="M390 330H261"/>
+      <path d="M390 398H261"/>
+      <path d="M465 408V489"/>
+      <path d="M575 490V409"/>
+      <path d="M390 519H261"/>
+      <path d="M650 519H799"/>
+      <path d="M635 490V465H765V215H835V187"/>
+      <path d="M800 158H736"/>
+      <path d="M905 186V489"/>
+      <path d="M465 548V609"/>
+      <path d="M575 610V549"/>
+    </g>
+    <g font-size="12">
+      <text x="415" y="155" text-anchor="end">Initial task</text>
+      <text x="686" y="85">Submit</text>
+      <text x="849" y="85">Approval / revoke</text>
+      <text x="634" y="218">Drain</text>
+      <text x="325" y="243">Request</text><text x="325" y="290">Response</text>
+      <text x="325" y="321">Build context</text>
+      <text x="325" y="389">Read / append</text>
+      <text x="428" y="450">Tool call</text><text x="615" y="435">Observation</text>
+      <text x="325" y="509">Decide</text>
+      <text x="725" y="509">Check / save</text>
+      <text x="778" y="310" text-anchor="start">ASK</text>
+      <text x="767.5" y="148">Steer</text>
+      <text x="922" y="338" text-anchor="start">Revoke</text>
+      <text x="423" y="583">Execute</text><text x="615" y="583">Result</text>
+      <text x="520" y="687" font-size="13">Permission state is outside model history.</text>
+    </g>
+  </g>
+</svg>

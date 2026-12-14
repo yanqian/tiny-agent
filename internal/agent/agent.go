@@ -8,6 +8,7 @@ import (
 
 	"tiny-agent/internal/contextmanager"
 	"tiny-agent/internal/llm"
+	"tiny-agent/internal/permission"
 	"tiny-agent/internal/tool"
 )
 
@@ -30,6 +31,15 @@ type Agent struct {
 	Compact    bool
 	Steering   *SteeringQueue
 	FollowUp   *FollowUpQueue
+	// Permission is supplied by the trusted caller, never by the model.
+	// Nil retains the historical registered-tool demo policy.
+	Permission *permission.Policy
+	// Approve handles ASK at dispatch; it is not a model interaction.
+	Approve permission.Approver
+	// ApproveScoped optionally allows exact-argument task/run grants.
+	ApproveScoped permission.ScopedApprover
+	// Grants optionally shares the run-owned store with trusted revocation controls.
+	Grants *permission.GrantStore
 	// OnTaskComplete observes committed answers synchronously, outside queue locks.
 	// The callback must return promptly; it is not a cancellable operation.
 	OnTaskComplete func(answer string)
@@ -48,10 +58,20 @@ func (a Agent) Run(ctx context.Context, input string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	runtime, err := tool.NewRuntime(a.Tools)
+	var runtime *tool.Runtime
+	if a.Permission == nil {
+		runtime, err = tool.NewRuntime(a.Tools)
+	} else if a.Grants != nil {
+		runtime, err = tool.NewRuntimeWithGrantStore(a.Tools, a.Permission, a.ApproveScoped, a.Grants)
+	} else if a.ApproveScoped != nil {
+		runtime, err = tool.NewRuntimeWithGrants(a.Tools, a.Permission, a.ApproveScoped)
+	} else {
+		runtime, err = tool.NewRuntimeWithApproval(a.Tools, a.Permission, a.Approve)
+	}
 	if err != nil {
 		return "", err
 	}
+	defer runtime.Close()
 	definitions := runtime.Definitions()
 	history := []llm.Message{
 		{Role: "system", Content: prompt},
@@ -174,6 +194,7 @@ tasks:
 					appendSteering(pending)
 					continue
 				}
+				runtime.EndTask()
 				if a.OnTaskComplete != nil {
 					a.OnTaskComplete(reply.Content)
 				}

@@ -5,27 +5,91 @@ import (
 	"errors"
 
 	"tiny-agent/internal/llm"
+	"tiny-agent/internal/permission"
 )
 
 // Runtime owns registration and dispatch for one agent run.
 // The agent still controls call order and observation history.
 type Runtime struct {
 	handlers    map[string]Handler
+	resolvers   map[string]ResolveOperation
 	definitions []llm.Tool
+	policy      *permission.Policy
+	approve     permission.ScopedApprover
+	grants      *permission.GrantStore
 }
 
+// NewRuntime preserves the historical demo behavior by explicitly allowing
+// the registered tools. Use NewRestrictedRuntime for an explicit allowlist.
 func NewRuntime(entries []Entry) (*Runtime, error) {
-	r := &Runtime{handlers: make(map[string]Handler), definitions: make([]llm.Tool, 0, len(entries))}
+	names := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		names = append(names, entry.Definition.Function.Name)
+	}
+	return NewRestrictedRuntime(entries, permission.NewPolicy(names...))
+}
+
+// NewRestrictedRuntime installs the caller-owned policy at the dispatch boundary.
+// A missing policy is rejected instead of implicitly permitting execution.
+func NewRestrictedRuntime(entries []Entry, policy *permission.Policy) (*Runtime, error) {
+	return NewRuntimeWithApproval(entries, policy, nil)
+}
+
+// NewRuntimeWithApproval installs a trusted synchronous approval callback.
+// ASK without a callback fails closed.
+func NewRuntimeWithApproval(entries []Entry, policy *permission.Policy, approve permission.Approver) (*Runtime, error) {
+	var scoped permission.ScopedApprover
+	if approve != nil {
+		scoped = func(ctx context.Context, request permission.ApprovalRequest) (permission.Scope, error) {
+			ok, err := approve(ctx, request)
+			if !ok || err != nil {
+				return "", err
+			}
+			return permission.Once, nil
+		}
+	}
+	return NewRuntimeWithGrants(entries, policy, scoped)
+}
+
+// NewRuntimeWithGrants installs the approval callback and run-owned grants.
+func NewRuntimeWithGrants(entries []Entry, policy *permission.Policy, approve permission.ScopedApprover) (*Runtime, error) {
+	return NewRuntimeWithGrantStore(entries, policy, approve, &permission.GrantStore{})
+}
+
+// NewRuntimeWithGrantStore shares one run-owned store with trusted controls.
+// The caller must not reuse the store for another run.
+func NewRuntimeWithGrantStore(entries []Entry, policy *permission.Policy, approve permission.ScopedApprover, grants *permission.GrantStore) (*Runtime, error) {
+	if grants == nil {
+		return nil, errors.New("grant store required")
+	}
+	if policy == nil {
+		return nil, errors.New("permission policy required")
+	}
+	r := &Runtime{
+		handlers:    make(map[string]Handler),
+		resolvers:   make(map[string]ResolveOperation),
+		definitions: make([]llm.Tool, 0, len(entries)),
+		policy:      policy,
+		approve:     approve,
+		grants:      grants,
+	}
 	for _, entry := range entries {
 		name := entry.Definition.Function.Name
 		if name == "" || entry.Execute == nil || r.handlers[name] != nil {
 			return nil, errors.New("invalid or duplicate tool")
 		}
 		r.handlers[name] = entry.Execute
+		r.resolvers[name] = entry.Resolve
 		r.definitions = append(r.definitions, entry.Definition)
 	}
 	return r, nil
 }
+
+// EndTask expires task grants at a committed task boundary.
+func (r *Runtime) EndTask() { r.grants.EndTask() }
+
+// Close ends the lifetime of all grants owned by this runtime.
+func (r *Runtime) Close() { r.grants.Close() }
 
 func (r *Runtime) Definitions() []llm.Tool {
 	return append([]llm.Tool{}, r.definitions...)
@@ -48,6 +112,68 @@ func (r *Runtime) ExecuteWithFormat(ctx context.Context, call llm.Call, format R
 	handler := r.handlers[call.Function.Name]
 	if handler == nil {
 		return formatFailure(format, call, &Failure{Code: "UNKNOWN_TOOL", Message: "unknown tool"})
+	}
+	name := call.Function.Name
+	decision := r.policy.Decide(name)
+	var operation permission.Operation
+	if decision != permission.Allow && r.policy.HasResourceRules(name) {
+		if resolve := r.resolvers[name]; resolve != nil {
+			op, err := resolve(call.Function.Arguments)
+			if err != nil {
+				return formatFailure(format, call, err)
+			}
+			// Reject an inconsistent operation rather than authorize a
+			// different tool's grant.
+			if op.Tool == name && op.Action != "" && op.Resource != "" {
+				operation = op
+				decision = r.policy.DecideOperation(op)
+			}
+		}
+	}
+	if decision == permission.Ask {
+		if err := ctx.Err(); err != nil {
+			return "", err
+		}
+		request := permission.ApprovalRequest{
+			CallID:    call.ID,
+			Operation: operation,
+			Arguments: call.Function.Arguments,
+		}
+		key := request.Key()
+		// The immutable base policy is checked on every call. Only ASK
+		// can be satisfied by a grant; a DENY can never be overridden.
+		allowed, epoch := r.grants.Check(key)
+		if !allowed {
+			if r.approve == nil {
+				return formatFailure(format, call, &Failure{Code: "APPROVAL_REQUIRED", Message: "human approval required; no approver available"})
+			}
+			scope, err := r.approve(ctx, request)
+			if ctx.Err() != nil {
+				return "", ctx.Err()
+			}
+			if errors.Is(err, permission.ErrApprovalInvalidated) {
+				return formatFailure(format, call, &Failure{Code: "APPROVAL_INVALIDATED", Message: "pending approval was invalidated"})
+			}
+			if err != nil {
+				return formatFailure(format, call, &Failure{Code: "APPROVAL_FAILED", Message: "human approval failed"})
+			}
+			if scope == "" {
+				return formatFailure(format, call, &Failure{Code: "APPROVAL_REJECTED", Message: "human approval was not granted"})
+			}
+			if !scope.Valid() {
+				return formatFailure(format, call, &Failure{Code: "APPROVAL_FAILED", Message: "invalid approval scope"})
+			}
+			if !r.grants.AuthorizeAt(key, scope, epoch) {
+				return formatFailure(format, call, &Failure{Code: "APPROVAL_INVALIDATED", Message: "approval expired or grants were revoked"})
+			}
+		}
+		decision = permission.Allow
+	}
+	if decision != permission.Allow {
+		return formatFailure(format, call, &Failure{Code: "PERMISSION_DENIED", Message: "tool execution denied by policy"})
+	}
+	if err := ctx.Err(); err != nil {
+		return "", err
 	}
 	result, err := handler(ctx, call.Function.Arguments)
 	if ctx.Err() != nil {

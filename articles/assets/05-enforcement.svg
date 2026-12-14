@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="390" viewBox="0 0 760 390" role="img" aria-labelledby="title">
+  <title id="title">Runtime enforces authorization</title>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
+  </defs>
+  <rect width="760" height="390" rx="16" fill="#fafbfd"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#243247" text-anchor="middle">
+    <rect x="245" y="20" width="270" height="48" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="380" y="39" font-size="15">Agent Loop</text>
+    <text x="380" y="57" font-size="12">Dispatches tool call</text>
+    <rect x="55" y="110" width="650" height="260" rx="10" fill="none" stroke="#c19a56" stroke-dasharray="5 4"/>
+    <text x="76" y="133" font-size="14" text-anchor="start">Tool Runtime</text>
+    <rect x="75" y="150" width="130" height="44" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+    <text x="140" y="177" font-size="15">Policy</text>
+    <rect x="245" y="150" width="270" height="44" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="380" y="177" font-size="15">Permission Check</text>
+    <rect x="75" y="305" width="260" height="44" rx="7" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
+    <text x="205" y="332" font-size="15">Execute Handler</text>
+    <rect x="425" y="305" width="260" height="44" rx="7" fill="#f9e6e6" stroke="#c16b6b" stroke-width="1.5"/>
+    <text x="555" y="332" font-size="15">Denied Observation</text>
+    <g fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)">
+      <path d="M380 68V109"/>
+      <path d="M205 172H244"/>
+      <path d="M380 194V233H205V304"/>
+      <path d="M380 233H555V304"/>
+    </g>
+    <text x="193" y="272" font-size="13" text-anchor="end">ALLOW</text>
+    <text x="567" y="272" font-size="13" text-anchor="start">DENY</text>
+  </g>
+</svg>

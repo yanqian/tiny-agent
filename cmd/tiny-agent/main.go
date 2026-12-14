@@ -12,6 +12,7 @@ import (
 	"tiny-agent/internal/agent"
 	"tiny-agent/internal/contextmanager"
 	"tiny-agent/internal/llm"
+	"tiny-agent/internal/permission"
 	"tiny-agent/internal/tool"
 )
 
@@ -24,6 +25,7 @@ func main() {
 
 func run() error {
 	steps := flag.Int("steps", 8, "maximum model calls per task")
+	permissionMode := flag.String("permission", "demo", "demo tool policy: demo, incident-only, incident-42-only, deny-all, approval")
 	interactive := flag.Bool("interactive", false, "accept /steer, /follow and /cancel while running")
 	toolDelay := flag.Duration("tool-delay", 0, "artificial delay before each synthetic demo tool result")
 	timeout := flag.Duration("timeout", 60*time.Second, "total run deadline")
@@ -38,6 +40,27 @@ func run() error {
 	recoveryPolicy := flag.String("recovery-policy", "baseline", "system recovery guidance: baseline or guided")
 	toolCalls := flag.String("tool-calls", "multiple", "model tool calls per response: multiple or single")
 	flag.Parse()
+	var access *permission.Policy
+	switch *permissionMode {
+	case "demo":
+		access = permission.NewPolicy("read_incident", "read_metric")
+	case "incident-only":
+		access = permission.NewPolicy("read_incident")
+	case "incident-42-only":
+		access = permission.NewResourcePolicy(permission.Operation{Tool: "read_incident", Action: "read", Resource: "incident/demo-42"})
+	case "deny-all":
+		access = permission.NewPolicy()
+	case "approval":
+		if !*interactive {
+			return fmt.Errorf("approval permission mode requires -interactive")
+		}
+		access = permission.NewApprovalPolicy(
+			[]string{"read_incident", "read_metric"},
+			permission.Operation{Tool: "update_incident", Action: "update", Resource: "incident/demo-42"},
+		)
+	default:
+		return fmt.Errorf("invalid permission mode %q: expected demo, incident-only, incident-42-only, deny-all or approval", *permissionMode)
+	}
 	if *toolDelay < 0 {
 		return fmt.Errorf("tool-delay must be non-negative")
 	}
@@ -59,6 +82,9 @@ func run() error {
 		return err
 	}
 	entries, err := tool.DemoWithContract(*contract)
+	if *permissionMode == "approval" {
+		entries, err = tool.DemoWithIncidentUpdates(*contract)
+	}
 	if err != nil {
 		return err
 	}
@@ -101,6 +127,7 @@ func run() error {
 		Estimator:      estimator,
 		Context:        manager,
 		Compact:        *compact,
+		Permission:     access,
 		Trace:          func(s string) { fmt.Fprintln(os.Stderr, s) },
 	}
 	if *interactive {
@@ -108,9 +135,25 @@ func run() error {
 		a.FollowUp = &agent.FollowUpQueue{}
 		a.OnTaskComplete = func(answer string) { fmt.Println(answer) }
 		fmt.Fprintln(os.Stderr, "Interactive: /steer MESSAGE, /follow MESSAGE, /cancel")
+		var approvals *approvalBroker
+		if *permissionMode == "approval" {
+			a.Grants = &permission.GrantStore{}
+			defer a.Grants.Close()
+			approvals = &approvalBroker{
+				steering: a.Steering,
+				grants:   a.Grants,
+				notify: func(id uint64, request permission.ApprovalRequest) {
+					fmt.Fprintf(os.Stderr, "approval required: id=%d tool=%q action=%q resource=%q call_id=%q arguments=%q\n", id, request.Operation.Tool, request.Operation.Action, request.Operation.Resource, request.CallID, request.Arguments)
+					fmt.Fprintf(os.Stderr, "Use /approve %d [once|task|run] or /reject %d. /steer invalidates pending approval; /revoke all clears grants; /cancel stops the run.\n", id, id)
+				},
+			}
+			defer approvals.close()
+			a.ApproveScoped = approvals.askScoped
+			fmt.Fprintln(os.Stderr, "Approval mode: /approve ID [once|task|run], /reject ID, /revoke all")
+		}
 		// This is a one-run CLI. A terminal read can block until a line
 		// arrives; do not wait for the reader when the process exits.
-		go readCommands(ctx, os.Stdin, os.Stderr, a.Steering, a.FollowUp, cancel)
+		go readCommandsWithApproval(ctx, os.Stdin, os.Stderr, a.Steering, a.FollowUp, cancel, approvals)
 	}
 	answer, err := a.Run(ctx, strings.Join(flag.Args(), " "))
 	if err != nil {
