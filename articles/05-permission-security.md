@@ -18,7 +18,9 @@ In the first experiment, the policy allowed read_incident but denied read_metric
 
 We deliberately did not hide the denied tool. Removing a tool from discovery can reduce unnecessary proposals, but it is not a substitute for checking permission at execution time.
 
-This boundary is enforced for calls through our Runtime. Trusted Go code can still invoke a handler directly. The CLI supplies an explicit policy; the historical library constructor retains registered-tool compatibility. Neither is an operating-system sandbox.
+Our permission check only controls tool calls that go through the Runtime. If Go code calls a tool handler directly, it bypasses this check.
+
+This is why permission checking alone is not enough to secure an entire agent.
 
 ## 2. Authorize an Operation, Not Just a Tool
 
