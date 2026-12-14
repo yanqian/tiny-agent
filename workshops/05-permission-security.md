@@ -13,7 +13,7 @@ go test -race ./...
 go vet ./...
 ```
 
-Use `git switch --track origin/part-05-permission-security` if needed. Configure OPENAI_API_KEY and OPENAI_MODEL as in [Workshop 01](01-agent-loop.md). Live calls may incur charges. Use debug output only with synthetic data.
+Until v0.5.0 is published, use the Part 5 development branch shown above. Use `git switch --track origin/part-05-permission-security` if needed. Configure OPENAI_API_KEY and OPENAI_MODEL as in [Workshop 01](01-agent-loop.md). Live calls may incur charges. Use debug output only with synthetic data.
 
 ## 2. Compare policies
 

@@ -24,7 +24,9 @@ Part 3 separates original history from model context, adds a configurable input 
 
 Part 4 adds explicit steering and follow-up queues, safe-point interruption, task lifecycle transitions and an interactive CLI. Six live demonstrations illustrate the behavior and limitations, including steering with compaction and a dynamic budget conflict.
 
-![The current architecture of Tiny Agent](articles/assets/04-current-architecture.svg)
+Part 5 adds tool- and operation-level permission checks, human approval, scoped grants and revocation. Eleven live experiments and deterministic security tests demonstrate the enforcement boundary and its limitations.
+
+![The current architecture of Tiny Agent](articles/assets/05-current-architecture.svg)
 
 ## The series
 
@@ -34,7 +36,7 @@ Part 4 adds explicit steering and follow-up queues, safe-point interruption, tas
 | 02 | Tool System | [Read](articles/02-tool-system.md) | [Run](workshops/02-tool-system.md) | [v0.2.0](https://github.com/yanqian/tiny-agent/tree/v0.2.0) |
 | 03 | Context Management | [Read](articles/03-context-management.md) | [Run](workshops/03-context-management.md) | [v0.3.0](https://github.com/yanqian/tiny-agent/tree/v0.3.0) |
 | 04 | Steering & Interruptions | [Read](articles/04-steering-interruptions.md) | [Run](workshops/04-steering-interruptions.md) | [v0.4.0](https://github.com/yanqian/tiny-agent/tree/v0.4.0) |
-| 05 | Permission & Security | Planned | — | — |
+| 05 | Permission & Security | [Read](articles/05-permission-security.md) | [Run](workshops/05-permission-security.md) | v0.5.0 pending |
 | 06 | Session & State Management | Planned | — | — |
 | 07 | Memory Lifecycle | Planned | — | — |
 | 08 | Skills & Learning | Planned | — | — |
@@ -79,13 +81,13 @@ The demo tools use synthetic incident and metric records. Live model behavior ca
 
 For Part 2, see [Workshop 02](workshops/02-tool-system.md) for experiments and default configuration.
 
-Use `v0.1.0` for Part 1, `v0.2.0` for Part 2, `v0.3.0` for Part 3 and `v0.4.0` for Part 4. The main branch may include later documentation or development changes. See [Workshop 03](workshops/03-context-management.md) for the three context strategies and [Workshop 04](workshops/04-steering-interruptions.md) for interactive execution. Next: Part 5 — Permission & Security.
+Use `v0.1.0` for Part 1, `v0.2.0` for Part 2, `v0.3.0` for Part 3 and `v0.4.0` for Part 4. The main branch may include later documentation or development changes. See [Workshop 03](workshops/03-context-management.md) for the three context strategies and [Workshop 04](workshops/04-steering-interruptions.md) for interactive execution. [Workshop 05](workshops/05-permission-security.md) covers permission checks, approvals, grants and revocation. Part 5 is awaiting release.
 
 ## Hands-on workshops
 
 The workshops complement the articles with commands, expected behavior, actual experiment traces, troubleshooting, and questions to explore.
 
-Start with [Workshop 01 — Run and Explore the Agent Loop](workshops/01-agent-loop.md). It covers direct responses, single tool calls, dependent tool calls, execution budgets, timeout, cancellation, and tool failures. [Workshop 02](workshops/02-tool-system.md) explores tool contracts and runtime behavior; its advanced experiments are optional. [Workshop 03](workshops/03-context-management.md) compares full history, sliding window and rolling compaction. [Workshop 04](workshops/04-steering-interruptions.md) explores interactive steering, follow-up and cancellation.
+Start with [Workshop 01 — Run and Explore the Agent Loop](workshops/01-agent-loop.md). It covers direct responses, single tool calls, dependent tool calls, execution budgets, timeout, cancellation, and tool failures. [Workshop 02](workshops/02-tool-system.md) explores tool contracts and runtime behavior; its advanced experiments are optional. [Workshop 03](workshops/03-context-management.md) compares full history, sliding window and rolling compaction. [Workshop 04](workshops/04-steering-interruptions.md) explores interactive steering, follow-up and cancellation. [Workshop 05](workshops/05-permission-security.md) compares permission policies and demonstrates human approval and revocation.
 
 ## Design principles
 
@@ -106,7 +108,8 @@ tiny-agent/
 │   ├── agent/        Agent loop and tests
 │   ├── llm/          Model interface and API adapter
 │   ├── tool/         Tool contracts, runtime and handlers
-│   └── contextmanager/  Context selection and rolling compaction
+│   ├── contextmanager/  Context selection and rolling compaction
+│   └── permission/   Policy, approval contracts and grant lifecycle
 ├── articles/         Technical articles and SVG diagrams
 ├── workshops/        Hands-on exercises
 ├── docs/             Research notes, specifications, decisions
