@@ -1,6 +1,6 @@
 # 006 — Persist completed conversation history first
 
-Status: Phase 6A confirmed and live experiments observed; Phase 6B full-snapshot design confirmed, implementation pending regression validation.
+Status: Phase 6A confirmed and live experiments observed; Phase 6B full-snapshot design confirmed and author regression passed; Phase 6C operation-level checkpoints approved, implementation pending validation.
 
 Question: How can a second invocation continue the previous conversation when Run's history currently dies with the process?
 
@@ -33,3 +33,21 @@ Consequences: Full history may duplicate data. We retain only the latest task
 state, not a task ledger. Checkpoints, persistence, concurrent writers, resume,
 and external effects are deliberately deferred. The proposed explicit budget
 increase on resume remains a later design question.
+
+## Phase 6C — Operation-level checkpoint boundaries
+
+Question: Save once per step, or at individual operation boundaries?
+
+Decision: Save the latest full RunState before and after model/tool operations,
+with explicit Phase, ModelKind and ToolCallID separate from run status. Make
+persistence opt-in. Stop subsequent operations if checkpoint write fails.
+
+Why: A step can include more than one tool and a compaction model call.
+Saving only at step completion loses finer-grained evidence. An in-flight
+checkpoint captures intent, not proof of effects. A successful operation
+followed by a failed save cannot be rolled back by this mechanism.
+
+Consequences: More writes and full-history duplication; local plaintext,
+atomic replacement but no power-loss guarantee. Session and checkpoint files
+are separate. No automatic resume or exactly-once claims; approval and
+side-effect recovery remain separate future decisions.

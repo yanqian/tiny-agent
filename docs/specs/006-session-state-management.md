@@ -1,6 +1,6 @@
 # Part 6A — Conversation sessions
 
-Status: Phase 6A live experiments 1–4 observed on 2026-12-17; see [research notes](../research/06-session-state-management.md). Go checks remain unconfirmed. Phase 6B implementation draft; deterministic regression pending.
+Status: Phase 6A live experiments 1–4 observed on 2026-12-17; see [research notes](../research/06-session-state-management.md). Author confirmed Phase 6B go fmt, go test and go vet on 2026-12-17 after pulling 6135ad9; see research notes. Phase 6C implementation draft; checks pending.
 
 - A CLI run without `-session` preserves the v0.5.0 behavior: no persistent history.
 - `-session ID` loads or creates a local session in `.tiny-agent/sessions/ID.json`. IDs use 1–64 lowercase ASCII letters, digits, hyphens or underscores, starting with a letter or digit. A missing file starts a new session; invalid or unreadable existing files fail rather than silently resetting history.
@@ -43,3 +43,49 @@ Use unused IDs for a clean experiment. Compare restored/saved message counts, JS
 Validation: state on success, budget exhaustion and unexecuted tool proposal,
 cancellation, invalid input, follow-up budget reset and compaction continuity,
 session isolation, and existing full regression suite.
+
+## Phase 6C — Operation-level checkpoints
+
+- Optional CLI `-checkpoint` writes the latest RunState for each Run ID in
+  `.tiny-agent/checkpoints/<RunID>.json`. A synchronous trusted callback
+  receives a detached copy of the state. Without it, no checkpoint file is
+  created and the original CLI behavior remains.
+- Status remains the overall run/task lifecycle; Phase describes the last
+  attempted operation boundary. Ready marks task initialization or a skipped
+  operation after steering. ModelCalling reserves the task budget before model
+  invocation; ModelReturned records the accepted main assistant message or
+  accepted compaction state. ModelKind distinguishes main from compaction.
+  ToolExecuting records the exact ToolCallID before Runtime dispatch, not
+  proof of permission, invocation or external effect. ToolReturned records a
+  correlated observation (including denial or structured tool failure).
+- Save at initial/new task ready, before and after main/compaction model calls
+  (after the compaction result is accepted), before and after each tool call,
+  at task completion, and at ordinary terminal run exit. Incomplete or
+  invalid model results may leave ModelCalling; runtime errors may leave
+  ToolExecuting. Terminal status does not erase the last attempted phase.
+- Write failures stop subsequent operations and return ErrCheckpoint. A failed
+  pre-model write refunds that in-memory reservation; an accepted pre-operation
+  snapshot can conservatively count a reservation even if cancellation or
+  process exit occurs immediately afterward. Steering is checked again after
+  checkpoint I/O before main inference and tool dispatch; a superseded main
+  reservation is refunded and a new Ready checkpoint is saved.
+- A failed post-operation write does not undo external effects. No terminal
+  write is retried after ErrCheckpoint: the last successful on-disk snapshot
+  is retained. If an ordinary terminal save fails, return an error and do not
+  commit Session memory. Successful terminal checkpoint precedes the
+  in-memory Session commit; CLI session disk save remains separate, not atomic
+  with checkpoint. Task completion callbacks may already have emitted an answer.
+- Files use owner-only permissions, temporary file and rename; they are plaintext
+  and may include original messages, system prompt, tool arguments/results and
+  compaction summaries. Only use synthetic data. No fsync/power-loss guarantee.
+  One latest file per run, no event log, no checkpoint load/resume API.
+- Queues, active approvals, grants, model configuration, external side effects
+  and exact resume semantics are not persisted. A queued follow-up may be lost
+  if interrupted before its next ready checkpoint. A Ready or in-flight
+  boundary alone does not establish safely resumable state.
+
+Validation: deterministic checkpoint order and correlation for a multi-tool
+batch; failure injection at five phases and terminal save; budget failure
+preserves pending proposal; steering during checkpoint I/O; compaction
+boundary; atomic replacement, file permissions, ID rejection and bad path.
+Full Go checks and live experiments pending.

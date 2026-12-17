@@ -132,5 +132,58 @@ Open questions for subsequent phases: durable checkpoint boundaries, pending
 tool calls, interrupted side effects, grant recovery, and explicit additional
 budget on resumption. No resume behavior is established by these experiments.
 
-Go compilation, formatting, deterministic tests and the 6B regressions are
-pending in the current environment; no results are claimed for them.
+Author-provided terminal output on 2026-12-17 after fast-forward to
+`6135ad9`: `go fmt ./...` produced no file names, `go test ./...` reported
+all seven packages OK (cmd/tiny-agent, agent, contextmanager, llm, permission,
+session, tool), and `go vet ./...` produced no diagnostics. No race check or
+CI result was provided. Phase 6B regression is confirmed by author output.
+
+## Phase 6C: planned experiments (not yet run)
+
+The author agreed to operation-level checkpoints, opting in through
+`-checkpoint`, keeping only the latest JSON snapshot per run. Persist before
+and after each main/compaction model and tool call; record terminal status
+separately from operation phase. No resume or replay.
+
+### Success
+
+```bash
+go run ./cmd/tiny-agent -checkpoint -session checkpoint-ok -debug \
+  "Investigate demo-42. Look up its related metric and report how many requests failed."
+```
+
+Expect one checkpoint file for the run ID logged on stderr, terminal
+Status=completed, Phase=model_returned, and all tool observations.
+Inspect via `cat .tiny-agent/checkpoints/<RunID>.json`.
+
+### Budget failure
+
+```bash
+go run ./cmd/tiny-agent -checkpoint -session checkpoint-budget -steps 2 -debug \
+  "Investigate demo-42. Look up its related metric and report how many requests failed."
+```
+
+If the model follows the 6A sequence, expect Status=failed,
+Phase=model_returned, two model calls and the unexecuted second tool proposal
+in History. Unlike 6A the run snapshot survives, but no new completed session
+is committed. Reuse neither session ID for a clean experiment.
+
+### Cancellation during tool dispatch
+
+```bash
+go run ./cmd/tiny-agent -checkpoint -tool-delay 15s -debug \
+  "Read incident demo-42 using the read_incident tool."
+```
+
+After the tool_executing checkpoint is logged, press Ctrl-C during the
+artificial delay. Expect cancelled status with tool_executing phase and no
+observation if the tool is cancelled before returning. This tests cooperative
+cancellation, not a hard process crash or external side effect.
+
+### Checkpoint disabled
+
+Repeat without `-checkpoint`. Expect no new checkpoint file or checkpoint
+trace. The user-facing answer remains the normal CLI output.
+
+Unit tests inject checkpoint write failure without touching real external
+services. Live results, formatting, tests, vet and race checks are pending.

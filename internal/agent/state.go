@@ -10,6 +10,16 @@ import (
 	"tiny-agent/internal/llm"
 )
 
+type ExecutionPhase string
+
+const (
+	PhaseReady         ExecutionPhase = "ready"
+	PhaseModelCalling  ExecutionPhase = "model_calling"
+	PhaseModelReturned ExecutionPhase = "model_returned"
+	PhaseToolExecuting ExecutionPhase = "tool_executing"
+	PhaseToolReturned  ExecutionPhase = "tool_returned"
+)
+
 type ExecutionStatus string
 
 const (
@@ -25,6 +35,9 @@ type RunState struct {
 	ID          string
 	SessionID   string
 	Status      ExecutionStatus
+	Phase       ExecutionPhase
+	ModelKind   string // "main" or "compaction" at model boundaries
+	ToolCallID  string // current call in the latest assistant tool batch
 	History     []llm.Message
 	Compaction  contextmanager.CompactionState
 	CurrentTask TaskState
@@ -41,7 +54,7 @@ type TaskState struct {
 }
 
 func newRunState(sessionID string) RunState {
-	return RunState{ID: rand.Text(), SessionID: sessionID, Status: StatusRunning}
+	return RunState{ID: rand.Text(), SessionID: sessionID, Status: StatusRunning, Phase: PhaseReady}
 }
 
 func (s *RunState) startTask(maxCalls int) {
@@ -56,6 +69,8 @@ func (s *RunState) finish(err error) {
 	switch {
 	case err == nil:
 		s.Status = StatusCompleted
+	case errors.Is(err, ErrCheckpoint):
+		s.Status = StatusFailed
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
 		s.Status = StatusCancelled
 	default:

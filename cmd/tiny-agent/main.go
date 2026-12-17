@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"tiny-agent/internal/agent"
+	"tiny-agent/internal/checkpoint"
 	"tiny-agent/internal/contextmanager"
 	"tiny-agent/internal/llm"
 	"tiny-agent/internal/permission"
@@ -25,6 +26,7 @@ func main() {
 }
 
 func run() error {
+	enableCheckpoint := flag.Bool("checkpoint", false, "save local execution checkpoints (synthetic data only)")
 	sessionID := flag.String("session", "", "continue a local conversation by session ID")
 	steps := flag.Int("steps", 8, "maximum model calls per task")
 	permissionMode := flag.String("permission", "demo", "demo tool policy: demo, incident-only, incident-42-only, deny-all, approval")
@@ -131,6 +133,16 @@ func run() error {
 		Compact:        *compact,
 		Permission:     access,
 		Trace:          func(s string) { fmt.Fprintln(os.Stderr, s) },
+	}
+	if *enableCheckpoint {
+		checkpoints := checkpoint.Store{Dir: ".tiny-agent/checkpoints"}
+		a.Checkpoint = func(state agent.RunState) error {
+			if err := checkpoints.Save(state); err != nil {
+				return err
+			}
+			fmt.Fprintf(os.Stderr, "checkpoint: run=%q status=%s phase=%s task=%d step=%d model_calls=%d model_kind=%q tool_call_id=%q\n", state.ID, state.Status, state.Phase, state.CurrentTask.ID, state.CurrentTask.Step, state.CurrentTask.ModelCalls, state.ModelKind, state.ToolCallID)
+			return nil
+		}
 	}
 	store := session.Store{Dir: ".tiny-agent/sessions"}
 	if *sessionID != "" {
