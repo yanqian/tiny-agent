@@ -1,0 +1,136 @@
+# Part 6 — Session & State Management
+
+## Phase 6A: Conversation continuity
+
+Source: author-provided terminal output, 2026-12-17 (Singapore time), on branch
+`part-6-session-state-management`, implementation commit `7537a26`. The model
+name and token usage were not supplied. These are live API observations, not
+deterministic test-suite or CI results.
+
+All questions use the synthetic incident demo-42. The first run obtained the
+metric using tools; the follow-up and controls explicitly requested no tools.
+
+| Experiment | Restored messages | Model calls | Tool calls executed | Saved messages | Actual result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 1a: demo-6a, initial | 0 | 3 | 2 | 6 | 120 failed checkout requests in the last 5 minutes |
+| 1b: demo-6a, next process | 6 | 1 | 0 | 8 | Same count and time window |
+| 2: fresh-6a | 0 | 1 | 0 | 2 | Unable to determine without data |
+| 3: no session | — | 1 | 0 | — | Unable to determine without data |
+| 4: failure-6a, steps=2 | 0 | 2 | 1 | No file | Model call budget exhausted |
+
+### Experiment 1 — Same session
+
+Commands:
+
+```bash
+go run ./cmd/tiny-agent -session demo-6a -debug \
+  "Investigate demo-42. Look up its related metric and report how many requests failed."
+go run ./cmd/tiny-agent -session demo-6a -debug \
+  "How many requests failed? Answer without calling tools."
+```
+
+Observed logs (call IDs retained for correlation):
+
+```text
+session: id="demo-6a" restored_messages=0
+step 1: model
+step 1: tool calls=1
+tool: read_incident
+  call_id="call_AHHQROo3a80fcQFoAgSBsJn8" arguments="{\"id\":\"demo-42\"}"
+  observation[call_AHHQROo3a80fcQFoAgSBsJn8]="Checkout requests are failing for some users. Affected user count is unknown. Related metric: checkout_errors."
+step 2: model
+step 2: tool calls=1
+tool: read_metric
+  call_id="call_84ulHlhcIkm5ymjaMHJMWs6m" arguments="{\"name\":\"checkout_errors\"}"
+  observation[call_84ulHlhcIkm5ymjaMHJMWs6m]="120 failed checkout requests in the last 5 minutes; this is a request count, not a unique user count."
+step 3: model
+step 3: tool calls=0
+session: id="demo-6a" saved_messages=6
+The incident "demo-42" reports that checkout requests are failing for some users, although the exact affected user count is unknown. The related metric, "checkout_errors," indicates that there were 120 failed checkout requests in the last 5 minutes.
+
+session: id="demo-6a" restored_messages=6
+step 1: model
+step 1: tool calls=0
+session: id="demo-6a" saved_messages=8
+There were 120 failed checkout requests in the last 5 minutes.
+```
+
+The saved history excludes the system prompt. The first run contains one user
+message, two assistant/tool pairs, and a final assistant answer (6 messages).
+The second run adds a user and assistant message (8). The actual raw JSON
+content was not supplied; counts were observed in logs.
+
+### Experiments 2 and 3 — Isolation and default behavior
+
+```bash
+go run ./cmd/tiny-agent -session fresh-6a -debug \
+  "How many requests failed? Answer without calling tools."
+go run ./cmd/tiny-agent -debug \
+  "How many requests failed? Answer without calling tools."
+```
+
+```text
+session: id="fresh-6a" restored_messages=0
+step 1: model
+step 1: tool calls=0
+session: id="fresh-6a" saved_messages=2
+I'm unable to provide information about the number of failed requests without accessing the relevant data through tools. If you have a specific incident or metric in mind, please provide more details so I can assist you better.
+
+step 1: model
+step 1: tool calls=0
+I'm unable to provide the number of failed requests without accessing specific data or metrics through the available tools. If you have a specific incident or metric in mind, please provide additional details, and I can retrieve the information for you.
+```
+
+Both controls lacked the evidence available in the original session. The
+responses support continuity and isolation under the tested conditions; they
+do not guarantee model behavior on every invocation.
+
+### Experiment 4 — A failed run has no committed session
+
+```bash
+go run ./cmd/tiny-agent -session failure-6a -steps 2 -debug \
+  "Investigate demo-42. Look up its related metric and report how many requests failed."
+ls -la .tiny-agent/sessions/
+cat .tiny-agent/sessions/failure-6a.json
+```
+
+```text
+session: id="failure-6a" restored_messages=0
+step 1: model
+step 1: tool calls=1
+tool: read_incident
+  call_id="call_YLeWTACoAwHOW2m46xQa5FQi" arguments="{\"id\":\"demo-42\"}"
+  observation[call_YLeWTACoAwHOW2m46xQa5FQi]="Checkout requests are failing for some users. Affected user count is unknown. Related metric: checkout_errors."
+step 2: model
+step 2: tool calls=1
+model call budget exhausted
+exit status 1
+
+total 16
+drwx------@ 4 armstrong  staff   128 Dec 17 15:26 .
+drwx------@ 3 armstrong  staff    96 Dec 17 15:25 ..
+-rw-------@ 1 armstrong  staff  1786 Dec 17 15:25 demo-6a.json
+-rw-------@ 1 armstrong  staff   439 Dec 17 15:26 fresh-6a.json
+cat: .tiny-agent/sessions/failure-6a.json: No such file or directory
+```
+
+The second model response proposed read_metric, but its handler was not
+executed because the call budget was exhausted. Earlier evidence and the
+unexecuted proposal existed in memory, but no session was committed. This is
+an intentional 6A boundary, not a crash-recovery test. A failed run against an
+existing session was not tested live.
+
+## Phase 6B: Explicit execution state
+
+The author agreed to the full-snapshot approach: a run starts with a copy of
+session history, executes against its own history, and commits to the session
+only when the entire run succeeds. This keeps the existing behavior. The
+next change captures the previously implicit state in memory, without
+checkpointing, resume, or a new CLI flag.
+
+Open questions for subsequent phases: durable checkpoint boundaries, pending
+tool calls, interrupted side effects, grant recovery, and explicit additional
+budget on resumption. No resume behavior is established by these experiments.
+
+Go compilation, formatting, deterministic tests and the 6B regressions are
+pending in the current environment; no results are claimed for them.

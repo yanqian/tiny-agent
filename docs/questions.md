@@ -98,7 +98,9 @@ Part 5 已发布 v0.5.0。已勾选项目仅代表当前最小实现的研究范
 
 ## 06. Session & State Management
 
-- [ ] Agent Session 应该维护哪些状态？
+- [x] Agent Session 应该维护哪些状态？Phase 6A 仅保存完成的对话历史；四组真实实验见 [研究笔记](research/06-session-state-management.md)。
+- [ ] Run 与 Task 的显式状态是否能保持原有行为？Phase 6B 待回归验证。
+- [ ] Resume 时怎样保留已消耗的预算，并显式授权追加额度？
 - [ ] 如何将 Agent Loop 设计成可恢复的状态机？
 - [ ] 应该在哪些位置创建 Checkpoint？
 - [ ] Agent 执行到一半发生进程崩溃，如何恢复？

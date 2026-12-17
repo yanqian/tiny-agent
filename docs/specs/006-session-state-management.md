@@ -1,6 +1,6 @@
 # Part 6A — Conversation sessions
 
-Status: implementation draft; Go checks and live experiments not yet run.
+Status: Phase 6A live experiments 1–4 observed on 2026-12-17; see [research notes](../research/06-session-state-management.md). Go checks remain unconfirmed. Phase 6B implementation draft; deterministic regression pending.
 
 - A CLI run without `-session` preserves the v0.5.0 behavior: no persistent history.
 - `-session ID` loads or creates a local session in `.tiny-agent/sessions/ID.json`. IDs use 1–64 lowercase ASCII letters, digits, hyphens or underscores, starting with a letter or digit. A missing file starts a new session; invalid or unreadable existing files fail rather than silently resetting history.
@@ -29,3 +29,17 @@ go run ./cmd/tiny-agent -debug \
 ```
 
 Use unused IDs for a clean experiment. Compare restored/saved message counts, JSON history, model answers and tool-call traces. The same-session answer should reflect prior evidence (120 failed requests); controls lack that evidence, and should report uncertainty. Model output is probabilistic; verify the actual restored messages, not just the answer.
+
+## Phase 6B — Explicit execution state
+
+- Keep the existing `Run(ctx, input) (string, error)` and CLI contract. `RunWithState` additionally returns the final in-memory run snapshot, including on ordinary errors; it is not a live view or a resumable checkpoint.
+- `RunState` owns a new opaque Run ID, optional Session ID, execution status, full original history (including the current system prompt), compaction state and the latest TaskState. Full history may contain incomplete tool batches on failure. It is not validated as a completed session.
+- `TaskState` owns the run-local sequential task ID, status, max model calls, consumed model calls and last entered step. A zero task ID indicates no task started. The first task starts after run initialization, and every follow-up starts a fresh task; steering remains within the same task.
+- Both primary and compaction model calls consume the existing task budget before invocation. Step remains an iteration count rather than a model-call count. A model error does not refund an attempted call.
+- Run ends completed on success, cancelled on context cancellation/deadline error, failed on other errors. The running task receives the same terminal status; an already completed task stays completed when a later session validation fails. Only the latest task is retained, not a task ledger.
+- Session history and Run history do not alias mutable message/tool-call slices. Commit still happens only at successful whole-run completion; CLI disk save remains separate. Queues, permission grants, approvals and runtime instances retain their existing ownership and are not part of this snapshot.
+- No changes to file formats, logging, tool dispatch, compaction semantics, permissions, or cancellation policy. No checkpoint persistence, recovery or automatic resumption.
+
+Validation: state on success, budget exhaustion and unexecuted tool proposal,
+cancellation, invalid input, follow-up budget reset and compaction continuity,
+session isolation, and existing full regression suite.

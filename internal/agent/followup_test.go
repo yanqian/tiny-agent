@@ -138,8 +138,11 @@ func TestFollowUpKeepsCompactionState(t *testing.T) {
 			}
 		}),
 	}
-	got, err := a.Run(context.Background(), "first")
+	got, state, err := a.RunWithState(context.Background(), "first")
 	if err != nil || got != "summary done" || calls != 5 || aux != 1 {
 		t.Fatalf("answer=%q calls=%d aux=%d err=%v", got, calls, aux, err)
+	}
+	if state.Status != StatusCompleted || state.CurrentTask != (TaskState{ID: 2, Status: StatusCompleted, MaxModelCalls: 5, ModelCalls: 1, Step: 1}) || state.Compaction.Summary != "earlier evidence" || state.Compaction.Through == 0 {
+		t.Fatalf("unexpected final state: %+v", state)
 	}
 }

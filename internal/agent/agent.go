@@ -49,6 +49,24 @@ type Agent struct {
 }
 
 func (a Agent) Run(ctx context.Context, input string) (string, error) {
+	answer, _, err := a.RunWithState(ctx, input)
+	return answer, err
+}
+
+// RunWithState returns execution state even when the run fails. The snapshot
+// is only exposed after execution exits; it is not a checkpoint or live view.
+func (a Agent) RunWithState(ctx context.Context, input string) (string, RunState, error) {
+	var sessionID string
+	if a.Session != nil {
+		sessionID = a.Session.ID
+	}
+	state := newRunState(sessionID)
+	answer, err := a.run(ctx, input, &state)
+	state.finish(err)
+	return answer, state, err
+}
+
+func (a Agent) run(ctx context.Context, input string, state *RunState) (string, error) {
 	defer a.Steering.close()
 	defer a.FollowUp.close()
 	if a.MaxSteps <= 0 || a.Model == nil || strings.TrimSpace(input) == "" {
@@ -76,80 +94,81 @@ func (a Agent) Run(ctx context.Context, input string) (string, error) {
 	}
 	defer runtime.Close()
 	definitions := runtime.Definitions()
-	history := []llm.Message{{Role: "system", Content: prompt}}
+	state.History = []llm.Message{{Role: "system", Content: prompt}}
 	if a.Session != nil {
 		if err := a.Session.Validate(); err != nil {
 			return "", err
 		}
-		history = append(history, a.Session.History...)
+		state.History = append(state.History, cloneHistory(a.Session.History)...)
 	}
-	history = append(history, llm.Message{Role: "user", Content: input})
+	state.History = append(state.History, llm.Message{Role: "user", Content: input})
 	appendSteering := func(messages []string) {
 		for _, message := range messages {
-			history = append(history, llm.Message{Role: "user", Content: message})
+			state.History = append(state.History, llm.Message{Role: "user", Content: message})
 			a.log("steering: applied")
 		}
 	}
-	var compactState contextmanager.CompactionState
 tasks:
 	for {
-		modelCalls := 0
-		for step := 1; modelCalls < a.MaxSteps; step++ {
+		state.startTask(a.MaxSteps)
+		task := &state.CurrentTask
+		for task.ModelCalls < task.MaxModelCalls {
+			task.Step++
 			if err := ctx.Err(); err != nil {
 				return "", err
 			}
 			appendSteering(a.Steering.drain())
-			messages := history
+			messages := state.History
 			if a.Context != nil {
 				if a.Compact {
-					before := compactState.Through
-					messages, compactState, err = a.Context.BuildCompact(ctx, history, definitions, compactState, func(ctx context.Context, request []llm.Message) (string, error) {
+					before := state.Compaction.Through
+					messages, state.Compaction, err = a.Context.BuildCompact(ctx, state.History, definitions, state.Compaction, func(ctx context.Context, request []llm.Message) (string, error) {
 						// Leave one model call for the main loop after compaction.
-						if modelCalls+1 >= a.MaxSteps {
+						if task.ModelCalls+1 >= task.MaxModelCalls {
 							return "", ErrBudget
 						}
 						if err := ctx.Err(); err != nil {
 							return "", err
 						}
-						modelCalls++
-						a.log(fmt.Sprintf("step %d: compaction model call=%d", step, modelCalls))
+						task.ModelCalls++
+						a.log(fmt.Sprintf("step %d: compaction model call=%d", task.Step, task.ModelCalls))
 						response, err := a.Model.Generate(ctx, request, nil)
 						if err != nil {
 							return "", err
 						}
-						a.log(fmt.Sprintf("step %d: compaction result", step))
+						a.log(fmt.Sprintf("step %d: compaction result", task.Step))
 						if a.TraceUsage {
-							a.logUsage(step, len(request), response)
+							a.logUsage(task.Step, len(request), response)
 						}
 						if response.Message.Role != "assistant" || len(response.Message.ToolCalls) != 0 {
 							return "", errors.New("invalid compaction response")
 						}
 						return response.Message.Content, ctx.Err()
 					})
-					if err == nil && compactState.Summary != "" && compactState.Through != before {
-						a.log(fmt.Sprintf("step %d: compacted_through=%d", step, compactState.Through))
+					if err == nil && state.Compaction.Summary != "" && state.Compaction.Through != before {
+						a.log(fmt.Sprintf("step %d: compacted_through=%d", task.Step, state.Compaction.Through))
 						if a.DebugTools {
-							a.log(fmt.Sprintf("  summary=%q", compactState.Summary))
+							a.log(fmt.Sprintf("  summary=%q", state.Compaction.Summary))
 						}
 					}
 				} else {
-					messages, err = a.Context.Build(history, definitions)
+					messages, err = a.Context.Build(state.History, definitions)
 				}
 				if err != nil {
-					return "", fmt.Errorf("build context at step %d: %w", step, err)
+					return "", fmt.Errorf("build context at step %d: %w", task.Step, err)
 				}
-				if a.Compact && compactState.Summary != "" {
+				if a.Compact && state.Compaction.Summary != "" {
 					a.log(fmt.Sprintf("step %d: context history_messages=%d selected_messages=%d compacted_messages=%d budget=%d",
-						step, len(history), len(messages), len(history)-len(messages)+1, a.Context.InputBudget))
+						task.Step, len(state.History), len(messages), len(state.History)-len(messages)+1, a.Context.InputBudget))
 				} else {
 					a.log(fmt.Sprintf("step %d: context history_messages=%d selected_messages=%d dropped_messages=%d budget=%d",
-						step, len(history), len(messages), len(history)-len(messages), a.Context.InputBudget))
+						task.Step, len(state.History), len(messages), len(state.History)-len(messages), a.Context.InputBudget))
 				}
 			}
 			if err := ctx.Err(); err != nil {
 				return "", err
 			}
-			a.log(fmt.Sprintf("step %d: model", step))
+			a.log(fmt.Sprintf("step %d: model", task.Step))
 			if a.Estimator != nil {
 				estimated, err := a.Estimator.Estimate(messages, definitions)
 				if err != nil {
@@ -163,7 +182,7 @@ tasks:
 				if err != nil {
 					return "", fmt.Errorf("estimate model input fields without IDs: %w", err)
 				}
-				a.log(fmt.Sprintf("step %d: json_estimate=%d field_estimate=%d field_without_ids=%d", step, estimated, fields, withoutIDs))
+				a.log(fmt.Sprintf("step %d: json_estimate=%d field_estimate=%d field_without_ids=%d", task.Step, estimated, fields, withoutIDs))
 			}
 			if pending := a.Steering.drain(); len(pending) > 0 {
 				appendSteering(pending)
@@ -172,7 +191,7 @@ tasks:
 			if err := ctx.Err(); err != nil {
 				return "", err
 			}
-			modelCalls++
+			task.ModelCalls++
 			response, err := a.Model.Generate(ctx, messages, definitions)
 			if err != nil {
 				return "", err
@@ -181,14 +200,14 @@ tasks:
 				return "", err
 			}
 			if a.TraceUsage {
-				a.logUsage(step, len(messages), response)
+				a.logUsage(task.Step, len(messages), response)
 			}
 			reply := response.Message
 			if reply.Role != "assistant" {
 				return "", errors.New("unexpected model role")
 			}
-			history = append(history, reply)
-			a.log(fmt.Sprintf("step %d: tool calls=%d", step, len(reply.ToolCalls)))
+			state.History = append(state.History, reply)
+			a.log(fmt.Sprintf("step %d: tool calls=%d", task.Step, len(reply.ToolCalls)))
 			if len(reply.ToolCalls) == 0 {
 				if strings.TrimSpace(reply.Content) == "" {
 					return "", errors.New("empty final response")
@@ -202,16 +221,17 @@ tasks:
 					continue
 				}
 				runtime.EndTask()
+				task.Status = StatusCompleted
 				if a.OnTaskComplete != nil {
 					a.OnTaskComplete(reply.Content)
 				}
 				if next != "" {
-					history = append(history, llm.Message{Role: "user", Content: next})
+					state.History = append(state.History, llm.Message{Role: "user", Content: next})
 					a.log("follow-up: starting next task")
 					continue tasks
 				}
 				if a.Session != nil {
-					completed := session.Session{ID: a.Session.ID, History: history[1:]}
+					completed := session.Session{ID: a.Session.ID, History: cloneHistory(state.History[1:])}
 					if err := completed.Validate(); err != nil {
 						return "", err
 					}
@@ -220,7 +240,7 @@ tasks:
 				return reply.Content, nil
 			}
 			// Do not execute tools if we cannot send their results back to the model.
-			if modelCalls == a.MaxSteps {
+			if task.ModelCalls == task.MaxModelCalls {
 				return "", ErrBudget
 			}
 			seen := make(map[string]bool)
@@ -236,7 +256,7 @@ tasks:
 				}
 				if pending := a.Steering.drain(); len(pending) > 0 {
 					for _, skipped := range reply.ToolCalls[i:] {
-						history = append(history, llm.Message{
+						state.History = append(state.History, llm.Message{
 							Role:       "tool",
 							ToolCallID: skipped.ID,
 							Content:    `{"status":"skipped","reason":"USER_STEERING","message":"Tool was not executed because a new user instruction arrived."}`,
@@ -257,7 +277,7 @@ tasks:
 				if a.DebugTools {
 					a.log(fmt.Sprintf("  observation[%s]=%q", call.ID, result))
 				}
-				history = append(history, llm.Message{Role: "tool", ToolCallID: call.ID, Content: result})
+				state.History = append(state.History, llm.Message{Role: "tool", ToolCallID: call.ID, Content: result})
 			}
 		}
 		return "", ErrBudget
