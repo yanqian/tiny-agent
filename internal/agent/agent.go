@@ -9,6 +9,7 @@ import (
 	"tiny-agent/internal/contextmanager"
 	"tiny-agent/internal/llm"
 	"tiny-agent/internal/permission"
+	"tiny-agent/internal/session"
 	"tiny-agent/internal/tool"
 )
 
@@ -43,6 +44,8 @@ type Agent struct {
 	// OnTaskComplete observes committed answers synchronously, outside queue locks.
 	// The callback must return promptly; it is not a cancellable operation.
 	OnTaskComplete func(answer string)
+	// Session is optional and updated only after a successful run.
+	Session *session.Session
 }
 
 func (a Agent) Run(ctx context.Context, input string) (string, error) {
@@ -73,10 +76,14 @@ func (a Agent) Run(ctx context.Context, input string) (string, error) {
 	}
 	defer runtime.Close()
 	definitions := runtime.Definitions()
-	history := []llm.Message{
-		{Role: "system", Content: prompt},
-		{Role: "user", Content: input},
+	history := []llm.Message{{Role: "system", Content: prompt}}
+	if a.Session != nil {
+		if err := a.Session.Validate(); err != nil {
+			return "", err
+		}
+		history = append(history, a.Session.History...)
 	}
+	history = append(history, llm.Message{Role: "user", Content: input})
 	appendSteering := func(messages []string) {
 		for _, message := range messages {
 			history = append(history, llm.Message{Role: "user", Content: message})
@@ -202,6 +209,13 @@ tasks:
 					history = append(history, llm.Message{Role: "user", Content: next})
 					a.log("follow-up: starting next task")
 					continue tasks
+				}
+				if a.Session != nil {
+					completed := session.Session{ID: a.Session.ID, History: history[1:]}
+					if err := completed.Validate(); err != nil {
+						return "", err
+					}
+					a.Session.History = completed.History
 				}
 				return reply.Content, nil
 			}

@@ -13,6 +13,7 @@ import (
 	"tiny-agent/internal/contextmanager"
 	"tiny-agent/internal/llm"
 	"tiny-agent/internal/permission"
+	"tiny-agent/internal/session"
 	"tiny-agent/internal/tool"
 )
 
@@ -24,6 +25,7 @@ func main() {
 }
 
 func run() error {
+	sessionID := flag.String("session", "", "continue a local conversation by session ID")
 	steps := flag.Int("steps", 8, "maximum model calls per task")
 	permissionMode := flag.String("permission", "demo", "demo tool policy: demo, incident-only, incident-42-only, deny-all, approval")
 	interactive := flag.Bool("interactive", false, "accept /steer, /follow and /cancel while running")
@@ -130,6 +132,14 @@ func run() error {
 		Permission:     access,
 		Trace:          func(s string) { fmt.Fprintln(os.Stderr, s) },
 	}
+	store := session.Store{Dir: ".tiny-agent/sessions"}
+	if *sessionID != "" {
+		a.Session, err = store.Load(*sessionID)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(os.Stderr, "session: id=%q restored_messages=%d\n", a.Session.ID, len(a.Session.History))
+	}
 	if *interactive {
 		a.Steering = &agent.SteeringQueue{}
 		a.FollowUp = &agent.FollowUpQueue{}
@@ -158,6 +168,12 @@ func run() error {
 	answer, err := a.Run(ctx, strings.Join(flag.Args(), " "))
 	if err != nil {
 		return err
+	}
+	if a.Session != nil {
+		if err := store.Save(*a.Session); err != nil {
+			return fmt.Errorf("save session: %w", err)
+		}
+		fmt.Fprintf(os.Stderr, "session: id=%q saved_messages=%d\n", a.Session.ID, len(a.Session.History))
 	}
 	if !*interactive {
 		fmt.Println(answer)
