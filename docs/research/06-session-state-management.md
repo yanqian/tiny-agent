@@ -426,5 +426,117 @@ Deterministic tests were added for both windows using cooperative cancellation
 and fresh tool instances; a keyed checkpoint round trip, newly generated key
 on a not-yet-dispatched call, keyless in-flight refusal, removal of current
 keyed capability, permission recheck, and same-key payload conflict.
-This workspace does not have a Go compiler or gofmt. The tests and formatting
-remain pending, as do the two live CLI experiments. No results are claimed.
+The two live CLI experiments passed on 2026-12-18 (Singapore time), as
+reported by the author. The full Go formatting, test and vet checks have
+not yet been confirmed for the 6E implementation; this workspace does not
+have a Go compiler or gofmt. The successful CLI runs are not a substitute
+for those checks.
+
+### Observed experiment results (2026-12-18)
+
+Source: author-provided live CLI output on branch
+`part-6-session-state-management`, Phase 6E implementation commit
+`62c7aee`. The following are selected trace lines; the commands and
+expected behaviors above are retained for reproduction. Model name and
+token usage were not provided.
+
+| Observation | Experiment 1: before-write | Experiment 2: after-write |
+| --- | --- | --- |
+| Run ID | `3YBIQILNSUI2RBVOUIHTJ2THET` | `R3P46GHGRN23VO6QD23LDVPYZB` |
+| Task ID | 1 | 1 |
+| Tool call ID | `call_C0jukkDwNHp3FCm903nRZCQh` | `call_V5v7SqptFmGDdJJJqKrSn40x` |
+| Idempotency key | `6MTW5YFGOBA6VD4EQGI6J6MK23` | `QHTKF6VKYW3PEFFUCYTX5JYHTE` |
+| Ticket at exit | Store did not exist | Already committed |
+| Ticket ID after recovery | `4A3JIB4MKKTEA23H756SETGFH6` | `34LEFEEFCWBQAB22C6MDEUPV3T` (unchanged) |
+| Model budget used / maximum | 1/8 → 2/8 | 1/8 → 2/8 |
+| Final checkpoint | completed | completed |
+| Result | PASS: missing effect created | PASS: original effect/result reused |
+
+**Experiment 1 — before-write**
+
+The process exited at the persisted tool_executing boundary:
+
+```text
+checkpoint: run="3YBIQILNSUI2RBVOUIHTJ2THET" status=running phase=tool_executing task=1 step=1 model_calls=1 model_kind="" tool_call_id="call_C0jukkDwNHp3FCm903nRZCQh"
+  idempotency_key="6MTW5YFGOBA6VD4EQGI6J6MK23"
+ticket demo: abrupt exit before ticket write
+exit status 2
+Ticket store does not exist
+```
+
+Resumption with `-resume 3YBIQILNSUI2RBVOUIHTJ2THET -ticket-demo -debug`
+reused the original call and key before invoking the model:
+
+```text
+resume: run="3YBIQILNSUI2RBVOUIHTJ2THET" task=1 model_calls=1 max_model_calls=8 pending_tools=1
+checkpoint: run="3YBIQILNSUI2RBVOUIHTJ2THET" status=running phase=tool_executing task=1 step=1 model_calls=1 model_kind="" tool_call_id="call_C0jukkDwNHp3FCm903nRZCQh"
+  idempotency_key="6MTW5YFGOBA6VD4EQGI6J6MK23"
+tool: create_ticket
+  observation[call_C0jukkDwNHp3FCm903nRZCQh]="Created ticket 4A3JIB4MKKTEA23H756SETGFH6: Phase 6E before-write"
+step 2: model
+checkpoint: run="3YBIQILNSUI2RBVOUIHTJ2THET" status=completed phase=model_returned task=1 step=2 model_calls=2 model_kind="main" tool_call_id=""
+```
+
+Store lookup after resume:
+
+```json
+{
+  "id": "4A3JIB4MKKTEA23H756SETGFH6",
+  "title": "Phase 6E before-write"
+}
+```
+
+**Experiment 2 — after-write**
+
+The checkpoint was again tool_executing, but the store already contained
+the result before resumption:
+
+```text
+checkpoint: run="R3P46GHGRN23VO6QD23LDVPYZB" status=running phase=tool_executing task=1 step=1 model_calls=1 model_kind="" tool_call_id="call_V5v7SqptFmGDdJJJqKrSn40x"
+  idempotency_key="QHTKF6VKYW3PEFFUCYTX5JYHTE"
+ticket demo: abrupt exit after ticket write, before observation
+exit status 2
+```
+
+```json
+{
+  "6MTW5YFGOBA6VD4EQGI6J6MK23": {
+    "id": "4A3JIB4MKKTEA23H756SETGFH6",
+    "title": "Phase 6E before-write"
+  },
+  "QHTKF6VKYW3PEFFUCYTX5JYHTE": {
+    "id": "34LEFEEFCWBQAB22C6MDEUPV3T",
+    "title": "Phase 6E after-write"
+  }
+}
+```
+
+Resumption with `-resume R3P46GHGRN23VO6QD23LDVPYZB -ticket-demo -debug`:
+
+```text
+resume: run="R3P46GHGRN23VO6QD23LDVPYZB" task=1 model_calls=1 max_model_calls=8 pending_tools=1
+checkpoint: run="R3P46GHGRN23VO6QD23LDVPYZB" status=running phase=tool_executing task=1 step=1 model_calls=1 model_kind="" tool_call_id="call_V5v7SqptFmGDdJJJqKrSn40x"
+  idempotency_key="QHTKF6VKYW3PEFFUCYTX5JYHTE"
+tool: create_ticket
+  observation[call_V5v7SqptFmGDdJJJqKrSn40x]="Created ticket 34LEFEEFCWBQAB22C6MDEUPV3T: Phase 6E after-write"
+step 2: model
+checkpoint: run="R3P46GHGRN23VO6QD23LDVPYZB" status=completed phase=model_returned task=1 step=2 model_calls=2 model_kind="main" tool_call_id=""
+```
+
+The ticket count after resume was 2 (the two experiments' records).
+SHA-256 before and after resume was identical:
+
+```text
+5ea66b9c49ad5e8f878786776e97ab28e214c9bd307d63f20749fa6cacaff5e1  .tiny-agent/tickets.json
+```
+
+**Conclusion:** Both crash windows leave an unobserved tool invocation.
+The Harness need not determine whether the first dispatch committed.
+It retains the original operation identity and the service either
+creates the missing result or returns the existing result. The same
+Run ID, Task ID and model budget were retained in both runs; only one
+new model call followed the recovered tool Observation. In experiment 2
+the tool is dispatched again, but the persisted business effect is not
+duplicated. This is invocation-level idempotency in a sequential fixture,
+not a guarantee of exactly-once execution, power-loss durability,
+concurrent recovery or arbitrary external side-effect recovery.

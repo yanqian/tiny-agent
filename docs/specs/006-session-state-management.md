@@ -1,6 +1,6 @@
 # Part 6A — Conversation sessions
 
-Status: Phase 6A live experiments 1–4 observed on 2026-12-17; see [research notes](../research/06-session-state-management.md). Author confirmed Phase 6B go fmt, go test and go vet on 2026-12-17 after pulling 6135ad9; see research notes. Phase 6C checkpoint implementation available; the 6D recovery experiments use its incomplete checkpoints. Phase 6D implemented; author confirmed local Go checks and both live recovery experiments on 2026-12-18.
+Status: Phase 6A live experiments 1–4 observed on 2026-12-17; see [research notes](../research/06-session-state-management.md). Author confirmed Phase 6B go fmt, go test and go vet on 2026-12-17 after pulling 6135ad9; see research notes. Phase 6C checkpoint implementation available; the 6D recovery experiments use its incomplete checkpoints. Phase 6D implemented; author confirmed local Go checks and both live recovery experiments on 2026-12-18. Phase 6E implemented; both live side-effect recovery experiments passed on 2026-12-18; full 6E Go checks await confirmation.
 
 - A CLI run without `-session` preserves the v0.5.0 behavior: no persistent history.
 - `-session ID` loads or creates a local session in `.tiny-agent/sessions/ID.json`. IDs use 1–64 lowercase ASCII letters, digits, hyphens or underscores, starting with a letter or digit. A missing file starts a new session; invalid or unreadable existing files fail rather than silently resetting history.
@@ -181,5 +181,10 @@ No independently obtained CI or race results are claimed.
 Validation: deterministic tests for both windows and a persisted key round
 trip, first dispatch of a pending keyed tool, permission denial, missing
 key/capability, parameter mismatch, new keys, and original 6D regression.
-Two representative abrupt-exit CLI experiments are planned; results and Go
-checks remain pending.
+Both representative abrupt-exit CLI experiments passed on 2026-12-18:
+before-write replay created the missing ticket, and after-write replay
+returned the original ticket with an unchanged ticket-store SHA-256 and
+no additional ticket. Both retained the original Run, Task, ToolCallID,
+IdempotencyKey and budget (1/8 → 2/8 model calls). See the [observed
+results](../research/06-session-state-management.md#observed-experiment-results-2026-12-18).
+Full 6E Go checks await author confirmation.

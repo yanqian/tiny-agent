@@ -1,6 +1,6 @@
 # 006 — Persist completed conversation history first
 
-Status: Phase 6A confirmed and live experiments observed; Phase 6B full-snapshot design confirmed and author regression passed; Phase 6C operation-level checkpoints implemented; Phase 6D execution recovery implemented, author-confirmed regression and both live experiments passed on 2026-12-18.
+Status: Phase 6A confirmed and live experiments observed; Phase 6B full-snapshot design confirmed and author regression passed; Phase 6C operation-level checkpoints implemented; Phase 6D execution recovery implemented, author-confirmed regression and both live experiments passed on 2026-12-18; Phase 6E implemented and both live side-effect recovery experiments passed on 2026-12-18, with full Go checks awaiting confirmation.
 
 Question: How can a second invocation continue the previous conversation when Run's history currently dies with the process?
 
@@ -106,5 +106,4 @@ unsupported phase still fails closed. Different logical tool calls get
 different keys, even with identical arguments. No automatic reconciliation,
 compensation, power-loss guarantee or general exactly-once claim.
 
-Evidence: See [Phase 6E experiment plan](../research/06-session-state-management.md#phase-6e-side-effect-recovery).
-Implementation draft; Go checks and live experiments pending.
+Evidence: Both [Phase 6E live experiments](../research/06-session-state-management.md#observed-experiment-results-2026-12-18) passed on 2026-12-18. The before-write resume created the missing ticket; the after-write resume returned the original ticket and preserved the ticket-store SHA-256. Both reused the original key and task, and consumed only one additional model call. This validates the selected invocation-level mechanism for the synthetic store, not arbitrary mutations or exactly-once execution. Full 6E Go checks await author confirmation.
