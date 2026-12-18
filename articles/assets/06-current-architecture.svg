@@ -1,55 +1,55 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="940" height="445" viewBox="0 0 940 445" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="445" viewBox="0 0 1060 445" role="img" aria-labelledby="title desc">
   <title id="title">Tiny Agent Part 6 architecture</title>
   <desc id="desc">The CLI loads session history for a new run or the checkpoint for a resumed run. Agent Loop maintains RunState, coordinates context and model, uses the checkpoint store at operation boundaries and commits completed history to session separately. Runtime enforces current permission and calls handlers; the synthetic service owns its separate ticket store.</desc>
   <defs>
     <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
     <marker id="back" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
   </defs>
-  <rect width="940" height="445" rx="16" fill="#fafbfd"/>
+  <rect width="1060" height="445" rx="16" fill="#fafbfd"/>
   <g font-family="Arial, Helvetica, sans-serif" fill="#243247" text-anchor="middle" font-size="15">
-    <rect x="370" y="20" width="200" height="46" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
-<text x="470" y="38.5" font-size="15">CLI</text>
-<text x="470" y="57.5" font-size="12">New run or -resume</text>
-    <rect x="35" y="107" width="250" height="60" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+    <rect x="430" y="20" width="200" height="46" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+<text x="530" y="38.5" font-size="15">CLI</text>
+<text x="530" y="57.5" font-size="12">New run or -resume</text>
+    <rect x="35" y="103" width="250" height="68" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
 <text x="160" y="132.5" font-size="15">Session Store</text>
 <text x="160" y="151.5" font-size="12">Completed conversation JSON</text>
-    <rect x="655" y="107" width="250" height="60" rx="7" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
-<text x="780" y="132.5" font-size="15">Checkpoint Store</text>
-<text x="780" y="151.5" font-size="12">Latest RunState JSON</text>
-    <rect x="347" y="103" width="246" height="68" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
-<text x="470" y="132.5" font-size="17">Agent Loop</text>
-<text x="470" y="151.5" font-size="12">Run state + current task</text>
-    <path d="M470 66V101" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
-    <path d="M285 126H345" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
-    <text x="315" y="118" font-size="11" text-anchor="middle" fill="#475569">Load</text>
-    <path d="M347 152H287" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
-    <text x="316" y="187" font-size="12" text-anchor="middle" fill="#475569">Commit on success</text>
-    <path d="M655 124H595" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
-    <text x="625" y="116" font-size="11" text-anchor="middle" fill="#475569">Resume</text>
-    <path d="M593 151H653" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
-    <text x="625" y="187" font-size="12" text-anchor="middle" fill="#475569">Checkpoint</text>
+    <rect x="775" y="103" width="250" height="68" rx="7" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+<text x="900" y="132.5" font-size="15">Checkpoint Store</text>
+<text x="900" y="151.5" font-size="12">Latest RunState JSON</text>
+    <rect x="405" y="103" width="250" height="68" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+<text x="530" y="132.5" font-size="17">Agent Loop</text>
+<text x="530" y="151.5" font-size="12">Run state + current task</text>
+    <path d="M530 66V101" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M285 126H403" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <text x="345" y="118" font-size="12" text-anchor="middle" fill="#475569">Load</text>
+    <path d="M405 152H287" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <text x="345" y="145" font-size="12" text-anchor="middle" fill="#475569">Commit on success</text>
+    <path d="M775 126H657" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <text x="715" y="118" font-size="12" text-anchor="middle" fill="#475569">Resume</text>
+    <path d="M655 152H773" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <text x="715" y="145" font-size="12" text-anchor="middle" fill="#475569">Checkpoint</text>
     <rect x="35" y="248" width="250" height="62" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
 <text x="160" y="274.5" font-size="15">Context Manager</text>
 <text x="160" y="293.5" font-size="12">Build model context</text>
-    <rect x="347" y="248" width="246" height="62" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
-<text x="470" y="274.5" font-size="15">LLM</text>
-<text x="470" y="293.5" font-size="12">Propose next action</text>
-    <rect x="655" y="248" width="250" height="62" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
-<text x="780" y="274.5" font-size="15">Tool Runtime</text>
-<text x="780" y="293.5" font-size="12">Permission + dispatch</text>
-    <path d="M470 209V173" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
-    <path d="M160 246V209H780V246" fill="none" stroke="#64748b" stroke-width="1.6" marker-start="url(#back)" marker-end="url(#arrow)"/>
-    <path d="M470 209V246" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
-    <rect x="655" y="354" width="250" height="52" rx="7" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
-<text x="780" y="375.5" font-size="15">Tool Handler</text>
-<text x="780" y="394.5" font-size="12">Ordinary or keyed execution</text>
-    <path d="M780 310V352" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)" marker-start="url(#back)"/>
-    <rect x="325" y="322" width="285" height="92" rx="10" fill="none" stroke="#9aa5b5" stroke-dasharray="5 4"/>
-<text x="341" y="345" font-size="14" text-anchor="start" fill="#475569">Synthetic external service</text>
-    <rect x="342" y="357" width="250" height="46" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
-<text x="467" y="375.5" font-size="15">Ticket JSON</text>
-<text x="467" y="394.5" font-size="12">Key and result stored together</text>
-    <path d="M655 380H594" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)" marker-start="url(#back)"/>
-    <text x="632" y="368" font-size="11" fill="#475569">Demo</text>
+    <rect x="405" y="248" width="250" height="62" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+<text x="530" y="274.5" font-size="15">LLM</text>
+<text x="530" y="293.5" font-size="12">Propose next action</text>
+    <rect x="775" y="248" width="250" height="62" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+<text x="900" y="274.5" font-size="15">Tool Runtime</text>
+<text x="900" y="293.5" font-size="12">Permission + dispatch</text>
+    <path d="M530 209V173" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M160 246V209H900V246" fill="none" stroke="#64748b" stroke-width="1.6" marker-start="url(#back)" marker-end="url(#arrow)"/>
+    <path d="M530 209V246" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <rect x="775" y="354" width="250" height="52" rx="7" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
+<text x="900" y="375.5" font-size="15">Tool Handler</text>
+<text x="900" y="394.5" font-size="12">Ordinary or keyed execution</text>
+    <path d="M900 310V352" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)" marker-start="url(#back)"/>
+    <rect x="385" y="322" width="290" height="92" rx="10" fill="none" stroke="#9aa5b5" stroke-dasharray="5 4"/>
+<text x="401" y="345" font-size="14" text-anchor="start" fill="#475569">Synthetic external service</text>
+    <rect x="405" y="354" width="250" height="52" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+<text x="530" y="375.5" font-size="15">Ticket JSON</text>
+<text x="530" y="394.5" font-size="12">Key and result stored together</text>
+    <path d="M775 380H657" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)" marker-start="url(#back)"/>
+    <text x="715" y="368" font-size="12" fill="#475569">Demo</text>
   </g>
 </svg>
