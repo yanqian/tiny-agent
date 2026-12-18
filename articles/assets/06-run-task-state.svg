@@ -24,9 +24,8 @@
     <rect x="513" y="175" width="152" height="55" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
 <text x="589" y="198" font-size="15">Task 1</text>
 <text x="589" y="217" font-size="12">Own budget</text>
-    <path d="M322 76V99H211V120" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)" marker-start="url(#back)"/>
-    <path d="M478 76V99H589V120" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)" marker-start="url(#back)"/>
-    <text x="183" y="101" font-size="12" text-anchor="end" fill="#475569">Load / commit</text>
-    <text x="618" y="101" font-size="12" text-anchor="start" fill="#475569">Load / commit</text>
+    <path d="M400 99V78" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M211 120V99H589V120" fill="none" stroke="#64748b" stroke-width="1.6" marker-start="url(#back)" marker-end="url(#arrow)"/>
+    <text x="400" y="115" font-size="12" fill="#475569">Load / commit</text>
   </g>
 </svg>
