@@ -138,7 +138,7 @@ all seven packages OK (cmd/tiny-agent, agent, contextmanager, llm, permission,
 session, tool), and `go vet ./...` produced no diagnostics. No race check or
 CI result was provided. Phase 6B regression is confirmed by author output.
 
-## Phase 6C: planned experiments (not yet run)
+## Phase 6C: experiment plan and subsequent evidence
 
 The author agreed to operation-level checkpoints, opting in through
 `-checkpoint`, keeping only the latest JSON snapshot per run. Persist before
@@ -186,49 +186,147 @@ Repeat without `-checkpoint`. Expect no new checkpoint file or checkpoint
 trace. The user-facing answer remains the normal CLI output.
 
 Unit tests inject checkpoint write failure without touching real external
-services. Live results, formatting, tests, vet and race checks are pending.
+services. The author later confirmed the full Go checks on the 6D branch.
+The two incomplete checkpoints are evidenced by the successful 6D recovery
+experiments below; the original 6C raw checkpoint files and complete traces
+were not supplied here. Independent 6C success/disabled-control results and
+race checks are not recorded.
 
-## Phase 6D: execution recovery (design confirmed; implementation draft)
+## Phase 6D: execution recovery (validated)
 
-The author identified two previous failure scenarios as the recovery inputs:
-a main model return with exhausted budget (the proposed read_metric has no
-observation), and an interrupted tool_executing checkpoint. The latter may
-have an unknown outcome; only declared read-only pending tools may be
-dispatched. The raw 6C checkpoint files and full terminal traces were not
-available in this workspace, so the 6C results are not independently verified.
+Source: author-provided terminal output and regression confirmation,
+2026-12-18 (Singapore time), on `part-6-session-state-management` following
+implementation commit `8c3dcf2`. The original raw 6C checkpoint files were
+not supplied, so the initial conditions are taken from the author's earlier
+experiment descriptions and the observed resume traces. Both invocations
+used the synthetic demo data. Model name and token usage were not supplied.
 
 ### Experiment 1 — Extend the original task budget
 
-The author supplied the following run ID for the budget failure. After the
-code is installed on the original machine, with the old process stopped:
+The budget-failure checkpoint had a pending read_metric proposal after
+two model calls. The original maximum budget was 2; the session
+`checkpoint-budget` had not been committed.
 
 ```bash
 go run ./cmd/tiny-agent -resume YKACZUR3KPUM7QI7XEZUKFZUJB -extra-steps 2 -debug
 ```
 
-If the checkpoint is present with MaxModelCalls=2 and ModelCalls=2 and has
-a pending read_metric, expect MaxModelCalls=4, unchanged consumed calls at
-tool dispatch, and one new main model call (ModelCalls=3) if the model
-finishes immediately. Check original run/task IDs, a new metric observation,
-and absence of repeated read_incident dispatch. Do not assume the model
-will finish in exactly one call.
+Observed terminal output:
+
+```text
+session: id="checkpoint-budget" restored_messages=0
+resume: run="YKACZUR3KPUM7QI7XEZUKFZUJB" task=1 model_calls=2 max_model_calls=4 pending_tools=1
+checkpoint: run="YKACZUR3KPUM7QI7XEZUKFZUJB" status=running phase=tool_executing task=1 step=2 model_calls=2 model_kind="" tool_call_id="call_lOdBL1jpbmsPnpFumnvnBW3V"
+tool: read_metric
+  call_id="call_lOdBL1jpbmsPnpFumnvnBW3V" arguments="{\"name\":\"checkout_errors\"}"
+  observation[call_lOdBL1jpbmsPnpFumnvnBW3V]="120 failed checkout requests in the last 5 minutes; this is a request count, not a unique user count."
+checkpoint: run="YKACZUR3KPUM7QI7XEZUKFZUJB" status=running phase=tool_returned task=1 step=2 model_calls=2 model_kind="" tool_call_id="call_lOdBL1jpbmsPnpFumnvnBW3V"
+step 3: model
+checkpoint: run="YKACZUR3KPUM7QI7XEZUKFZUJB" status=running phase=model_calling task=1 step=3 model_calls=3 model_kind="main" tool_call_id=""
+checkpoint: run="YKACZUR3KPUM7QI7XEZUKFZUJB" status=running phase=model_returned task=1 step=3 model_calls=3 model_kind="main" tool_call_id=""
+step 3: tool calls=0
+checkpoint: run="YKACZUR3KPUM7QI7XEZUKFZUJB" status=running phase=model_returned task=1 step=3 model_calls=3 model_kind="main" tool_call_id=""
+checkpoint: run="YKACZUR3KPUM7QI7XEZUKFZUJB" status=completed phase=model_returned task=1 step=3 model_calls=3 model_kind="main" tool_call_id=""
+session: id="checkpoint-budget" saved_messages=6
+The incident "demo-42" involves failing checkout requests for some users, with 120 failed checkout requests recorded in the last 5 minutes. The affected user count is currently unknown.
+```
+
+Result: PASS. The resume trace shows the same Run ID, Task 1 and Step 2.
+The restored consumed budget is 2 and the explicitly extended maximum is 4.
+The missing metric observation is appended without a new main model call
+or a repeated read_incident dispatch; the next model call is at Step 3.
+The task finishes with ModelCalls=3, remaining budget=1, and the session
+commits six history messages. The initially empty session does not mean
+the recovered Run history is empty: it comes from the checkpoint.
 
 ### Experiment 2 — Resume an interrupted read-only tool
 
-Use the existing tool_executing checkpoint's ID; confirm the original
-process has stopped and the associated session file, if any, is absent.
+The author located the unfinished checkpoint with:
 
 ```bash
-go run ./cmd/tiny-agent -resume <RunID> -debug
+jq -r 'select(.Phase == "tool_executing") |
+  [.ID, .Status, .Phase, .ToolCallID] | @tsv' \
+  .tiny-agent/checkpoints/*.json
 ```
 
-Add explicit extra steps only if remaining model budget is insufficient.
-Expect the unobserved read-only call to be executed through the current
-runtime; earlier observations must remain intact. Inspect the final
-checkpoint and compare the tool and model traces. Cooperative cancellation
-is not evidence that a hard crash or external side effect is recoverable.
+Observed:
 
-No actual live recovery results are claimed yet. The implementation patch
-was prepared against the matching 6C source files; this workspace lacks a
-Go compiler/gofmt and a full checkout. The deterministic tests have been
-written but not run, and Go formatting and vet are unverified.
+```text
+E7YVBKJ6WHBT45KRZGKCE3SUEQ      running tool_executing  call_0pLGOIiqAdzTBzXs5TdDPn4R
+```
+
+With the original process stopped, the author resumed without adding budget:
+
+```bash
+go run ./cmd/tiny-agent -resume E7YVBKJ6WHBT45KRZGKCE3SUEQ -debug
+```
+
+Observed terminal output:
+
+```text
+resume: run="E7YVBKJ6WHBT45KRZGKCE3SUEQ" task=1 model_calls=2 max_model_calls=8 pending_tools=1
+checkpoint: run="E7YVBKJ6WHBT45KRZGKCE3SUEQ" status=running phase=tool_executing task=1 step=2 model_calls=2 model_kind="" tool_call_id="call_0pLGOIiqAdzTBzXs5TdDPn4R"
+tool: read_metric
+  call_id="call_0pLGOIiqAdzTBzXs5TdDPn4R" arguments="{\"name\":\"checkout_errors\"}"
+  observation[call_0pLGOIiqAdzTBzXs5TdDPn4R]="120 failed checkout requests in the last 5 minutes; this is a request count, not a unique user count."
+checkpoint: run="E7YVBKJ6WHBT45KRZGKCE3SUEQ" status=running phase=tool_returned task=1 step=2 model_calls=2 model_kind="" tool_call_id="call_0pLGOIiqAdzTBzXs5TdDPn4R"
+step 3: model
+checkpoint: run="E7YVBKJ6WHBT45KRZGKCE3SUEQ" status=running phase=model_calling task=1 step=3 model_calls=3 model_kind="main" tool_call_id=""
+checkpoint: run="E7YVBKJ6WHBT45KRZGKCE3SUEQ" status=running phase=model_returned task=1 step=3 model_calls=3 model_kind="main" tool_call_id=""
+step 3: tool calls=0
+checkpoint: run="E7YVBKJ6WHBT45KRZGKCE3SUEQ" status=running phase=model_returned task=1 step=3 model_calls=3 model_kind="main" tool_call_id=""
+checkpoint: run="E7YVBKJ6WHBT45KRZGKCE3SUEQ" status=completed phase=model_returned task=1 step=3 model_calls=3 model_kind="main" tool_call_id=""
+The incident **demo-42** indicates that checkout requests are failing for some users, with an affected user count that is unknown. The related metric shows that there have been **120 failed checkout requests** in the last **5 minutes**. Please note that this is a count of requests, not unique users.
+```
+
+Result: PASS. The running snapshot was accepted at tool_executing.
+The same pending call ID was dispatched, its read-only observation was saved,
+and there was one new main model call at Step 3. No repeated read_incident
+dispatch appears in the recovery trace. The maximum budget remained 8 and
+the consumed budget increased from 2 to 3 (remaining: 5). The final
+checkpoint trace reports completed. No session is associated with this run.
+
+### Comparison and conclusion
+
+| Evidence | Experiment 1 | Experiment 2 |
+| --- | --- | --- |
+| Recovery boundary | model_returned (author-described budget failure) | tool_executing (observed running checkpoint) |
+| Pending tool before resume | Not dispatched | Outcome unknown |
+| Additional maximum model calls | 2 | 0 |
+| MaxModelCalls before / after | 2 / 4 | 8 / 8 |
+| ModelCalls before / after | 2 / 3 | 2 / 3 |
+| Remaining calls after completion | 1 | 5 |
+| Task ID / Step before / after | 1 / 2 → 3 | 1 / 2 → 3 |
+| New tool calls / main model calls | 1 / 1 | 1 / 1 |
+| Previous read_incident dispatched again | No | No |
+| Final status | completed | completed |
+| Session | Six messages saved | None |
+
+Both experiments support the same continuation path: restore the pending
+tool batch from History, dispatch only the missing read-only call through
+the existing runtime, and continue the original model loop with its preserved
+counters. Recovery decisions do not require another model invocation.
+A saved Run can outlive its process. A running checkpoint is not evidence
+that the original process is still running or has stopped; the caller must
+ensure it has stopped.
+
+The second experiment proves recovery from an interrupted tool boundary,
+not whether the original tool handler executed or whether it committed an
+external effect. A missing observation cannot distinguish those outcomes.
+Read-only replay is allowed by trusted configuration, not by the model;
+read-only tools may return newer data at another time. There is no
+exactly-once guarantee, automatic failure detection, concurrent-resume
+protection, session version/CAS or recovery at unsupported phases.
+
+### Regression verification
+
+On 2026-12-18 the author confirmed that `go fmt ./...`,
+`go test ./...` and `go vet ./...` passed locally on the implementation
+branch. This is author confirmation rather than independently captured
+command output; the local working tree showed a modification marker in
+the experiment prompt, so byte-for-byte equivalence to the remote commit
+after formatting is not established. No gofmt -l, race or CI output
+was supplied. The deterministic suite covers identity and budget, partial
+batches, permission rechecking, unsafe calls, malformed or unsupported
+checkpoints and load behavior. Two representative live 6D experiments
+passed. External side-effect recovery remains open for the next study.

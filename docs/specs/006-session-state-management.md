@@ -1,6 +1,6 @@
 # Part 6A — Conversation sessions
 
-Status: Phase 6A live experiments 1–4 observed on 2026-12-17; see [research notes](../research/06-session-state-management.md). Author confirmed Phase 6B go fmt, go test and go vet on 2026-12-17 after pulling 6135ad9; see research notes. Phase 6C implementation draft; checks pending.
+Status: Phase 6A live experiments 1–4 observed on 2026-12-17; see [research notes](../research/06-session-state-management.md). Author confirmed Phase 6B go fmt, go test and go vet on 2026-12-17 after pulling 6135ad9; see research notes. Phase 6C checkpoint implementation available; the 6D recovery experiments use its incomplete checkpoints. Phase 6D implemented; author confirmed local Go checks and both live recovery experiments on 2026-12-18.
 
 - A CLI run without `-session` preserves the v0.5.0 behavior: no persistent history.
 - `-session ID` loads or creates a local session in `.tiny-agent/sessions/ID.json`. IDs use 1–64 lowercase ASCII letters, digits, hyphens or underscores, starting with a letter or digit. A missing file starts a new session; invalid or unreadable existing files fail rather than silently resetting history.
@@ -88,7 +88,8 @@ Validation: deterministic checkpoint order and correlation for a multi-tool
 batch; failure injection at five phases and terminal save; budget failure
 preserves pending proposal; steering during checkpoint I/O; compaction
 boundary; atomic replacement, file permissions, ID rejection and bad path.
-Full Go checks and live experiments pending.
+Full Go checks confirmed by the author on the 6D branch; incomplete checkpoint
+recovery observed in 6D. Original 6C raw traces are not all available.
 
 ## Phase 6D — Execution recovery
 
@@ -127,4 +128,10 @@ Full Go checks and live experiments pending.
 Validation: two live experiments (budget failure and interrupted read-only
 tool) plus deterministic tests for identity/accounting, partial tool batches,
 current permission, unsafe tools, unsupported/invalid state and checkpoint
-load. Go formatting/tests/vet and the live experiments remain pending.
+load. Author confirmed local Go formatting, tests and vet on 2026-12-18.
+Both live recovery experiments passed on the branch based on 8c3dcf2:
+model_returned (2/2 consumed to 3/4 after explicit extension; session saved)
+and tool_executing (2/8 consumed to 3/8 without extension). Both preserved
+Run/Task identity, dispatched only the pending read_metric, and reached
+completed. See the [actual traces and limitations](../research/06-session-state-management.md#phase-6d-execution-recovery-validated).
+No independently obtained CI or race results are claimed.

@@ -1,6 +1,6 @@
 # 006 — Persist completed conversation history first
 
-Status: Phase 6A confirmed and live experiments observed; Phase 6B full-snapshot design confirmed and author regression passed; Phase 6C operation-level checkpoints approved, implementation pending validation.
+Status: Phase 6A confirmed and live experiments observed; Phase 6B full-snapshot design confirmed and author regression passed; Phase 6C operation-level checkpoints implemented; Phase 6D execution recovery implemented, author-confirmed regression and both live experiments passed on 2026-12-18.
 
 Question: How can a second invocation continue the previous conversation when Run's history currently dies with the process?
 
@@ -74,3 +74,5 @@ Consequences: Reject completed runs, other phases and existing session files.
 Original processes must be stopped; no interactive resume, concurrent recovery,
 session versioning, external side-effect recovery or exactly-once guarantee.
 Current CLI configuration and live data may differ from the original run.
+
+Evidence: [Phase 6D live recovery experiments](../research/06-session-state-management.md#phase-6d-execution-recovery-validated) on the branch based on `8c3dcf2` and author-confirmed local Go formatting, tests and vet. Both resumed the original Task and executed only the missing read-only tool call before one additional model call. The experiment does not resolve uncertain external side effects.
