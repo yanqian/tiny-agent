@@ -65,7 +65,11 @@ func (a Agent) RunWithState(ctx context.Context, input string) (string, RunState
 		sessionID = a.Session.ID
 	}
 	state := newRunState(sessionID)
-	answer, err := a.run(ctx, input, &state)
+	answer, err := a.run(ctx, input, &state, nil)
+	return a.finishRun(answer, state, err)
+}
+
+func (a Agent) finishRun(answer string, state RunState, err error) (string, RunState, error) {
 	state.finish(err)
 	// Never retry a failed checkpoint write here: leave the preceding durable
 	// boundary intact. Ordinary failures still get a terminal snapshot.
@@ -84,10 +88,10 @@ func (a Agent) RunWithState(ctx context.Context, input string) (string, RunState
 	return answer, state, nil
 }
 
-func (a Agent) run(ctx context.Context, input string, state *RunState) (string, error) {
+func (a Agent) run(ctx context.Context, input string, state *RunState, pendingTools []llm.Call) (string, error) {
 	defer a.Steering.close()
 	defer a.FollowUp.close()
-	if a.MaxSteps <= 0 || a.Model == nil || strings.TrimSpace(input) == "" {
+	if a.Model == nil || (len(pendingTools) == 0 && (a.MaxSteps <= 0 || strings.TrimSpace(input) == "")) {
 		return "", errors.New("model, positive budget and input required")
 	}
 	if a.Compact && a.Context == nil {
@@ -112,14 +116,16 @@ func (a Agent) run(ctx context.Context, input string, state *RunState) (string, 
 	}
 	defer runtime.Close()
 	definitions := runtime.Definitions()
-	state.History = []llm.Message{{Role: "system", Content: prompt}}
-	if a.Session != nil {
-		if err := a.Session.Validate(); err != nil {
-			return "", err
+	if len(pendingTools) == 0 {
+		state.History = []llm.Message{{Role: "system", Content: prompt}}
+		if a.Session != nil {
+			if err := a.Session.Validate(); err != nil {
+				return "", err
+			}
+			state.History = append(state.History, cloneHistory(a.Session.History)...)
 		}
-		state.History = append(state.History, cloneHistory(a.Session.History)...)
+		state.History = append(state.History, llm.Message{Role: "user", Content: input})
 	}
-	state.History = append(state.History, llm.Message{Role: "user", Content: input})
 	appendSteering := func(messages []string) {
 		for _, message := range messages {
 			state.History = append(state.History, llm.Message{Role: "user", Content: message})
@@ -128,9 +134,16 @@ func (a Agent) run(ctx context.Context, input string, state *RunState) (string, 
 	}
 tasks:
 	for {
-		state.startTask(a.MaxSteps)
-		if err := a.checkpointPhase(state, PhaseReady, "", ""); err != nil {
-			return "", err
+		if len(pendingTools) != 0 {
+			if err := a.executeTools(ctx, runtime, state, pendingTools, appendSteering); err != nil {
+				return "", err
+			}
+			pendingTools = nil
+		} else {
+			state.startTask(a.MaxSteps)
+			if err := a.checkpointPhase(state, PhaseReady, "", ""); err != nil {
+				return "", err
+			}
 		}
 		task := &state.CurrentTask
 		for task.ModelCalls < task.MaxModelCalls {
@@ -298,67 +311,75 @@ tasks:
 				}
 				return reply.Content, nil
 			}
-			// Do not execute tools if we cannot send their results back to the model.
-			if task.ModelCalls == task.MaxModelCalls {
-				return "", ErrBudget
-			}
-			seen := make(map[string]bool)
-			for _, call := range reply.ToolCalls {
-				if call.ID == "" || seen[call.ID] || call.Type != "function" {
-					return "", errors.New("invalid tool call")
-				}
-				seen[call.ID] = true
-			}
-			for i, call := range reply.ToolCalls {
-				if err := ctx.Err(); err != nil {
-					return "", err
-				}
-				pending := a.Steering.drain()
-				if len(pending) == 0 {
-					if err := a.checkpointPhase(state, PhaseToolExecuting, "", call.ID); err != nil {
-						return "", err
-					}
-					if err := ctx.Err(); err != nil {
-						return "", err
-					}
-					if a.Checkpoint != nil {
-						pending = a.Steering.drain()
-					}
-				}
-				if len(pending) > 0 {
-					for _, skipped := range reply.ToolCalls[i:] {
-						state.History = append(state.History, llm.Message{
-							Role:       "tool",
-							ToolCallID: skipped.ID,
-							Content:    `{"status":"skipped","reason":"USER_STEERING","message":"Tool was not executed because a new user instruction arrived."}`,
-						})
-						a.log("tool skipped: " + skipped.Function.Name)
-					}
-					appendSteering(pending)
-					if err := a.checkpointPhase(state, PhaseReady, "", ""); err != nil {
-						return "", err
-					}
-					break
-				}
-				a.log("tool: " + call.Function.Name)
-				if a.DebugTools {
-					a.log(fmt.Sprintf("  call_id=%q arguments=%q", call.ID, call.Function.Arguments))
-				}
-				result, err := runtime.ExecuteWithFormat(ctx, call, a.ResultFormat)
-				if err != nil {
-					return "", err
-				}
-				if a.DebugTools {
-					a.log(fmt.Sprintf("  observation[%s]=%q", call.ID, result))
-				}
-				state.History = append(state.History, llm.Message{Role: "tool", ToolCallID: call.ID, Content: result})
-				if err := a.checkpointPhase(state, PhaseToolReturned, "", call.ID); err != nil {
-					return "", err
-				}
+			if err := a.executeTools(ctx, runtime, state, reply.ToolCalls, appendSteering); err != nil {
+				return "", err
 			}
 		}
 		return "", ErrBudget
 	}
+}
+
+// executeTools is shared by new model replies and recovered pending calls.
+func (a Agent) executeTools(ctx context.Context, runtime *tool.Runtime, state *RunState, calls []llm.Call, appendSteering func([]string)) error {
+	// Do not execute tools if we cannot send their results back to the model.
+	if state.CurrentTask.ModelCalls >= state.CurrentTask.MaxModelCalls {
+		return ErrBudget
+	}
+	seen := make(map[string]bool)
+	for _, call := range calls {
+		if call.ID == "" || seen[call.ID] || call.Type != "function" {
+			return errors.New("invalid tool call")
+		}
+		seen[call.ID] = true
+	}
+	for i, call := range calls {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		pending := a.Steering.drain()
+		if len(pending) == 0 {
+			if err := a.checkpointPhase(state, PhaseToolExecuting, "", call.ID); err != nil {
+				return err
+			}
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			if a.Checkpoint != nil {
+				pending = a.Steering.drain()
+			}
+		}
+		if len(pending) > 0 {
+			for _, skipped := range calls[i:] {
+				state.History = append(state.History, llm.Message{
+					Role:       "tool",
+					ToolCallID: skipped.ID,
+					Content:    `{"status":"skipped","reason":"USER_STEERING","message":"Tool was not executed because a new user instruction arrived."}`,
+				})
+				a.log("tool skipped: " + skipped.Function.Name)
+			}
+			appendSteering(pending)
+			if err := a.checkpointPhase(state, PhaseReady, "", ""); err != nil {
+				return err
+			}
+			break
+		}
+		a.log("tool: " + call.Function.Name)
+		if a.DebugTools {
+			a.log(fmt.Sprintf("  call_id=%q arguments=%q", call.ID, call.Function.Arguments))
+		}
+		result, err := runtime.ExecuteWithFormat(ctx, call, a.ResultFormat)
+		if err != nil {
+			return err
+		}
+		if a.DebugTools {
+			a.log(fmt.Sprintf("  observation[%s]=%q", call.ID, result))
+		}
+		state.History = append(state.History, llm.Message{Role: "tool", ToolCallID: call.ID, Content: result})
+		if err := a.checkpointPhase(state, PhaseToolReturned, "", call.ID); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (a Agent) log(s string) {

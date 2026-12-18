@@ -66,3 +66,43 @@ func TestStoreRejectsInvalidIDAndUnwritablePath(t *testing.T) {
 		t.Fatal("saved into a non-directory")
 	}
 }
+
+func TestLoadPendingCheckpoint(t *testing.T) {
+	s := Store{Dir: t.TempDir()}
+	state := agent.RunState{
+		ID: rand.Text(), Status: agent.StatusFailed, Phase: agent.PhaseModelReturned, ModelKind: "main",
+		CurrentTask: agent.TaskState{ID: 1, Step: 1, ModelCalls: 1, MaxModelCalls: 1, Status: agent.StatusFailed},
+		History: []llm.Message{
+			{Role: "system", Content: "system"},
+			{Role: "user", Content: "test"},
+			{Role: "assistant", ToolCalls: []llm.Call{{ID: "a", Type: "function", Function: llm.Function{Name: "read_incident", Arguments: `{"id":"demo-42"}`}}}},
+		},
+	}
+	if err := s.Save(state); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Load(state.ID)
+	if err != nil || !reflect.DeepEqual(got, state) {
+		t.Fatalf("got=%+v err=%v", got, err)
+	}
+	for _, id := range []string{"../escape", rand.Text()} {
+		if _, err := s.Load(id); err == nil {
+			t.Fatalf("loaded invalid or missing ID %q", id)
+		}
+	}
+	file := filepath.Join(s.Dir, state.ID+".json")
+	if err := os.WriteFile(file, []byte("invalid json"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Load(state.ID); err == nil {
+		t.Fatal("loaded corrupt checkpoint")
+	}
+	state.Status = agent.StatusCompleted
+	state.CurrentTask.Status = agent.StatusCompleted
+	if err := s.Save(state); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Load(state.ID); err == nil {
+		t.Fatal("loaded completed checkpoint for recovery")
+	}
+}

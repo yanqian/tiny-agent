@@ -51,3 +51,26 @@ Consequences: More writes and full-history duplication; local plaintext,
 atomic replacement but no power-loss guarantee. Session and checkpoint files
 are separate. No automatic resume or exactly-once claims; approval and
 side-effect recovery remain separate future decisions.
+
+## Phase 6D — Resume an incomplete tool batch
+
+Question: Can a new process continue the same task without repeating completed
+operations or asking the model to rediscover the pending tool call?
+
+Decision (author-confirmed): Support main model_returned and tool_executing
+checkpoints with a pending tool batch. Derive pending calls from the original
+history and correlate the in-flight call ID. Preserve the run, task, history,
+compaction and consumed model budget; allow only explicit extra model calls.
+Reuse the existing loop and tool runtime. A trusted registry ReplaySafe bool
+defaults to false; only explicitly read-only demo tools may execute from the
+pending batch. Recheck current permissions with a fresh grant store.
+
+Why: The two 6C failure scenarios need the same continuation, not a recovery
+manager or another state machine. A saved observation is sufficient to skip
+an earlier tool in the batch; a missing observation at tool_executing does
+not prove that the tool did not execute.
+
+Consequences: Reject completed runs, other phases and existing session files.
+Original processes must be stopped; no interactive resume, concurrent recovery,
+session versioning, external side-effect recovery or exactly-once guarantee.
+Current CLI configuration and live data may differ from the original run.

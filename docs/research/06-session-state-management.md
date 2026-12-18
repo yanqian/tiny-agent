@@ -187,3 +187,48 @@ trace. The user-facing answer remains the normal CLI output.
 
 Unit tests inject checkpoint write failure without touching real external
 services. Live results, formatting, tests, vet and race checks are pending.
+
+## Phase 6D: execution recovery (design confirmed; implementation draft)
+
+The author identified two previous failure scenarios as the recovery inputs:
+a main model return with exhausted budget (the proposed read_metric has no
+observation), and an interrupted tool_executing checkpoint. The latter may
+have an unknown outcome; only declared read-only pending tools may be
+dispatched. The raw 6C checkpoint files and full terminal traces were not
+available in this workspace, so the 6C results are not independently verified.
+
+### Experiment 1 — Extend the original task budget
+
+The author supplied the following run ID for the budget failure. After the
+code is installed on the original machine, with the old process stopped:
+
+```bash
+go run ./cmd/tiny-agent -resume YKACZUR3KPUM7QI7XEZUKFZUJB -extra-steps 2 -debug
+```
+
+If the checkpoint is present with MaxModelCalls=2 and ModelCalls=2 and has
+a pending read_metric, expect MaxModelCalls=4, unchanged consumed calls at
+tool dispatch, and one new main model call (ModelCalls=3) if the model
+finishes immediately. Check original run/task IDs, a new metric observation,
+and absence of repeated read_incident dispatch. Do not assume the model
+will finish in exactly one call.
+
+### Experiment 2 — Resume an interrupted read-only tool
+
+Use the existing tool_executing checkpoint's ID; confirm the original
+process has stopped and the associated session file, if any, is absent.
+
+```bash
+go run ./cmd/tiny-agent -resume <RunID> -debug
+```
+
+Add explicit extra steps only if remaining model budget is insufficient.
+Expect the unobserved read-only call to be executed through the current
+runtime; earlier observations must remain intact. Inspect the final
+checkpoint and compare the tool and model traces. Cooperative cancellation
+is not evidence that a hard crash or external side effect is recoverable.
+
+No actual live recovery results are claimed yet. The implementation patch
+was prepared against the matching 6C source files; this workspace lacks a
+Go compiler/gofmt and a full checkout. The deterministic tests have been
+written but not run, and Go formatting and vet are unverified.

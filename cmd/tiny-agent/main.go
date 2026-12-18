@@ -2,10 +2,12 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -26,6 +28,8 @@ func main() {
 }
 
 func run() error {
+	resumeID := flag.String("resume", "", "resume an incomplete local checkpoint by run ID")
+	extraSteps := flag.Int("extra-steps", 0, "explicit additional model calls for resume")
 	enableCheckpoint := flag.Bool("checkpoint", false, "save local execution checkpoints (synthetic data only)")
 	sessionID := flag.String("session", "", "continue a local conversation by session ID")
 	steps := flag.Int("steps", 8, "maximum model calls per task")
@@ -44,6 +48,39 @@ func run() error {
 	recoveryPolicy := flag.String("recovery-policy", "baseline", "system recovery guidance: baseline or guided")
 	toolCalls := flag.String("tool-calls", "multiple", "model tool calls per response: multiple or single")
 	flag.Parse()
+	checkpoints := checkpoint.Store{Dir: ".tiny-agent/checkpoints"}
+	store := session.Store{Dir: ".tiny-agent/sessions"}
+	var recovered agent.RunState
+	if *extraSteps < 0 || (*resumeID == "" && *extraSteps != 0) {
+		return fmt.Errorf("extra-steps requires resume and must be non-negative")
+	}
+	if *resumeID != "" {
+		explicitSteps := false
+		flag.Visit(func(f *flag.Flag) {
+			if f.Name == "steps" {
+				explicitSteps = true
+			}
+		})
+		if flag.NArg() != 0 || *sessionID != "" || *interactive || explicitSteps {
+			return fmt.Errorf("resume cannot be combined with input, session, interactive or steps; use extra-steps")
+		}
+		var err error
+		recovered, err = checkpoints.Load(*resumeID)
+		if err != nil {
+			return err
+		}
+		*sessionID = recovered.SessionID
+		if *sessionID != "" {
+			// Load validated the ID; do not overwrite even a malformed file.
+			_, err := os.Lstat(filepath.Join(store.Dir, *sessionID+".json"))
+			if err == nil {
+				return fmt.Errorf("cannot resume: session %q already exists", *sessionID)
+			}
+			if !errors.Is(err, os.ErrNotExist) {
+				return fmt.Errorf("check session: %w", err)
+			}
+		}
+	}
 	var access *permission.Policy
 	switch *permissionMode {
 	case "demo":
@@ -134,8 +171,7 @@ func run() error {
 		Permission:     access,
 		Trace:          func(s string) { fmt.Fprintln(os.Stderr, s) },
 	}
-	if *enableCheckpoint {
-		checkpoints := checkpoint.Store{Dir: ".tiny-agent/checkpoints"}
+	if *enableCheckpoint || *resumeID != "" {
 		a.Checkpoint = func(state agent.RunState) error {
 			if err := checkpoints.Save(state); err != nil {
 				return err
@@ -144,7 +180,6 @@ func run() error {
 			return nil
 		}
 	}
-	store := session.Store{Dir: ".tiny-agent/sessions"}
 	if *sessionID != "" {
 		a.Session, err = store.Load(*sessionID)
 		if err != nil {
@@ -177,7 +212,12 @@ func run() error {
 		// arrives; do not wait for the reader when the process exits.
 		go readCommandsWithApproval(ctx, os.Stdin, os.Stderr, a.Steering, a.FollowUp, cancel, approvals)
 	}
-	answer, err := a.Run(ctx, strings.Join(flag.Args(), " "))
+	var answer string
+	if *resumeID != "" {
+		answer, _, err = a.Resume(ctx, recovered, *extraSteps)
+	} else {
+		answer, err = a.Run(ctx, strings.Join(flag.Args(), " "))
+	}
 	if err != nil {
 		return err
 	}

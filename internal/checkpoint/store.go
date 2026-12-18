@@ -10,8 +10,8 @@ import (
 	"tiny-agent/internal/agent"
 )
 
-// Store writes one private JSON snapshot per run. It does not resume runs
-// and does not imply durability against power loss or external side effects.
+// Store reads and writes one private JSON snapshot per run.
+// It does not imply durability against power loss or external side effects.
 type Store struct {
 	Dir string
 }
@@ -42,4 +42,27 @@ func (s Store) Save(state agent.RunState) error {
 		return err
 	}
 	return os.Rename(file.Name(), filepath.Join(s.Dir, state.ID+".json"))
+}
+
+// Load reads the latest snapshot and rejects unsupported or inconsistent
+// recovery boundaries. It never creates a missing checkpoint.
+func (s Store) Load(id string) (agent.RunState, error) {
+	var state agent.RunState
+	if !validID.MatchString(id) {
+		return state, fmt.Errorf("invalid run ID %q", id)
+	}
+	data, err := os.ReadFile(filepath.Join(s.Dir, id+".json"))
+	if err != nil {
+		return state, fmt.Errorf("read checkpoint: %w", err)
+	}
+	if err := json.Unmarshal(data, &state); err != nil {
+		return state, fmt.Errorf("decode checkpoint: %w", err)
+	}
+	if state.ID != id {
+		return state, fmt.Errorf("checkpoint run ID mismatch")
+	}
+	if err := state.ValidateRecovery(); err != nil {
+		return state, fmt.Errorf("validate checkpoint: %w", err)
+	}
+	return state, nil
 }

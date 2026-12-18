@@ -89,3 +89,42 @@ batch; failure injection at five phases and terminal save; budget failure
 preserves pending proposal; steering during checkpoint I/O; compaction
 boundary; atomic replacement, file permissions, ID rejection and bad path.
 Full Go checks and live experiments pending.
+
+## Phase 6D — Execution recovery
+
+- `-resume RUN_ID` loads the existing local checkpoint, automatically continues
+  checkpoint writes under that ID, and takes no new input or session ID.
+  `-extra-steps N` (default 0) extends the saved maximum model-call budget by
+  N without resetting consumed calls or task/step counters. Reject negative
+  or overflowing budgets and resume without remaining model-call capacity
+  before dispatch. Explicit `-steps` and interactive mode are not supported
+  with resume.
+- Accept only running, failed or cancelled runs at main model_returned with
+  pending calls, or tool_executing with the first unobserved call's ID.
+  Validate the stored ID, task counters/status, session ID, completed history
+  prefix and pending batch correlation. Reject invalid/missing checkpoints,
+  completed runs, compaction model returns and other phases.
+- Remaining calls are a suffix of the latest assistant batch, using existing
+  observations to skip completed calls. Before running any pending call, all
+  pending tools must be registered with ReplaySafe=true. This is deliberately
+  stricter than retry safety for the never-dispatched model_returned case.
+  Permission checks still occur through the existing runtime (after the
+  pre-dispatch checkpoint, before the handler); no previous grants are
+  inherited. Permission denials remain tool observations.
+- Continue the same task through the existing tool dispatch and model loop.
+  Restore the original history and compaction state; supply current CLI
+  model, context, tool and permission configuration. Save subsequent
+  checkpoints and commit the session only on success as in 6C.
+- A checkpoint with a session ID is accepted only if that session file does
+  not exist. A malformed existing session also blocks recovery. This check
+  is not concurrency protection: stop the original process and do not
+  execute other processes using the same run or session.
+- No new persistent state, automatic recovery, durable grant restoration,
+  interactive queue restoration, side-effect reconciliation, session CAS
+  or locking. A later interruption at an unsupported phase remains
+  unrecoverable in this phase. Only trusted synthetic local data is supported.
+
+Validation: two live experiments (budget failure and interrupted read-only
+tool) plus deterministic tests for identity/accounting, partial tool batches,
+current permission, unsafe tools, unsupported/invalid state and checkpoint
+load. Go formatting/tests/vet and the live experiments remain pending.
