@@ -89,7 +89,9 @@ batch; failure injection at five phases and terminal save; budget failure
 preserves pending proposal; steering during checkpoint I/O; compaction
 boundary; atomic replacement, file permissions, ID rejection and bad path.
 Full Go checks confirmed by the author on the 6D branch; incomplete checkpoint
-recovery observed in 6D. Original 6C raw traces are not all available.
+recovery observed in 6D. A [normal completed checkpoint and matching
+Session](../research/examples/part-6/README.md) are archived; the original
+incomplete snapshots and full boundary traces are not all available.
 
 ## Phase 6D — Execution recovery
 

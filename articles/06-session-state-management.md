@@ -244,4 +244,4 @@ In Part 7, we will explore **Memory Lifecycle**.
 
 ---
 
-Implementation: [session](../internal/session/session.go) · [run state](../internal/agent/state.go) · [checkpoint store](../internal/checkpoint/store.go) · [resume](../internal/agent/resume.go) · [ticket demo](../internal/tool/ticket.go) · [workshop](../workshops/06-session-state-management.md) · [research notes](../docs/research/06-session-state-management.md) · [specification](../docs/specs/006-session-state-management.md) · [design decisions](../docs/decisions/006-session-state-management.md)
+Implementation: [session](../internal/session/session.go) · [run state](../internal/agent/state.go) · [checkpoint store](../internal/checkpoint/store.go) · [resume](../internal/agent/resume.go) · [ticket demo](../internal/tool/ticket.go) · [workshop](../workshops/06-session-state-management.md) · [example records](../docs/research/examples/part-6/README.md) · [research notes](../docs/research/06-session-state-management.md) · [specification](../docs/specs/006-session-state-management.md) · [design decisions](../docs/decisions/006-session-state-management.md)

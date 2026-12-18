@@ -1,0 +1,13 @@
+{
+  "id": "fresh-6a",
+  "history": [
+    {
+      "role": "user",
+      "content": "How many requests failed? Answer without calling tools."
+    },
+    {
+      "role": "assistant",
+      "content": "I'm unable to provide information about the number of failed requests without accessing the relevant data through tools. If you have a specific incident or metric in mind, please provide more details so I can assist you better."
+    }
+  ]
+}

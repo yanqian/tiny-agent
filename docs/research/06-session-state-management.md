@@ -57,8 +57,9 @@ There were 120 failed checkout requests in the last 5 minutes.
 
 The saved history excludes the system prompt. The first run contains one user
 message, two assistant/tool pairs, and a final assistant answer (6 messages).
-The second run adds a user and assistant message (8). The actual raw JSON
-content was not supplied; counts were observed in logs.
+The second run adds a user and assistant message (8). Counts were originally
+observed in logs and later corroborated by the author's [saved demo-6a
+Session](examples/part-6/sessions/demo-6a.json).
 
 ### Experiments 2 and 3 — Isolation and default behavior
 
@@ -188,17 +189,20 @@ trace. The user-facing answer remains the normal CLI output.
 Unit tests inject checkpoint write failure without touching real external
 services. The author later confirmed the full Go checks on the 6D branch.
 The two incomplete checkpoints are evidenced by the successful 6D recovery
-experiments below; the original 6C raw checkpoint files and complete traces
-were not supplied here. Independent 6C success/disabled-control results and
-race checks are not recorded.
+experiments below. The author later supplied a [completed normal-run
+checkpoint](examples/part-6/checkpoints/5MKCHZMEFAQJ37GKG747EVMHMU.json)
+and matching [Session](examples/part-6/sessions/checkpoint-ok.json) (3/8
+model calls). The original incomplete checkpoints and full checkpoint-order
+traces are not available; disabled-control and race checks are not recorded.
 
 ## Phase 6D: execution recovery (validated)
 
 Source: author-provided terminal output and regression confirmation,
 2026-12-18 (Singapore time), on `part-6-session-state-management` following
-implementation commit `8c3dcf2`. The original raw 6C checkpoint files were
-not supplied, so the initial conditions are taken from the author's earlier
-experiment descriptions and the observed resume traces. Both invocations
+implementation commit `8c3dcf2`. The archived checkpoints are completed
+end-state snapshots, not the original incomplete snapshots, so the initial
+conditions are taken from the author's earlier experiment descriptions and
+the observed resume traces. Both invocations
 used the synthetic demo data. Model name and token usage were not supplied.
 
 ### Experiment 1 — Extend the original task budget
@@ -540,3 +544,13 @@ the tool is dispatched again, but the persisted business effect is not
 duplicated. This is invocation-level idempotency in a sequential fixture,
 not a guarantee of exactly-once execution, power-loss durability,
 concurrent recovery or arbitrary external side-effect recovery.
+
+## Archived execution records (2026-12-18)
+
+The author supplied [ten actual JSON records](examples/part-6/README.md):
+four completed Session files, five completed Run checkpoints and the two-ticket
+synthetic store. All were reviewed before publication and preserved byte-for-byte.
+Checks confirmed complete tool-call/result correlation, matching Session and
+Run histories (excluding the system prompt), the final budgets, the ticket IDs,
+and the previously observed ticket-store SHA-256. These files provide final-state
+evidence alongside the original debug logs, not new live experiments or CI results.
