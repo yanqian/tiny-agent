@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="424" viewBox="0 0 820 424" role="img" aria-labelledby="title desc">
+  <title id="title">Save checkpoints around operations</title>
+  <desc id="desc">Ready, model_calling and model_returned are saved around model invocation; tool_executing and tool_returned are saved around tool dispatch. A subsequent tool or model call continues the loop.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
+    <marker id="back" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
+  </defs>
+  <rect width="820" height="424" rx="16" fill="#fafbfd"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#243247" text-anchor="middle" font-size="15">
+    <text x="222" y="28" font-size="15" text-anchor="middle" fill="#475569">Execution</text>
+    <text x="623" y="28" font-size="15" text-anchor="middle" fill="#475569">Latest checkpoint (one file per Run)</text>
+    <rect x="82" y="47" width="280" height="42" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+<text x="222" y="73" font-size="15">Start task</text>
+    <rect x="483" y="47" width="280" height="42" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+<text x="623" y="73" font-size="15">ready</text>
+    <rect x="82" y="108" width="280" height="42" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+<text x="222" y="134" font-size="15">Before model call</text>
+    <rect x="483" y="108" width="280" height="42" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+<text x="623" y="134" font-size="15">model_calling</text>
+    <rect x="82" y="169" width="280" height="42" rx="7" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
+<text x="222" y="195" font-size="15">Model result accepted</text>
+    <rect x="483" y="169" width="280" height="42" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+<text x="623" y="195" font-size="15">model_returned</text>
+    <rect x="82" y="230" width="280" height="42" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+<text x="222" y="256" font-size="15">Before tool dispatch</text>
+    <rect x="483" y="230" width="280" height="42" rx="7" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+<text x="623" y="256" font-size="15">tool_executing</text>
+    <rect x="82" y="291" width="280" height="42" rx="7" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
+<text x="222" y="317" font-size="15">Observation accepted</text>
+    <rect x="483" y="291" width="280" height="42" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+<text x="623" y="317" font-size="15">tool_returned</text>
+    <path d="M222 89V106" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M222 150V167" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M222 211V228" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M222 272V289" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M362 68H481" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M362 129H481" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M362 190H481" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M362 251H481" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M362 312H481" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M222 333V358" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <rect x="82" y="360" width="280" height="42" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="222" y="386" font-size="15">Next tool or model call</text>
+    <text x="623" y="372" font-size="13" text-anchor="middle" fill="#475569">State is saved before dispatch</text>
+    <text x="623" y="390" font-size="13" text-anchor="middle" fill="#475569">and after accepting the result.</text>
+  </g>
+</svg>

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="342" viewBox="0 0 800 342" role="img" aria-labelledby="title desc">
+  <title id="title">Two processes share a completed conversation</title>
+  <desc id="desc">Process A executes the investigation and commits completed messages. Process B loads those messages and answers a follow-up without calling tools.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
+    <marker id="back" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
+  </defs>
+  <rect width="800" height="342" rx="16" fill="#fafbfd"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#243247" text-anchor="middle" font-size="15">
+    <rect x="22" y="20" width="350" height="215" rx="10" fill="none" stroke="#9aa5b5" stroke-dasharray="5 4"/>
+<text x="38" y="43" font-size="14" text-anchor="start" fill="#475569">Process A</text>
+    <rect x="428" y="20" width="350" height="215" rx="10" fill="none" stroke="#9aa5b5" stroke-dasharray="5 4"/>
+<text x="444" y="43" font-size="14" text-anchor="start" fill="#475569">Process B</text>
+    <rect x="75" y="62" width="244" height="54" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+<text x="197" y="84.5" font-size="15">Investigate demo-42</text>
+<text x="197" y="103.5" font-size="12">No previous messages</text>
+    <rect x="75" y="153" width="244" height="54" rx="7" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
+<text x="197" y="175.5" font-size="15">Successful run</text>
+<text x="197" y="194.5" font-size="12">2 tool calls · 6 messages</text>
+    <rect x="481" y="62" width="244" height="54" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+<text x="603" y="84.5" font-size="15">Follow-up question</text>
+<text x="603" y="103.5" font-size="12">Load 6 messages</text>
+    <rect x="481" y="153" width="244" height="54" rx="7" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
+<text x="603" y="175.5" font-size="15">Successful run</text>
+<text x="603" y="194.5" font-size="12">0 tool calls · 8 messages</text>
+    <rect x="255" y="275" width="290" height="48" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+<text x="400" y="294.5" font-size="15">Session JSON</text>
+<text x="400" y="313.5" font-size="12">Completed conversation history</text>
+    <path d="M197 116V151" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M603 116V151" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M197 207V299H253" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <text x="204" y="263" font-size="12" text-anchor="start" fill="#475569">Save</text>
+    <path d="M545 299H748V89H727" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <text x="678" y="288" font-size="12" text-anchor="middle" fill="#475569">Load</text>
+    <path d="M603 207V258H440V273" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <text x="526" y="250" font-size="12" text-anchor="middle" fill="#475569">Save</text>
+  </g>
+</svg>

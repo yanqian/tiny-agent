@@ -37,7 +37,7 @@ Part 5 adds tool- and operation-level permission checks, human approval, scoped 
 | 03 | Context Management | [Read](articles/03-context-management.md) | [Run](workshops/03-context-management.md) | [v0.3.0](https://github.com/yanqian/tiny-agent/tree/v0.3.0) |
 | 04 | Steering & Interruptions | [Read](articles/04-steering-interruptions.md) | [Run](workshops/04-steering-interruptions.md) | [v0.4.0](https://github.com/yanqian/tiny-agent/tree/v0.4.0) |
 | 05 | Permission & Security | [Read](articles/05-permission-security.md) | [Run](workshops/05-permission-security.md) | [v0.5.0](https://github.com/yanqian/tiny-agent/tree/v0.5.0) |
-| 06 | Session & State Management | Planned | — | — |
+| 06 | Session & State Management | [Draft](articles/06-session-state-management.md) | — | — |
 | 07 | Memory Lifecycle | Planned | — | — |
 | 08 | Skills & Learning | Planned | — | — |
 | 09 | Subagents & Delegation | Planned | — | — |
@@ -81,7 +81,7 @@ The demo tools use synthetic incident and metric records. Live model behavior ca
 
 For Part 2, see [Workshop 02](workshops/02-tool-system.md) for experiments and default configuration.
 
-Use `v0.1.0` for Part 1, `v0.2.0` for Part 2, `v0.3.0` for Part 3, `v0.4.0` for Part 4 and `v0.5.0` for Part 5. The main branch may include later documentation or development changes. See [Workshop 03](workshops/03-context-management.md) for the three context strategies and [Workshop 04](workshops/04-steering-interruptions.md) for interactive execution. [Workshop 05](workshops/05-permission-security.md) covers permission checks, approvals, grants and revocation. Next: Part 6 — Session & State Management.
+Use `v0.1.0` for Part 1, `v0.2.0` for Part 2, `v0.3.0` for Part 3, `v0.4.0` for Part 4 and `v0.5.0` for Part 5. The main branch may include later documentation or development changes. See [Workshop 03](workshops/03-context-management.md) for the three context strategies and [Workshop 04](workshops/04-steering-interruptions.md) for interactive execution. [Workshop 05](workshops/05-permission-security.md) covers permission checks, approvals, grants and revocation. Part 6 — Session & State Management is in development on its feature branch; the linked draft is not a release.
 
 ## Hands-on workshops
 
