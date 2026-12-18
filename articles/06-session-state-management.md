@@ -49,15 +49,19 @@ Without the original session, the model could not determine the number of failed
 
 We don't need a database or a memory retrieval system to achieve conversation continuity. For now, persisting the original message history is enough. The Context Manager introduced in Part 3 still determines which messages are sent to the model.
 
-## 2. Conversation History Is Not Execution State
+## 2. Why a Session Is Not Enough
 
-Now let's introduce a failure. Suppose the agent is allowed to make only two model calls.
+A Session lets us start another run using our previous conversation. But what if the current task fails before it finishes?
 
-The first model call leads to `read_incident` and its observation. The second proposes `read_metric`, but the budget is exhausted before the metric tool is dispatched.
+Suppose the agent is allowed to make only two model calls. The first leads to `read_incident` and its observation. The second proposes `read_metric`, but the budget is exhausted before the metric tool is dispatched.
 
 Should we save this history into the Session?
 
-In our design, a Session represents completed conversation history. A partially executed tool-call batch does not meet that requirement. If we simply discard the incomplete history, however, we lose the execution progress.
+A Session represents completed conversation history. Saving a partially executed tool-call batch would break that contract, but discarding it would lose work already done.
+
+Even if we kept the incomplete history, we would still need to know the task's status, its consumed budget, and its execution progress. Conversation history records what happened in the conversation. Execution state records where the task stopped.
+
+We therefore need to maintain execution state separately from the Session.
 
 This is why we separate three concepts:
 
