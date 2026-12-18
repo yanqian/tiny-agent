@@ -38,13 +38,16 @@ In our experiment, the first run investigated the incident using two tool calls.
 | | First run | Second run |
 | --- | ---: | ---: |
 | Restored messages | 0 | 6 |
+| New user messages | 1 | 1 |
 | Model calls | 3 | 1 |
 | Tool calls | 2 | 0 |
 | Saved messages | 6 | 8 |
 
+In this experiment, each model call adds one assistant message and each tool call adds one tool observation. The first run saves 1 user + 3 assistant + 2 tool messages = 6. The second restores 6 and adds 1 user + 1 assistant message = 8. The system prompt is supplied by the current run and is not saved in the Session.
+
 Without the original session, the model could not determine the number of failed requests in our control runs.
 
-We don't need a database or a memory retrieval system to achieve conversation continuity. For now, persisting the original message history is enough. The current run supplies its system prompt, and the Context Manager introduced in Part 3 still determines which messages are sent to the model.
+We don't need a database or a memory retrieval system to achieve conversation continuity. For now, persisting the original message history is enough. The Context Manager introduced in Part 3 still determines which messages are sent to the model.
 
 ## 2. Conversation History Is Not Execution State
 
