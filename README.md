@@ -37,7 +37,7 @@ Part 5 adds tool- and operation-level permission checks, human approval, scoped 
 | 03 | Context Management | [Read](articles/03-context-management.md) | [Run](workshops/03-context-management.md) | [v0.3.0](https://github.com/yanqian/tiny-agent/tree/v0.3.0) |
 | 04 | Steering & Interruptions | [Read](articles/04-steering-interruptions.md) | [Run](workshops/04-steering-interruptions.md) | [v0.4.0](https://github.com/yanqian/tiny-agent/tree/v0.4.0) |
 | 05 | Permission & Security | [Read](articles/05-permission-security.md) | [Run](workshops/05-permission-security.md) | [v0.5.0](https://github.com/yanqian/tiny-agent/tree/v0.5.0) |
-| 06 | Session & State Management | [Draft](articles/06-session-state-management.md) | — | — |
+| 06 | Session & State Management | [Draft](articles/06-session-state-management.md) | [Run](workshops/06-session-state-management.md) | — |
 | 07 | Memory Lifecycle | Planned | — | — |
 | 08 | Skills & Learning | Planned | — | — |
 | 09 | Subagents & Delegation | Planned | — | — |
@@ -87,7 +87,7 @@ Use `v0.1.0` for Part 1, `v0.2.0` for Part 2, `v0.3.0` for Part 3, `v0.4.0` for 
 
 The workshops complement the articles with commands, expected behavior, actual experiment traces, troubleshooting, and questions to explore.
 
-Start with [Workshop 01 — Run and Explore the Agent Loop](workshops/01-agent-loop.md). It covers direct responses, single tool calls, dependent tool calls, execution budgets, timeout, cancellation, and tool failures. [Workshop 02](workshops/02-tool-system.md) explores tool contracts and runtime behavior; its advanced experiments are optional. [Workshop 03](workshops/03-context-management.md) compares full history, sliding window and rolling compaction. [Workshop 04](workshops/04-steering-interruptions.md) explores interactive steering, follow-up and cancellation. [Workshop 05](workshops/05-permission-security.md) compares permission policies and demonstrates human approval and revocation.
+Start with [Workshop 01 — Run and Explore the Agent Loop](workshops/01-agent-loop.md). It covers direct responses, single tool calls, dependent tool calls, execution budgets, timeout, cancellation, and tool failures. [Workshop 02](workshops/02-tool-system.md) explores tool contracts and runtime behavior; its advanced experiments are optional. [Workshop 03](workshops/03-context-management.md) compares full history, sliding window and rolling compaction. [Workshop 04](workshops/04-steering-interruptions.md) explores interactive steering, follow-up and cancellation. [Workshop 05](workshops/05-permission-security.md) compares permission policies and demonstrates human approval and revocation. [Workshop 06](workshops/06-session-state-management.md) demonstrates session continuity, checkpoint recovery and idempotent side-effect recovery on the Part 6 development branch.
 
 ## Design principles
 
