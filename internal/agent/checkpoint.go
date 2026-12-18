@@ -8,6 +8,9 @@ func (a Agent) checkpointPhase(state *RunState, phase ExecutionPhase, modelKind,
 	state.Phase = phase
 	state.ModelKind = modelKind
 	state.ToolCallID = toolCallID
+	if phase != PhaseToolExecuting {
+		state.IdempotencyKey = ""
+	}
 	return a.saveCheckpoint(state)
 }
 

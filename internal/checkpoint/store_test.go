@@ -85,6 +85,23 @@ func TestLoadPendingCheckpoint(t *testing.T) {
 	if err != nil || !reflect.DeepEqual(got, state) {
 		t.Fatalf("got=%+v err=%v", got, err)
 	}
+	// Older snapshots load without a key; a new in-flight mutation retains
+	// the exact key across its disk round trip.
+	state.Phase = agent.PhaseToolExecuting
+	state.ModelKind = ""
+	state.CurrentTask.MaxModelCalls = 2
+	state.ToolCallID = "a"
+	state.IdempotencyKey = rand.Text()
+	state.History[2].ToolCalls[0].Function.Name = "create_ticket"
+	state.History[2].ToolCalls[0].Function.Arguments = `{"title":"Checkout incident"}`
+	if err := s.Save(state); err != nil {
+		t.Fatal(err)
+	}
+	got, err = s.Load(state.ID)
+	if err != nil || !reflect.DeepEqual(got, state) {
+		t.Fatalf("keyed state=%+v err=%v", got, err)
+	}
+
 	for _, id := range []string{"../escape", rand.Text()} {
 		if _, err := s.Load(id); err == nil {
 			t.Fatalf("loaded invalid or missing ID %q", id)

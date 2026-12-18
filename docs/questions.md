@@ -104,7 +104,7 @@ Part 5 已发布 v0.5.0。已勾选项目仅代表当前最小实现的研究范
 - [x] 如何依据 Phase 和 History 找到恢复点，并复用现有 Agent Loop？6D 的两个只读工具恢复实验已通过，见 [研究笔记](research/06-session-state-management.md#phase-6d-execution-recovery-validated)。
 - [x] 应该在哪些位置创建 Checkpoint？6C 采用 operation-level 边界；6D 使用两类未完成工具调用的 Checkpoint 成功恢复。
 - [ ] Agent 执行到一半发生进程崩溃，如何恢复？6D 已验证 main model_returned / tool_executing 的只读工具恢复；其他阶段、自动故障检测和外部副作用仍待研究。
-- [ ] 如何避免恢复过程中重复执行具有副作用的工具？
+- [ ] 如何避免恢复过程中重复执行具有副作用的工具？6E 采用调用级幂等键和独立的持久化模拟服务，待验证。
 - [ ] 如何支持长时间等待人工审批？
 - [ ] Event Log 和 Session Snapshot 应该如何配合？
 

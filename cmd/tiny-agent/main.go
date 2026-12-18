@@ -31,6 +31,8 @@ func run() error {
 	resumeID := flag.String("resume", "", "resume an incomplete local checkpoint by run ID")
 	extraSteps := flag.Int("extra-steps", 0, "explicit additional model calls for resume")
 	enableCheckpoint := flag.Bool("checkpoint", false, "save local execution checkpoints (synthetic data only)")
+	ticketDemo := flag.Bool("ticket-demo", false, "enable the persistent synthetic create_ticket tool")
+	ticketCrash := flag.String("ticket-crash", "", "synthetic abrupt exit at before-write or after-write")
 	sessionID := flag.String("session", "", "continue a local conversation by session ID")
 	steps := flag.Int("steps", 8, "maximum model calls per task")
 	permissionMode := flag.String("permission", "demo", "demo tool policy: demo, incident-only, incident-42-only, deny-all, approval")
@@ -48,6 +50,12 @@ func run() error {
 	recoveryPolicy := flag.String("recovery-policy", "baseline", "system recovery guidance: baseline or guided")
 	toolCalls := flag.String("tool-calls", "multiple", "model tool calls per response: multiple or single")
 	flag.Parse()
+	if *ticketCrash != "" {
+		if !*ticketDemo || !*enableCheckpoint || *resumeID != "" ||
+			(*ticketCrash != "before-write" && *ticketCrash != "after-write") {
+			return fmt.Errorf("ticket-crash requires -ticket-demo -checkpoint on a new run and before-write or after-write")
+		}
+	}
 	checkpoints := checkpoint.Store{Dir: ".tiny-agent/checkpoints"}
 	store := session.Store{Dir: ".tiny-agent/sessions"}
 	var recovered agent.RunState
@@ -84,7 +92,11 @@ func run() error {
 	var access *permission.Policy
 	switch *permissionMode {
 	case "demo":
-		access = permission.NewPolicy("read_incident", "read_metric")
+		allowed := []string{"read_incident", "read_metric"}
+		if *ticketDemo {
+			allowed = append(allowed, "create_ticket")
+		}
+		access = permission.NewPolicy(allowed...)
 	case "incident-only":
 		access = permission.NewPolicy("read_incident")
 	case "incident-42-only":
@@ -128,6 +140,25 @@ func run() error {
 	}
 	if err != nil {
 		return err
+	}
+	if *ticketDemo {
+		entry := tool.TicketDemo(".tiny-agent/tickets.json")
+		if *ticketCrash != "" {
+			run := entry.ExecuteWithKey
+			entry.ExecuteWithKey = func(ctx context.Context, args, key string) (string, error) {
+				if *ticketCrash == "before-write" {
+					fmt.Fprintln(os.Stderr, "ticket demo: abrupt exit before ticket write")
+					os.Exit(2)
+				}
+				result, err := run(ctx, args, key)
+				if err == nil && *ticketCrash == "after-write" {
+					fmt.Fprintln(os.Stderr, "ticket demo: abrupt exit after ticket write, before observation")
+					os.Exit(2)
+				}
+				return result, err
+			}
+		}
+		entries = append(entries, entry)
 	}
 	if *toolDelay > 0 {
 		entries = delayTools(entries, *toolDelay)
@@ -177,6 +208,9 @@ func run() error {
 				return err
 			}
 			fmt.Fprintf(os.Stderr, "checkpoint: run=%q status=%s phase=%s task=%d step=%d model_calls=%d model_kind=%q tool_call_id=%q\n", state.ID, state.Status, state.Phase, state.CurrentTask.ID, state.CurrentTask.Step, state.CurrentTask.ModelCalls, state.ModelKind, state.ToolCallID)
+			if state.IdempotencyKey != "" {
+				fmt.Fprintf(os.Stderr, "  idempotency_key=%q\n", state.IdempotencyKey)
+			}
 			return nil
 		}
 	}

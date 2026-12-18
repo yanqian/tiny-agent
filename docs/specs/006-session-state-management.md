@@ -135,3 +135,51 @@ and tool_executing (2/8 consumed to 3/8 without extension). Both preserved
 Run/Task identity, dispatched only the pending read_metric, and reached
 completed. See the [actual traces and limitations](../research/06-session-state-management.md#phase-6d-execution-recovery-validated).
 No independently obtained CI or race results are claimed.
+
+## Phase 6E — Side effect recovery
+
+- Preserve the existing `ReplaySafe` read-only contract and ordinary handler
+  path. An optional trusted `ExecuteWithKey` handler represents a service
+  capable of replaying the same operation with its original key and scope.
+  The Harness automatically generates an opaque random key for a fresh keyed
+  call, outside the model's schema and arguments. Before dispatch, record
+  `IdempotencyKey` alongside the existing `ToolCallID` in the
+  tool_executing checkpoint. Clear the in-flight key at other boundaries.
+  Checkpoint I/O failure still stops dispatch.
+- The two supported recovery phases are unchanged. For an unobserved
+  in-flight mutation, require both a nonempty original key and the current
+  keyed handler. A missing key on an older checkpoint must not be repaired
+  by generating a new one. Never silently switch a keyed checkpoint to the
+  ordinary handler. A not-yet-dispatched pending keyed call receives a new
+  key at its first dispatch. Other pending mutations remain unsupported.
+- Use one Runtime authorization and dispatch path. Current permission is
+  checked again, with no restored grants. Keyed handler errors stop the run
+  and preserve the in-flight checkpoint rather than treating an unknown
+  outcome as a tool observation that could prompt a new operation. Ordinary
+  handler errors and permission denials retain their existing behavior.
+- `-ticket-demo` opts into the synthetic `create_ticket(title)` tool; the
+  demo permission mode explicitly allows it only when enabled. Store
+  tickets in .tiny-agent/tickets.json independently of checkpoints. The
+  file maps each key to the ticket id/title and is atomically replaced with
+  private permissions. Reusing a key with the same validated title returns
+  the same result without a second write; a different title is refused.
+  A different key can create a different ticket even for the same title.
+  No actual external service or real incident is modified.
+- `-ticket-crash before-write|after-write` is an opt-in synthetic abrupt
+  process exit (status 2) at the keyed handler before the store write or
+  after successful write but before the Observation. Requires a new run
+  with `-ticket-demo -checkpoint`. Restore with `-resume RUN_ID -ticket-demo`
+  and no crash flag. Use the same intact ticket file and workspace; never
+  resume concurrently or with a changed external service scope. The caller
+  must stop the original process.
+- Keep the 6D budget, task, session, checkpoint I/O and phase limitations.
+  No general operation ledger, query/status reconciliation, compensation,
+  locks, concurrent writers, key expiry, power-loss durability or exactly-once
+  semantics. Idempotency covers a retry of the same invocation only, not a
+  semantically similar new tool call from the model.
+
+Validation: deterministic tests for both windows and a persisted key round
+trip, first dispatch of a pending keyed tool, permission denial, missing
+key/capability, parameter mismatch, new keys, and original 6D regression.
+Two representative abrupt-exit CLI experiments are planned; results and Go
+checks remain pending.

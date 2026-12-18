@@ -76,3 +76,35 @@ session versioning, external side-effect recovery or exactly-once guarantee.
 Current CLI configuration and live data may differ from the original run.
 
 Evidence: [Phase 6D live recovery experiments](../research/06-session-state-management.md#phase-6d-execution-recovery-validated) on the branch based on `8c3dcf2` and author-confirmed local Go formatting, tests and vet. Both resumed the original Task and executed only the missing read-only tool call before one additional model call. The experiment does not resolve uncertain external side effects.
+
+## Phase 6E — Idempotent tool recovery
+
+Question: If a tool may have committed an external effect before the
+Observation was saved, what makes dispatch safe on resumption?
+
+Options: stop for manual resolution; query an authoritative operation status;
+retry with the original request identity against an idempotent service.
+
+Decision (author-confirmed): Explore keyed retry with manual refusal as the
+fallback. Replay safety is a property of the concrete invocation. The trusted
+registry declares an optional keyed handler; the Harness chooses the key and
+persists it before first dispatch with the existing in-flight ToolCallID.
+The Runtime passes it separately from model arguments and rechecks current
+permission. A keyed in-flight replay must use the saved key, not mint a new
+one. A not-yet-dispatched keyed call receives a new key at first dispatch.
+
+Why: An in-flight snapshot cannot distinguish an effect that happened from
+one that did not. A key alone cannot provide idempotency: the service must
+honor the same operation identity, request parameters and scope. A simple
+persistent synthetic ticket store puts the key-to-result record and ticket
+in one atomic local replacement. No new recovery manager or workflow engine.
+
+Consequences: The demo assumes one sequential writer, the same intact store
+and no key expiry; current route/configuration must preserve the original
+service scope. A keyless in-flight mutation, missing keyed capability or
+unsupported phase still fails closed. Different logical tool calls get
+different keys, even with identical arguments. No automatic reconciliation,
+compensation, power-loss guarantee or general exactly-once claim.
+
+Evidence: See [Phase 6E experiment plan](../research/06-session-state-management.md#phase-6e-side-effect-recovery).
+Implementation draft; Go checks and live experiments pending.

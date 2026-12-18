@@ -32,15 +32,16 @@ const (
 // RunState is an in-memory snapshot of one execution. History includes the
 // current system prompt, previous session history and this run's messages.
 type RunState struct {
-	ID          string
-	SessionID   string
-	Status      ExecutionStatus
-	Phase       ExecutionPhase
-	ModelKind   string // "main" or "compaction" at model boundaries
-	ToolCallID  string // current call in the latest assistant tool batch
-	History     []llm.Message
-	Compaction  contextmanager.CompactionState
-	CurrentTask TaskState
+	ID             string
+	SessionID      string
+	Status         ExecutionStatus
+	Phase          ExecutionPhase
+	ModelKind      string // "main" or "compaction" at model boundaries
+	ToolCallID     string // current call in the latest assistant tool batch
+	IdempotencyKey string // only at an in-flight keyed tool boundary
+	History        []llm.Message
+	Compaction     contextmanager.CompactionState
+	CurrentTask    TaskState
 }
 
 // TaskState tracks the most recently started task. IDs are sequential within

@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"strings"
@@ -337,7 +338,16 @@ func (a Agent) executeTools(ctx context.Context, runtime *tool.Runtime, state *R
 			return err
 		}
 		pending := a.Steering.drain()
+		key := ""
 		if len(pending) == 0 {
+			// A restored in-flight call must use its original key. A fresh
+			// keyed call gets a new key before its first dispatch.
+			if state.Phase == PhaseToolExecuting && state.ToolCallID == call.ID {
+				key = state.IdempotencyKey
+			} else if runtime.SupportsIdempotency(call.Function.Name) {
+				key = rand.Text()
+			}
+			state.IdempotencyKey = key
 			if err := a.checkpointPhase(state, PhaseToolExecuting, "", call.ID); err != nil {
 				return err
 			}
@@ -367,7 +377,13 @@ func (a Agent) executeTools(ctx context.Context, runtime *tool.Runtime, state *R
 		if a.DebugTools {
 			a.log(fmt.Sprintf("  call_id=%q arguments=%q", call.ID, call.Function.Arguments))
 		}
-		result, err := runtime.ExecuteWithFormat(ctx, call, a.ResultFormat)
+		var result string
+		var err error
+		if key != "" {
+			result, err = runtime.ExecuteWithKey(ctx, call, a.ResultFormat, key)
+		} else {
+			result, err = runtime.ExecuteWithFormat(ctx, call, a.ResultFormat)
+		}
 		if err != nil {
 			return err
 		}

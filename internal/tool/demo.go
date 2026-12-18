@@ -12,15 +12,20 @@ import (
 
 type Handler func(context.Context, string) (string, error)
 
+// IdempotentHandler must honor the supplied key for the same request and
+// external service scope. The key is trusted harness metadata, not LLM input.
+type IdempotentHandler func(ctx context.Context, args, key string) (string, error)
+
 // ResolveOperation validates the arguments without executing the handler.
 // It must identify exactly the resource the registered handler will use.
 type ResolveOperation func(string) (permission.Operation, error)
 
 type Entry struct {
-	Definition llm.Tool
-	Execute    Handler
-	Resolve    ResolveOperation
-	ReplaySafe bool // explicitly read-only; false by default
+	Definition     llm.Tool
+	Execute        Handler
+	Resolve        ResolveOperation
+	ReplaySafe     bool // explicitly read-only; false by default
+	ExecuteWithKey IdempotentHandler
 }
 
 func Demo() []Entry {

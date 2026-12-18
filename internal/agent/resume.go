@@ -12,7 +12,7 @@ import (
 	"tiny-agent/internal/session"
 )
 
-// ValidateRecovery checks only the execution boundaries supported by Phase 6D.
+// ValidateRecovery checks only the execution boundaries supported by the recovery mechanism.
 // A checkpoint is trusted local data, not an authorization or proof of effects.
 func (s RunState) ValidateRecovery() error {
 	_, err := s.pendingTools()
@@ -32,11 +32,11 @@ func (s RunState) pendingTools() ([]llm.Call, error) {
 	}
 	switch s.Phase {
 	case PhaseModelReturned:
-		if s.ModelKind != "main" || s.ToolCallID != "" {
+		if s.ModelKind != "main" || s.ToolCallID != "" || s.IdempotencyKey != "" {
 			return nil, errors.New("not a main model return checkpoint")
 		}
 	case PhaseToolExecuting:
-		if s.ModelKind != "" || s.ToolCallID == "" {
+		if s.ModelKind != "" || s.ToolCallID == "" || (s.IdempotencyKey != "" && strings.TrimSpace(s.IdempotencyKey) == "") {
 			return nil, errors.New("invalid tool execution checkpoint")
 		}
 	default:
@@ -128,16 +128,29 @@ func (a Agent) Resume(ctx context.Context, state RunState, extraSteps int) (stri
 		return "", state, errors.New("resume requires no session or a matching fresh session")
 	}
 	// Preflight the entire remaining batch before executing any pending call.
-	for _, call := range pending {
+	for i, call := range pending {
 		safe := false
 		for _, entry := range a.Tools {
-			if entry.Definition.Function.Name == call.Function.Name && entry.ReplaySafe {
-				safe = true
-				break
+			if entry.Definition.Function.Name != call.Function.Name {
+				continue
 			}
+			keyed := entry.ExecuteWithKey != nil
+			if i == 0 && state.Phase == PhaseToolExecuting {
+				// A previously dispatched mutation needs proof that this
+				// invocation used the keyed path. Never invent a new key.
+				if state.IdempotencyKey != "" {
+					safe = keyed
+				} else {
+					safe = entry.ReplaySafe && !keyed
+				}
+			} else {
+				// Remaining calls have not been dispatched in this batch.
+				safe = entry.ReplaySafe || keyed
+			}
+			break
 		}
 		if !safe {
-			return "", state, fmt.Errorf("tool %q is not replay safe", call.Function.Name)
+			return "", state, fmt.Errorf("tool %q is not replay safe for this invocation", call.Function.Name)
 		}
 	}
 

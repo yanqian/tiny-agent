@@ -330,3 +330,101 @@ was supplied. The deterministic suite covers identity and budget, partial
 batches, permission rechecking, unsafe calls, malformed or unsupported
 checkpoints and load behavior. Two representative live 6D experiments
 passed. External side-effect recovery remains open for the next study.
+
+## Phase 6E: side effect recovery
+
+### Question and design alternatives
+
+A tool_executing checkpoint is an intention, not evidence that an external
+effect has committed. Crashing before ticket creation and crashing after
+creation but before persisting the tool Observation can leave the same
+Agent snapshot.
+
+| Approach | Requirement | Limitation |
+| --- | --- | --- |
+| Refuse and inspect manually | No service capability | User intervention |
+| Query operation status | Authoritative external result/status | Missing or delayed status may still be ambiguous |
+| Retry with original idempotency key | Service couples key to the effect and result | Same request and service scope required |
+
+The author agreed to keyed retry, with refusal as the fallback and real
+status queries deferred. Replay safety depends on the invocation, not just
+the tool's name: upgrading a previously unkeyed mutation to a keyed handler
+cannot retroactively make it safe. The Harness supplies the key on the
+first dispatch and persists it in the checkpoint before dispatch; the
+existing Runtime enforces permission and passes the key separately from
+model arguments. A random key generated once per invocation avoids relying
+on model-generated call IDs being unique across steps.
+
+See [references](../references.md#part-6--side-effect-recovery) for the
+external design context. Neither this fixture nor its local atomic rename
+is a production distributed transaction. The mock ticket store is an
+independent local file containing both the operation key and ticket result;
+it is not a new Agent state store.
+
+### Experiment 1 — Exit before ticket creation
+
+Use the same repository and intact ticket store for both invocations.
+Do not delete existing records; inspect the new operation's own key.
+Run with a tool-capable model and the existing API environment.
+
+```bash
+go run ./cmd/tiny-agent -checkpoint -ticket-demo -ticket-crash before-write -debug \
+  "Use create_ticket exactly once with title 'Phase 6E before-write'."
+```
+
+Expect abrupt exit after tool_executing with one persisted nonempty
+IdempotencyKey. The ticket for this key must not exist in the store.
+Use the Run ID printed in the log (without restarting the original run):
+
+```bash
+RUN_ID=<run-id>
+KEY=$(jq -r '.IdempotencyKey' ".tiny-agent/checkpoints/${RUN_ID}.json")
+test ! -e .tiny-agent/tickets.json || jq --arg key "$KEY" '.[$key]' .tiny-agent/tickets.json
+go run ./cmd/tiny-agent -resume "$RUN_ID" -ticket-demo -debug
+jq --arg key "$KEY" '.[$key]' .tiny-agent/tickets.json
+```
+
+Expected: one new record for the original key; same Run/Task IDs, original
+model budget and a new Observation followed by the continuing model loop.
+If the remaining model budget is exhausted, explicitly add extra steps.
+
+### Experiment 2 — Exit after ticket creation, before Observation
+
+```bash
+go run ./cmd/tiny-agent -checkpoint -ticket-demo -ticket-crash after-write -debug \
+  "Use create_ticket exactly once with title 'Phase 6E after-write'."
+```
+
+Expect the same tool_executing phase (with no Observation) but now the
+separate ticket store already contains the committed ticket for the key.
+
+```bash
+RUN_ID=<new-run-id>
+KEY=$(jq -r '.IdempotencyKey' ".tiny-agent/checkpoints/${RUN_ID}.json")
+jq --arg key "$KEY" '.[$key]' .tiny-agent/tickets.json
+shasum -a 256 .tiny-agent/tickets.json
+go run ./cmd/tiny-agent -resume "$RUN_ID" -ticket-demo -debug
+jq --arg key "$KEY" '.[$key]' .tiny-agent/tickets.json
+shasum -a 256 .tiny-agent/tickets.json
+```
+
+Expected: the returned ticket ID and title match the existing record; the
+file hash is unchanged by the replay if the model does not issue another
+logical ticket creation. The tool observation is now saved and the original
+task can finish. Compare the trace rather than assuming the model always
+terminates immediately.
+
+The explicit crash flag exits the process without running ordinary cleanup;
+it is a deterministic demonstration of these windows, not a power-loss,
+network or concurrency test. The synthetic key map has no expiry. A new
+model-proposed call is a different logical operation and may create a new
+ticket; the mechanism does not deduplicate semantic intent.
+
+### Verification status
+
+Deterministic tests were added for both windows using cooperative cancellation
+and fresh tool instances; a keyed checkpoint round trip, newly generated key
+on a not-yet-dispatched call, keyless in-flight refusal, removal of current
+keyed capability, permission recheck, and same-key payload conflict.
+This workspace does not have a Go compiler or gofmt. The tests and formatting
+remain pending, as do the two live CLI experiments. No results are claimed.
