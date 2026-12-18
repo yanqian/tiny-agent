@@ -222,13 +222,13 @@ The Session stores completed conversation history. The Checkpoint Store records 
 
 We deliberately avoid introducing a separate Resume Manager or workflow engine. Recovery reconstructs the original execution state and reuses the existing Agent Loop and Tool Runtime.
 
-We also keep the recovery scope limited:
+We also keep recovery deliberately limited:
 
-- Resume supports main `model_returned` with pending calls and `tool_executing` with a matching unobserved call. Completed Runs and other phases are rejected.
-- Replay safety and permission are independent. The harness checks every pending call's replay safety, and the Runtime checks current permission before dispatch. Previous grants and interactive queues are not restored.
-- A Run can resume without a Session or with one whose file does not yet exist. An existing Session file blocks recovery to avoid overwriting potentially newer conversation history.
-- The caller must stop the original process. There is no concurrent recovery protection, session versioning or automatic failure detection.
-- Uncertain external operations without sufficient replay guarantees require manual resolution. Checkpoints and Sessions use local plaintext JSON files and separate saves; they are not a distributed transaction.
+- **Recovery scope:** Only selected unfinished tool calls can be resumed. Replay must be safe, and permission is checked again before execution.
+- **Concurrency:** Recovery is manual. The original process must have stopped, and no other process should be writing the same state.
+- **Consistency:** Agent state and external effects are saved separately. If an uncertain operation cannot be safely replayed, we stop for manual resolution.
+
+See the [specification](../docs/specs/006-session-state-management.md) for the exact supported phases, Session restrictions and other recovery constraints.
 
 Our live experiments show that the agent can remember a completed conversation, continue selected interrupted executions, and safely recover the demonstrated keyed operations. These are observations from the synthetic demo, not a general crash-consistency guarantee. The full Phase 6E Go regression checks remain awaiting confirmation; see the research notes for the exact evidence.
 
