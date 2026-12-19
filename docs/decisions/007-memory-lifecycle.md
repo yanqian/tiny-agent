@@ -27,3 +27,15 @@ Why: stable record identity, tool authorization and atomic replacement already e
 Consequences: prompt guidance differentiates temporary exceptions and user-requested deletion, but model behavior is not verified authorization. Memory deletion is not historical data erasure, no operation guarantees semantic conflict resolution, and unkeyed mutations remain non-replay-safe. See [7C specification](../specs/007-memory-lifecycle.md#part-7c--memory-lifecycle) and [experiment plan](../research/07-memory-lifecycle.md#phase-7c--memory-lifecycle).
 
 Follow-up evidence: [7C live trials](../research/07-memory-lifecycle.md#observed-7c-live-experiments-2026-12-19) confirmed temporary exceptions, in-place preference updates, updated recall and negative recall after deletion. The deletion trial partially passed: the model also requested an identical update to the retained preference, unnecessarily advancing its timestamp. The author approved a deterministic exact-match no-op guard: preserve the record and skip writes when its ID, trimmed input content and origin match, returning an unchanged observation. Semantic deduplication, prompt changes and further abstractions are not implied by this result. The guard is implemented; a [controlled live retest](../research/07-memory-lifecycle.md#controlled-no-op-retest-2026-12-19) returned Unchanged memory with matching file hashes after the author synchronized to the new implementation. Local deterministic regression and formatting confirmation remain pending.
+
+## Phase 7D — Keep Load All for the small-store prototype
+
+Question: Should Part 7 introduce retrieval when the memory store can grow beyond the current small demonstration?
+
+Options: inject all records; select relevant records proactively before a model call; expose an on-demand search tool.
+
+Decision (author-confirmed): retain the existing all-record injection. Defer retrieval, automatic consolidation and vector storage until real usage indicates a need. Do not run additional paid scaling trials for this release.
+
+Why: current experiments use a small store, and the fixed-input budget already bounds main requests when enabled. A search system introduces its own relevance and recall trade-offs. A preference can be useful even without matching task keywords, while on-demand search requires the model to recognize that it should look for memory.
+
+Consequences: memory data increases prompt size and is not independently evictable by the Context Manager. A sufficiently large store can exhaust an enabled input budget before dispatch. The impact of a large volume of irrelevant memories on task quality remains unmeasured. See the [deferred experiment and alternatives](../research/07-memory-lifecycle.md#phase-7d--memory-retrieval-deferred).

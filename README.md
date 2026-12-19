@@ -28,7 +28,9 @@ Part 5 adds tool- and operation-level permission checks, human approval, scoped 
 
 Part 6 separates completed conversation history from execution state, adds operation-level checkpoints and bounded resume, and demonstrates invocation-level idempotent recovery using a synthetic ticket store. Actual local JSON records and live recovery traces are archived as research evidence.
 
-![The current architecture of Tiny Agent](articles/assets/06-current-architecture.svg)
+![The latest released architecture of Tiny Agent (Part 6)](articles/assets/06-current-architecture.svg)
+
+Part 7 is in development: a small local Memory Store supports cross-Session recall, update and explicit deletion through existing tools. Retrieval is deferred; the draft article is linked below.
 
 ## The series
 
@@ -40,7 +42,7 @@ Part 6 separates completed conversation history from execution state, adds opera
 | 04 | Steering & Interruptions | [Read](articles/04-steering-interruptions.md) | [Run](workshops/04-steering-interruptions.md) | [v0.4.0](https://github.com/yanqian/tiny-agent/tree/v0.4.0) |
 | 05 | Permission & Security | [Read](articles/05-permission-security.md) | [Run](workshops/05-permission-security.md) | [v0.5.0](https://github.com/yanqian/tiny-agent/tree/v0.5.0) |
 | 06 | Session & State Management | [Read](articles/06-session-state-management.md) | [Run](workshops/06-session-state-management.md) | [v0.6.0](https://github.com/yanqian/tiny-agent/tree/v0.6.0) |
-| 07 | Memory Lifecycle | Planned | — | — |
+| 07 | Memory Lifecycle | [Draft](articles/07-memory-lifecycle.md) | — | — |
 | 08 | Skills & Learning | Planned | — | — |
 | 09 | Subagents & Delegation | Planned | — | — |
 | 10 | Reliability & Observability | Planned | — | — |
@@ -113,7 +115,8 @@ tiny-agent/
 │   ├── contextmanager/  Context selection and rolling compaction
 │   ├── permission/   Policy, approval contracts and grant lifecycle
 │   ├── session/      Completed conversation JSON store
-│   └── checkpoint/   Run-state JSON checkpoints
+│   ├── checkpoint/   Run-state JSON checkpoints
+│   └── memory/       Durable local memory records (Part 7 draft)
 ├── articles/         Technical articles and SVG diagrams
 ├── workshops/        Hands-on exercises
 ├── docs/             Research notes, specifications, decisions

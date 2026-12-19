@@ -460,3 +460,31 @@ session: id="memory-noop-2" saved_messages=4
 ```
 
 The reply confirmed that the record already contained the same information and was unchanged. **Pass:** one authorized update call returned an unchanged observation, and the file hashes matched, providing evidence that persisted content and timestamps were preserved. The earlier old-version attempt is not a failure of the new guard. The combined deletion-and-redundant-update scenario was not rerun with two real model-driven operations; the controlled retest isolates the same-value update path and does not demonstrate general semantic deduplication or that the model avoids redundant calls. The 7C lifecycle experiments and controlled guard retest are recorded; full local Go regression and formatting confirmation are still pending.
+
+## Phase 7D — Memory Retrieval (deferred)
+
+The author confirmed retaining Load All for Part 7. No additional retrieval code or paid live experiments are needed for this release.
+
+### What the current implementation implies
+
+- Every main request receives a serialization of all current records, so the memory contribution to input size grows as records accumulate. The exact token count depends on serialization and tokenization; cumulative usage also depends on model calls.
+- The memory block is appended to the request-only System Message before Context Manager selection. System content is pinned by the existing selection boundary. If that fixed input exceeds the estimated budget, the main request fails before dispatch. Dropping or compacting old interaction groups cannot remove the memory block itself.
+- Irrelevant records may distract the model, but the effect on task quality is not established by the completed experiments.
+
+These are code-derived properties and potential risks, not measured scaling results.
+
+### Considered alternatives
+
+| Approach | Selection point | Trade-off |
+| --- | --- | --- |
+| Load All (current) | Model receives all records | Minimal mechanism; growing input and irrelevant context |
+| Proactive retrieval | Harness selects records before building the model request | Can reduce input; retrieval may miss generally applicable preferences that do not match task keywords |
+| On-demand retrieval | Model requests memory with a search tool | Reuses Runtime; the model must recognize the need to search and may require another model call |
+
+No semantic index, vector database, search tool, automatic consolidation, or expiration policy is introduced. Retrieval becomes a future problem when the store's real size or task outcomes justify it.
+
+### Proposed experiment, not executed
+
+A controlled Load All scaling experiment was designed with 1, 20, and 100 total records: the same synthetic incident-report format plus 0, 19, or 99 unrelated records. Each group would run the same incident investigation in an isolated temporary workspace, comparing first-call and cumulative input tokens, tool/model calls, marker and report correctness, and the file hash. A second phase would apply a common estimated context budget chosen using those observations. The author declined additional paid API calls; neither phase was executed. No token figures, quality degradation, or threshold are claimed. The existing deterministic context-budget test covers rejection before a main model call; local suite confirmation remains pending.
+
+Part 7 will focus on persistence, selective writing, recall, update and explicit deletion rather than introducing a retrieval subsystem.
