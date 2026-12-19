@@ -425,3 +425,9 @@ The report used generic Summary, Impact and Related Metric headings. It stated t
 | Negative recall | 1 | 3 | 2 | 6 | Pass: no deleted format or marker |
 
 The same tool-driven lifecycle supports changing and removing durable information across Sessions. The fourth trial reveals a small deterministic improvement worth discussing: if an existing record's normalized content and origin exactly match an update request, return an unchanged result without replacing the file or advancing updated_at. This is a proposed no-op guard, not an implemented change or a semantic deduplication policy. It would prevent the unnecessary mutation even if the model still issues the call. A controlled same-value update test and local Go regression checks remain open.
+
+### Exact-match no-op follow-up
+
+The author approved the guard after trial 4. `Store.Update` now returns the existing record with a false changed flag when the content (after trimming input) and origin match exactly. It skips file replacement and preserves both timestamps; `save_memory` returns `Unchanged memory <id>`. A different origin or content remains a real update. Permission checks and replay restrictions are unchanged. No additional semantic deduplication is introduced.
+
+Prepared deterministic coverage checks unchanged legacy and updated records, byte-identical files, origin-only changes, and an unchanged update via the existing Runtime after deleting another record, including denial before dispatch. The original trial remains a partial pass; the guard's local regression and controlled live verification are pending.

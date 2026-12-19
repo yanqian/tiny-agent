@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"reflect"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -125,5 +125,22 @@ func TestMemoryUpdateDeletePermissionAndIdentity(t *testing.T) {
 	result, err = allowed.ExecuteWithFormat(ctx, remove, StructuredResult)
 	if err != nil || result != "Deleted memory "+b.ID || !reflect.DeepEqual(store.Records(), updated[:1]) {
 		t.Fatalf("delete result=%q records=%+v err=%v", result, store.Records(), err)
+	}
+	beforeRepeat, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Repeat the identical update after deletion, as in the 7C live trial.
+	result, err = denied.ExecuteWithFormat(ctx, update, StructuredResult)
+	if err != nil || !strings.Contains(result, "PERMISSION_DENIED") {
+		t.Fatalf("unchanged update bypassed permission: result=%q err=%v", result, err)
+	}
+	result, err = allowed.ExecuteWithFormat(ctx, update, StructuredResult)
+	if err != nil || result != "Unchanged memory "+a.ID || !reflect.DeepEqual(store.Records(), updated[:1]) {
+		t.Fatalf("unchanged result=%q records=%+v err=%v", result, store.Records(), err)
+	}
+	afterRepeat, err := os.ReadFile(path)
+	if err != nil || string(afterRepeat) != string(beforeRepeat) {
+		t.Fatalf("unchanged update modified the file: %v", err)
 	}
 }

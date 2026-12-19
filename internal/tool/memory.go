@@ -39,9 +39,12 @@ func SaveMemory(store *memory.Store) Entry {
 				return "", err
 			}
 			if id != "" {
-				record, err := store.Update(id, content, origin)
+				record, changed, err := store.Update(id, content, origin)
 				if err != nil {
 					return "", memoryFailure(err)
+				}
+				if !changed {
+					return "Unchanged memory " + record.ID, nil
 				}
 				return "Updated memory " + record.ID, nil
 			}

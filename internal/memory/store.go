@@ -93,24 +93,29 @@ func (s *Store) Add(content string, origin Origin) (Memory, error) {
 	return record, nil
 }
 
-// Update replaces one record without changing its ID or creation time.
-func (s *Store) Update(id, content string, origin Origin) (Memory, error) {
+// Update preserves identity and creation time. The bool reports whether a
+// record changed; an identical value needs no file replacement.
+func (s *Store) Update(id, content string, origin Origin) (Memory, bool, error) {
 	content = strings.TrimSpace(content)
 	if content == "" || !origin.Valid() {
-		return Memory{}, errors.New("nonempty content and valid origin required")
+		return Memory{}, false, errors.New("nonempty content and valid origin required")
 	}
 	i := s.index(id)
 	if i < 0 {
-		return Memory{}, ErrNotFound
+		return Memory{}, false, ErrNotFound
+	}
+	existing := s.records[i]
+	if existing.Content == content && existing.Origin == origin {
+		return existing, false, nil
 	}
 	next := slices.Clone(s.records)
 	next[i].Content = content
 	next[i].Origin = origin
 	next[i].UpdatedAt = time.Now().UTC()
 	if err := s.save(next); err != nil {
-		return Memory{}, err
+		return Memory{}, false, err
 	}
-	return next[i], nil
+	return next[i], true, nil
 }
 
 // Delete removes only the identified record, not historical messages.
