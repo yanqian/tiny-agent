@@ -615,7 +615,7 @@ affected users. Model name and provider usage were not supplied.
 The author reviewed the article and diagrams. The archived JSON records
 and earlier recovery observations remain the evidence for recovery behavior;
 this is an additional regression smoke test. No further feature expansion
-is planned for Part 6. PR CI and publication remain pending.
+was planned for Part 6. See the publication record below for the subsequent CI and tag verification.
 
 A limited pre-release scan of 52 changed files (including the release
 candidate documentation) found no matches for common OpenAI API key, GitHub
@@ -623,3 +623,7 @@ token, AWS access-key or private-key patterns. The reviewed JSON samples
 contain only synthetic data. Relative links in the updated documentation
 resolved to repository files. This is not a comprehensive security or Git
 history audit.
+
+### Publication — v0.6.0
+
+The final release-preparation commit `63960d6` passed [PR CI 50434343804](https://github.com/yanqian/tiny-agent/actions/runs/50434343804). [PR #6](https://github.com/yanqian/tiny-agent/pull/6) was merged into main on 2026-12-19. [Main CI 50434454774](https://github.com/yanqian/tiny-agent/actions/runs/50434454774) passed on the merge commit. The author pushed the annotated [v0.6.0](https://github.com/yanqian/tiny-agent/tree/v0.6.0) tag; the remote tag was checked and resolves to the exact merge commit `175ac809e7ef9405c2d406935914859b92d0cc8f`. Final release documentation is maintained on main without moving the published tag. Part 6 is complete; Memory Lifecycle is the next planned stage. Concurrent recovery, Session versioning and reconciliation of uncertain non-idempotent effects remain deferred.

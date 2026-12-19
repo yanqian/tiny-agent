@@ -192,4 +192,4 @@ results](../research/06-session-state-management.md#observed-experiment-results-
 Final local Go formatting, tests, race tests and vet passed as reported by
 the author; the default-mode live smoke test also passed on 2026-12-19.
 See the [final release-candidate validation](../research/06-session-state-management.md#final-release-candidate-validation-2026-12-19).
-PR CI and publication remain pending.
+PR CI and main CI passed; v0.6.0 was published on 2026-12-19. See the [publication record](../research/06-session-state-management.md#publication--v060).

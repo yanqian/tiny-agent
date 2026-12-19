@@ -1,6 +1,6 @@
 # 架构边界
 
-状态：Part 1、2 已发布 v0.1.0、v0.2.0；Part 3 Context Management 已发布 v0.3.0；Part 4 Steering & Interruptions 已发布 v0.4.0；Part 5 Permission & Security 已发布 v0.5.0；Part 6 Session & State Management 已完成实现、本地验证及文章审核，准备发布 v0.6.0。
+状态：Part 1、2 已发布 v0.1.0、v0.2.0；Part 3 Context Management 已发布 v0.3.0；Part 4 Steering & Interruptions 已发布 v0.4.0；Part 5 Permission & Security 已发布 v0.5.0；Part 6 Session & State Management 已发布 v0.6.0。
 
 ![当前架构](../articles/assets/06-current-architecture.svg)
 

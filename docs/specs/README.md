@@ -5,6 +5,6 @@
 - [003 — Context Management](003-context-management.md)：已发布 v0.3.0；实现、探索性验证及最终默认配置 Smoke Test 已完成。
 - [004 — Steering & Interruptions](004-steering-interruptions.md)：已发布 v0.4.0；真实实验、文章审核及最终回归验证已完成。
 - [005 — Permission & Security](005-permission-security.md)：已发布 v0.5.0；十一组功能实验、确定性安全测试、文章审核及最终回归验证已完成。
-- [006 — Session & State Management](006-session-state-management.md)：6A–6E 已实现；真实实验及最终本地回归、Smoke Test 已完成，准备发布 v0.6.0。
+- [006 — Session & State Management](006-session-state-management.md)：已发布 v0.6.0；6A–6E 真实实验、最终本地回归、Smoke Test 与 CI 均已完成。
 
 本目录记录阶段目标、范围、非目标、行为约束、验证方式与待确认项，不将研究假设自动转为实现承诺。
