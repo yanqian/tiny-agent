@@ -98,11 +98,14 @@ Part 5 已发布 v0.5.0。已勾选项目仅代表当前最小实现的研究范
 
 ## 06. Session & State Management
 
-- [ ] Agent Session 应该维护哪些状态？
-- [ ] 如何将 Agent Loop 设计成可恢复的状态机？
-- [ ] 应该在哪些位置创建 Checkpoint？
-- [ ] Agent 执行到一半发生进程崩溃，如何恢复？
-- [ ] 如何避免恢复过程中重复执行具有副作用的工具？
+- [x] Agent Session 应该维护哪些状态？Phase 6A 仅保存完成的对话历史；四组真实实验见 [研究笔记](research/06-session-state-management.md)。
+- [x] Run 与 Task 的显式状态是否能保持原有行为？Phase 6B 回归已由作者确认；6D 再次通过本地 Go 检查。
+- [x] Resume 时怎样保留已消耗的预算，并显式授权追加额度？6D Experiment 1：2/2 → 3/4；Experiment 2：2/8 → 3/8。
+- [x] 如何依据 Phase 和 History 找到恢复点，并复用现有 Agent Loop？6D 的两个只读工具恢复实验已通过，见 [研究笔记](research/06-session-state-management.md#phase-6d-execution-recovery-validated)。
+- [x] 应该在哪些位置创建 Checkpoint？6C 采用 operation-level 边界；6D 使用两类未完成工具调用的 Checkpoint 成功恢复。
+- [ ] Agent 执行到一半发生进程崩溃，如何恢复？6D 已验证 main model_returned / tool_executing 的只读工具恢复；6E 已验证带原始幂等键的副作用恢复。其他阶段、自动故障检测和不支持幂等的外部副作用仍待研究。
+- [x] 对于支持幂等键的具体工具调用，如何避免恢复过程中重复产生副作用？6E 两组真实 CLI 实验通过：写入前崩溃后补做，写入后崩溃后复用原结果，工单文件 SHA-256 不变。见 [研究笔记](research/06-session-state-management.md#observed-experiment-results-2026-12-18)。
+- [ ] 不支持幂等或无法确认原始调用身份的外部副作用如何查询、核对和处理？6E 暂时拒绝不安全的恢复。
 - [ ] 如何支持长时间等待人工审批？
 - [ ] Event Log 和 Session Snapshot 应该如何配合？
 

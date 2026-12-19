@@ -11,3 +11,6 @@ coverage.out
 
 # macOS
 .DS_Store
+
+# Local conversation history (may contain sensitive data)
+/.tiny-agent/

@@ -11,7 +11,7 @@
 | 03 Context Management | `v0.3.0` | 有限上下文如何承载持续增长的历史？ | 已合并 main；[v0.3.0](https://github.com/yanqian/tiny-agent/tree/v0.3.0) 已发布；探索性实验、最终 Smoke Test 与 CI 均已记录 |
 | 04 Steering & Interruptions | `v0.4.0` | 用户消息何时进入循环，运行中的工作如何中断？ | 已合并 main；[v0.4.0](https://github.com/yanqian/tiny-agent/tree/v0.4.0) 已发布；六次真实实验、最终 Race Test、Smoke Test 与 CI 均已记录 |
 | 05 Permission & Security | `v0.5.0` | 工具执行的授权与安全边界在哪里？ | 已合并 main；[v0.5.0](https://github.com/yanqian/tiny-agent/tree/v0.5.0) 已发布；十一组功能实验、安全测试、文章审核、最终 Race Test、Smoke Test 与 CI 均已记录 |
-| 06 Session & State Management | `v0.6.0` | 会话状态如何保存与恢复？ | 待研究 |
+| 06 Session & State Management | `v0.6.0` | 会话状态如何保存与恢复？ | 6A–6E 实现、[文章](articles/06-session-state-management.md)、[Workshop](workshops/06-session-state-management.md)、真实实验、最终本地回归与 Smoke Test 已完成；待 PR CI、合并与标签 |
 | 07 Memory Lifecycle | `v0.7.0` | 什么值得记住，何时更新、淘汰或遗忘？ | 待研究 |
 | 08 Skills & Learning | `v0.8.0` | 如何加载和维护可复用的任务知识？ | 待研究 |
 | 09 Subagents & Delegation | `v0.9.0` | 何时委派，如何隔离上下文并收集结果？ | 待研究 |
@@ -31,7 +31,7 @@
 
 交接背景见 [handoff.md](docs/handoff.md)，讨论整理见 [研究索引](docs/research/README.md)，问题统一维护在 [Research Backlog](docs/questions.md)。第一阶段已形成 [行为规格](docs/specs/001-agent-loop.md)；不将后续讨论中的组件列表直接转为实现任务。
 
-第一阶段已合并 main，并创建 v0.1.0 标签。作者已确认本地 Go 验证通过，两次真实 API 实验已记录于第一篇文章。第二阶段 Tool System 已于 2026-12-03 合并并发布 v0.2.0（`fa139af`），最终 Smoke Test 与 main 分支 CI 均通过。第三阶段 Context Management 已实现预算、完整交互组选择和可选滚动压缩，于 2026-12-03 合并并发布 v0.3.0（`a439ac5`）；最终 Smoke Test 与 main 分支 CI 均通过。摘要退化和续执行保真仍为开放问题。第四阶段 Steering & Interruptions 已实现双队列、安全检查点、双层循环及交互 CLI；六次真实实验已记录，包括压缩期间新指令导致的预算冲突；文章审核、PR CI、最终 Race Test 与默认 Smoke Test 均已通过；于 2026-12-04 合并并发布 v0.4.0（`736bb06`），main 分支 CI 已通过。动态预算冲突、指令增长、重复工具调用及外部副作用仍为开放问题。第五阶段 Permission & Security 已完成实现、十一组功能实验、确定性安全测试、文章审核与最终回归验证，于 2026-12-14 合并 PR #5 并发布 v0.5.0（`aee35f3`）；PR CI 与 main 分支 CI 均通过。保留当前架构，不进行 Permission Manager 重构。后续阶段为 Session & State Management（计划 v0.6.0）。后续主题的研究可提前记录，模块随实际需要引入。
+第一阶段已合并 main，并创建 v0.1.0 标签。作者已确认本地 Go 验证通过，两次真实 API 实验已记录于第一篇文章。第二阶段 Tool System 已于 2026-12-03 合并并发布 v0.2.0（`fa139af`），最终 Smoke Test 与 main 分支 CI 均通过。第三阶段 Context Management 已实现预算、完整交互组选择和可选滚动压缩，于 2026-12-03 合并并发布 v0.3.0（`a439ac5`）；最终 Smoke Test 与 main 分支 CI 均通过。摘要退化和续执行保真仍为开放问题。第四阶段 Steering & Interruptions 已实现双队列、安全检查点、双层循环及交互 CLI；六次真实实验已记录，包括压缩期间新指令导致的预算冲突；文章审核、PR CI、最终 Race Test 与默认 Smoke Test 均已通过；于 2026-12-04 合并并发布 v0.4.0（`736bb06`），main 分支 CI 已通过。动态预算冲突、指令增长、重复工具调用及外部副作用仍为开放问题。第五阶段 Permission & Security 已完成实现、十一组功能实验、确定性安全测试、文章审核与最终回归验证，于 2026-12-14 合并 PR #5 并发布 v0.5.0（`aee35f3`）；PR CI 与 main 分支 CI 均通过。保留当前架构，不进行 Permission Manager 重构。第六阶段 Session & State Management（计划 v0.6.0）在 `part-6-session-state-management` 分支完成会话状态、执行状态、Checkpoint、受限 Resume 与带幂等键的副作用恢复；[研究记录](docs/research/06-session-state-management.md)、[文章](articles/06-session-state-management.md)、[Workshop 06](workshops/06-session-state-management.md) 与 [真实执行记录](docs/research/examples/part-6/README.md) 已整理。作者于 2026-12-19 确认本地格式检查、Go tests、Race Test、vet 与默认 Smoke Test 通过；待 PR CI、合并 main 和发布标签。后续主题的研究可提前记录，模块随实际需要引入。
 
 ## 文章结构
 

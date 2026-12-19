@@ -12,35 +12,42 @@ import (
 
 type Handler func(context.Context, string) (string, error)
 
+// IdempotentHandler must honor the supplied key for the same request and
+// external service scope. The key is trusted harness metadata, not LLM input.
+type IdempotentHandler func(ctx context.Context, args, key string) (string, error)
+
 // ResolveOperation validates the arguments without executing the handler.
 // It must identify exactly the resource the registered handler will use.
 type ResolveOperation func(string) (permission.Operation, error)
 
 type Entry struct {
-	Definition llm.Tool
-	Execute    Handler
-	Resolve    ResolveOperation
+	Definition     llm.Tool
+	Execute        Handler
+	Resolve        ResolveOperation
+	ReplaySafe     bool // explicitly read-only; false by default
+	ExecuteWithKey IdempotentHandler
 }
 
 func Demo() []Entry {
-	return []Entry{
-		entry("read_incident", "Read a synthetic incident record by incident ID.", "id", "incident", func(id string) (string, error) {
-			switch id {
-			case "demo-42":
-				return "Checkout requests are failing for some users. Affected user count is unknown. Related metric: checkout_errors.", nil
-			case "demo-43":
-				return "Synthetic secondary-region incident: checkout retries are increasing. Affected user count is unknown. Related metric: checkout_errors.", nil
-			default:
-				return "", &Failure{Code: "INCIDENT_NOT_FOUND", Message: "incident not found"}
-			}
-		}),
-		entry("read_metric", "Read a synthetic metric by name.", "name", "metric", func(name string) (string, error) {
-			if name != "checkout_errors" {
-				return "", &Failure{Code: "METRIC_NOT_FOUND", Message: "metric not found"}
-			}
-			return "120 failed checkout requests in the last 5 minutes; this is a request count, not a unique user count.", nil
-		}),
-	}
+	incident := entry("read_incident", "Read a synthetic incident record by incident ID.", "id", "incident", func(id string) (string, error) {
+		switch id {
+		case "demo-42":
+			return "Checkout requests are failing for some users. Affected user count is unknown. Related metric: checkout_errors.", nil
+		case "demo-43":
+			return "Synthetic secondary-region incident: checkout retries are increasing. Affected user count is unknown. Related metric: checkout_errors.", nil
+		default:
+			return "", &Failure{Code: "INCIDENT_NOT_FOUND", Message: "incident not found"}
+		}
+	})
+	incident.ReplaySafe = true
+	metric := entry("read_metric", "Read a synthetic metric by name.", "name", "metric", func(name string) (string, error) {
+		if name != "checkout_errors" {
+			return "", &Failure{Code: "METRIC_NOT_FOUND", Message: "metric not found"}
+		}
+		return "120 failed checkout requests in the last 5 minutes; this is a request count, not a unique user count.", nil
+	})
+	metric.ReplaySafe = true
+	return []Entry{incident, metric}
 }
 
 func entry(name, description, field, resourceType string, run func(string) (string, error)) Entry {

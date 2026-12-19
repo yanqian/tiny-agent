@@ -110,20 +110,34 @@ func delayTools(entries []tool.Entry, delay time.Duration) []tool.Entry {
 	}
 	result := append([]tool.Entry(nil), entries...)
 	for i := range result {
-		run := result[i].Execute
-		result[i].Execute = func(ctx context.Context, args string) (string, error) {
-			timer := time.NewTimer(delay)
-			defer timer.Stop()
-			select {
-			case <-ctx.Done():
-				return "", ctx.Err()
-			case <-timer.C:
+		if run := result[i].Execute; run != nil {
+			result[i].Execute = func(ctx context.Context, args string) (string, error) {
+				if err := waitToolDelay(ctx, delay); err != nil {
+					return "", err
+				}
+				return run(ctx, args)
 			}
-			if err := ctx.Err(); err != nil {
-				return "", err
+		}
+		if run := result[i].ExecuteWithKey; run != nil {
+			result[i].ExecuteWithKey = func(ctx context.Context, args, key string) (string, error) {
+				if err := waitToolDelay(ctx, delay); err != nil {
+					return "", err
+				}
+				return run(ctx, args, key)
 			}
-			return run(ctx, args)
 		}
 	}
 	return result
+}
+
+// Both ordinary and keyed dispatch preserve the existing cancellable delay.
+func waitToolDelay(ctx context.Context, delay time.Duration) error {
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return ctx.Err()
+	}
 }

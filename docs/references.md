@@ -39,3 +39,8 @@
 
 - [OpenAI Chat Completions API reference](https://developers.openai.com/api/reference/python/resources/chat/subresources/completions/methods/create), read 2026-12-03; response examples include model, usage.prompt_tokens, usage.completion_tokens and usage.prompt_tokens_details.cached_tokens. Provider usage is observed after the request; it is not a preflight estimate.
 - [tiktoken-go/tokenizer package documentation, v0.8.1](https://pkg.go.dev/github.com/tiktoken-go/tokenizer@v0.8.1), read 2026-12-03; Codec.Count, Get and ForModel, o200k_base and cl100k_base, embedded vocabulary. Candidate only; no module download or execution verified.
+
+## Part 6 — Side effect recovery
+
+- [AWS Builders' Library: Making retries safe with idempotent APIs](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/), official engineering article, excerpts reviewed 2026-12-18. Evidence: client-provided request identity, atomic recording of identity and mutating operation, and the "Same client request ID, different intent" section. The service owns deduplication; matching identity does not authorize different parameters. No versioned source code was studied.
+- [Stripe API: Idempotent requests](https://docs.stripe.com/api/idempotent_requests), official API documentation, read 2026-12-18. Evidence: API v1 stores the first executed request's status and body, compares parameters on repeated keys, and may remove keys after at least 24 hours; API v2 has different retry semantics. These are provider-specific guarantees, not generic tool behavior. Tiny Agent uses a synthetic persisted mock and does not call Stripe.

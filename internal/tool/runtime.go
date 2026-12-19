@@ -11,8 +11,7 @@ import (
 // Runtime owns registration and dispatch for one agent run.
 // The agent still controls call order and observation history.
 type Runtime struct {
-	handlers    map[string]Handler
-	resolvers   map[string]ResolveOperation
+	entries     map[string]Entry
 	definitions []llm.Tool
 	policy      *permission.Policy
 	approve     permission.ScopedApprover
@@ -66,8 +65,7 @@ func NewRuntimeWithGrantStore(entries []Entry, policy *permission.Policy, approv
 		return nil, errors.New("permission policy required")
 	}
 	r := &Runtime{
-		handlers:    make(map[string]Handler),
-		resolvers:   make(map[string]ResolveOperation),
+		entries:     make(map[string]Entry),
 		definitions: make([]llm.Tool, 0, len(entries)),
 		policy:      policy,
 		approve:     approve,
@@ -75,11 +73,11 @@ func NewRuntimeWithGrantStore(entries []Entry, policy *permission.Policy, approv
 	}
 	for _, entry := range entries {
 		name := entry.Definition.Function.Name
-		if name == "" || entry.Execute == nil || r.handlers[name] != nil {
+		_, exists := r.entries[name]
+		if name == "" || (entry.Execute == nil && entry.ExecuteWithKey == nil) || exists {
 			return nil, errors.New("invalid or duplicate tool")
 		}
-		r.handlers[name] = entry.Execute
-		r.resolvers[name] = entry.Resolve
+		r.entries[name] = entry
 		r.definitions = append(r.definitions, entry.Definition)
 	}
 	return r, nil
@@ -103,21 +101,40 @@ func (r *Runtime) Execute(ctx context.Context, call llm.Call) (string, error) {
 
 // ExecuteWithFormat changes only the failure observation representation.
 func (r *Runtime) ExecuteWithFormat(ctx context.Context, call llm.Call, format ResultFormat) (string, error) {
+	return r.execute(ctx, call, format, "")
+}
+
+func (r *Runtime) SupportsIdempotency(name string) bool {
+	return r.entries[name].ExecuteWithKey != nil
+}
+
+// ExecuteWithKey uses the same authorization path as ordinary execution.
+func (r *Runtime) ExecuteWithKey(ctx context.Context, call llm.Call, format ResultFormat, key string) (string, error) {
+	if key == "" {
+		return "", errors.New("idempotency key required")
+	}
+	return r.execute(ctx, call, format, key)
+}
+
+func (r *Runtime) execute(ctx context.Context, call llm.Call, format ResultFormat, idempotencyKey string) (string, error) {
 	if format != "" && format != TextResult && format != StructuredResult {
 		return "", errors.New("invalid tool result format")
 	}
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	handler := r.handlers[call.Function.Name]
-	if handler == nil {
+	name := call.Function.Name
+	entry, ok := r.entries[name]
+	if !ok {
 		return formatFailure(format, call, &Failure{Code: "UNKNOWN_TOOL", Message: "unknown tool"})
 	}
-	name := call.Function.Name
+	if (entry.ExecuteWithKey != nil) != (idempotencyKey != "") {
+		return "", errors.New("tool idempotency capability does not match execution key")
+	}
 	decision := r.policy.Decide(name)
 	var operation permission.Operation
 	if decision != permission.Allow && r.policy.HasResourceRules(name) {
-		if resolve := r.resolvers[name]; resolve != nil {
+		if resolve := entry.Resolve; resolve != nil {
 			op, err := resolve(call.Function.Arguments)
 			if err != nil {
 				return formatFailure(format, call, err)
@@ -175,11 +192,22 @@ func (r *Runtime) ExecuteWithFormat(ctx context.Context, call llm.Call, format R
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	result, err := handler(ctx, call.Function.Arguments)
+	var result string
+	var err error
+	if entry.ExecuteWithKey != nil {
+		result, err = entry.ExecuteWithKey(ctx, call.Function.Arguments, idempotencyKey)
+	} else {
+		result, err = entry.Execute(ctx, call.Function.Arguments)
+	}
 	if ctx.Err() != nil {
 		return "", ctx.Err()
 	}
 	if err != nil {
+		// A keyed handler error may leave an unknown outcome. Preserve the
+		// in-flight checkpoint rather than prompting a new logical operation.
+		if entry.ExecuteWithKey != nil {
+			return "", err
+		}
 		return formatFailure(format, call, err)
 	}
 	return result, nil

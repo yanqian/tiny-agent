@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="328" viewBox="0 0 800 328" role="img" aria-labelledby="title desc">
+  <title id="title">A session is reused across runs</title>
+  <desc id="desc">Each run works with its own history and tasks. Completed runs commit conversation history to the shared session. The session does not store run records.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
+    <marker id="back" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
+  </defs>
+  <rect width="800" height="328" rx="16" fill="#fafbfd"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#243247" text-anchor="middle" font-size="15">
+    <rect x="256" y="20" width="288" height="56" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+<text x="400" y="43.5" font-size="15">Session</text>
+<text x="400" y="62.5" font-size="12">Completed conversation history</text>
+    <rect x="34" y="166" width="354" height="140" rx="10" fill="none" stroke="#9aa5b5" stroke-dasharray="5 4"/>
+<text x="50" y="189" font-size="14" text-anchor="start" fill="#475569">Run A · working state</text>
+    <rect x="412" y="166" width="354" height="140" rx="10" fill="none" stroke="#9aa5b5" stroke-dasharray="5 4"/>
+<text x="428" y="189" font-size="14" text-anchor="start" fill="#475569">Run B · working state</text>
+    <rect x="53" y="219" width="145" height="55" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+<text x="125.5" y="242" font-size="15">Task 1</text>
+<text x="125.5" y="261" font-size="12">Own budget</text>
+    <rect x="224" y="219" width="145" height="55" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+<text x="296.5" y="242" font-size="15">Task 2</text>
+<text x="296.5" y="261" font-size="12">Follow-up</text>
+    <path d="M198 246H222" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <rect x="513" y="219" width="152" height="55" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+<text x="589" y="242" font-size="15">Task 1</text>
+<text x="589" y="261" font-size="12">Own budget</text>
+    <path d="M400 116V78" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M211 164V116H589V164" fill="none" stroke="#64748b" stroke-width="1.6" marker-start="url(#back)" marker-end="url(#arrow)"/>
+    <text x="400" y="144" font-size="12" fill="#475569">Load / commit</text>
+  </g>
+</svg>

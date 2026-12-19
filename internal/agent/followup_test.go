@@ -99,7 +99,17 @@ func TestFollowUpKeepsCompactionState(t *testing.T) {
 	q := &FollowUpQueue{}
 	calls := 0
 	aux := 0
+	var compactionPhases []ExecutionPhase
 	a := Agent{
+		Checkpoint: func(state RunState) error {
+			if state.ModelKind == "compaction" {
+				compactionPhases = append(compactionPhases, state.Phase)
+				if state.Phase == PhaseModelReturned && state.Compaction.Summary != "earlier evidence" {
+					t.Fatal("compaction result was not saved", state)
+				}
+			}
+			return nil
+		},
 		MaxSteps: 5,
 		FollowUp: q,
 		Tools:    tool.Demo(),
@@ -138,8 +148,14 @@ func TestFollowUpKeepsCompactionState(t *testing.T) {
 			}
 		}),
 	}
-	got, err := a.Run(context.Background(), "first")
+	got, state, err := a.RunWithState(context.Background(), "first")
 	if err != nil || got != "summary done" || calls != 5 || aux != 1 {
 		t.Fatalf("answer=%q calls=%d aux=%d err=%v", got, calls, aux, err)
+	}
+	if !reflect.DeepEqual(compactionPhases, []ExecutionPhase{PhaseModelCalling, PhaseModelReturned}) {
+		t.Fatal("unexpected compaction checkpoints", compactionPhases)
+	}
+	if state.Status != StatusCompleted || state.CurrentTask != (TaskState{ID: 2, Status: StatusCompleted, MaxModelCalls: 5, ModelCalls: 1, Step: 1}) || state.Compaction.Summary != "earlier evidence" || state.Compaction.Through == 0 {
+		t.Fatalf("unexpected final state: %+v", state)
 	}
 }

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="324" viewBox="0 0 800 324" role="img" aria-labelledby="title desc">
+  <title id="title">Same checkpoint, different effects</title>
+  <desc id="desc">In both crash windows, a tool_executing checkpoint exists with no observation. In A the ticket has not been committed; in B the ticket already exists.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
+    <marker id="back" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
+  </defs>
+  <rect width="800" height="324" rx="16" fill="#fafbfd"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#243247" text-anchor="middle" font-size="15">
+    <rect x="22" y="18" width="350" height="284" rx="10" fill="none" stroke="#9aa5b5" stroke-dasharray="5 4"/>
+<text x="38" y="41" font-size="14" text-anchor="start" fill="#475569">A · Exit before write</text>
+    <rect x="428" y="18" width="350" height="284" rx="10" fill="none" stroke="#9aa5b5" stroke-dasharray="5 4"/>
+<text x="444" y="41" font-size="14" text-anchor="start" fill="#475569">B · Exit after write</text>
+    <rect x="66" y="60" width="262" height="56" rx="7" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+<text x="197" y="83.5" font-size="15">tool_executing</text>
+<text x="197" y="102.5" font-size="12">Checkpoint saved</text>
+    <rect x="472" y="60" width="262" height="56" rx="7" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+<text x="603" y="83.5" font-size="15">tool_executing</text>
+<text x="603" y="102.5" font-size="12">Checkpoint saved</text>
+    <rect x="66" y="141" width="262" height="44" rx="7" fill="#f9e6e6" stroke="#c16b6b" stroke-width="1.5"/>
+<text x="197" y="168" font-size="15">Process exits</text>
+    <rect x="472" y="141" width="262" height="44" rx="7" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
+<text x="603" y="168" font-size="15">Ticket committed</text>
+    <path d="M197 116V139" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M603 116V139" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <rect x="66" y="249" width="262" height="38" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+<text x="197" y="273" font-size="14">No ticket · No observation</text>
+    <rect x="472" y="202" width="262" height="38" rx="7" fill="#f9e6e6" stroke="#c16b6b" stroke-width="1.5"/>
+<text x="603" y="226" font-size="15">Process exits</text>
+    <path d="M197 185V247" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M603 185V200" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <rect x="472" y="249" width="262" height="38" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+<text x="603" y="273" font-size="14">Ticket exists · No observation</text>
+    <path d="M603 240V247" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+  </g>
+</svg>

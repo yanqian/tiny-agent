@@ -1,0 +1,59 @@
+{
+  "id": "demo-6a",
+  "history": [
+    {
+      "role": "user",
+      "content": "Investigate demo-42. Look up its related metric and report how many requests failed."
+    },
+    {
+      "role": "assistant",
+      "content": "",
+      "tool_calls": [
+        {
+          "id": "call_AHHQROo3a80fcQFoAgSBsJn8",
+          "type": "function",
+          "function": {
+            "name": "read_incident",
+            "arguments": "{\"id\":\"demo-42\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "Checkout requests are failing for some users. Affected user count is unknown. Related metric: checkout_errors.",
+      "tool_call_id": "call_AHHQROo3a80fcQFoAgSBsJn8"
+    },
+    {
+      "role": "assistant",
+      "content": "",
+      "tool_calls": [
+        {
+          "id": "call_84ulHlhcIkm5ymjaMHJMWs6m",
+          "type": "function",
+          "function": {
+            "name": "read_metric",
+            "arguments": "{\"name\":\"checkout_errors\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "120 failed checkout requests in the last 5 minutes; this is a request count, not a unique user count.",
+      "tool_call_id": "call_84ulHlhcIkm5ymjaMHJMWs6m"
+    },
+    {
+      "role": "assistant",
+      "content": "The incident \"demo-42\" reports that checkout requests are failing for some users, although the exact affected user count is unknown. The related metric, \"checkout_errors,\" indicates that there were 120 failed checkout requests in the last 5 minutes."
+    },
+    {
+      "role": "user",
+      "content": "How many requests failed? Answer without calling tools."
+    },
+    {
+      "role": "assistant",
+      "content": "There were 120 failed checkout requests in the last 5 minutes."
+    }
+  ]
+}
