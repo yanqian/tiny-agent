@@ -234,7 +234,7 @@ We also keep recovery deliberately limited:
 
 See the [specification](../docs/specs/006-session-state-management.md) for the exact supported phases, Session restrictions and other recovery constraints.
 
-Our live experiments show that the agent can remember a completed conversation, continue selected interrupted executions, and safely recover the demonstrated keyed operations. These are observations from the synthetic demo, not a general crash-consistency guarantee. The full Phase 6E Go regression checks remain awaiting confirmation; see the research notes for the exact evidence.
+Our live experiments show that the agent can remember a completed conversation, continue selected interrupted executions, and safely recover the demonstrated keyed operations. These are observations from the synthetic demo, not a general crash-consistency guarantee. The final local regression checks and default-mode live smoke test also passed; see the research notes for the exact evidence.
 
 But saving conversation history raises another question.
 

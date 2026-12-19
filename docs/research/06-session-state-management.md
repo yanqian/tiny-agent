@@ -431,10 +431,10 @@ and fresh tool instances; a keyed checkpoint round trip, newly generated key
 on a not-yet-dispatched call, keyless in-flight refusal, removal of current
 keyed capability, permission recheck, and same-key payload conflict.
 The two live CLI experiments passed on 2026-12-18 (Singapore time), as
-reported by the author. The full Go formatting, test and vet checks have
-not yet been confirmed for the 6E implementation; this workspace does not
-have a Go compiler or gofmt. The successful CLI runs are not a substitute
-for those checks.
+reported by the author. Final Go formatting, tests, race tests and vet were
+later confirmed locally by the author on 2026-12-19; see the release-candidate
+validation below. The successful CLI runs alone are not a substitute for
+those checks.
 
 ### Observed experiment results (2026-12-18)
 
@@ -554,3 +554,72 @@ Checks confirmed complete tool-call/result correlation, matching Session and
 Run histories (excluding the system prompt), the final budgets, the ticket IDs,
 and the previously observed ticket-store SHA-256. These files provide final-state
 evidence alongside the original debug logs, not new live experiments or CI results.
+
+## Final release-candidate validation (2026-12-19)
+
+Source: author's local terminal output, Singapore time, on
+`part-6-session-state-management`. All eight packages reported cached
+success for both ordinary and race-enabled tests:
+
+```bash
+go fmt ./...
+go test ./...
+go test -race ./...
+go vet ./...
+git ls-files '*.go' -z | xargs -0 gofmt -l
+git status --short
+```
+
+Formatting, vet and gofmt-list checks produced no diagnostics. The working
+tree initially contained two Go formatting-only modifications. The author
+committed them, rebased onto documentation/sample-record commit
+`505836f`, and pushed `b1908b7`. The remote diff confirms only alignment
+in resume tests and removal of an extra blank line in the CLI. The local
+test results were cached; these are author-provided results, not new
+independently executed tests in the assistant workspace.
+
+### Default-mode live smoke test
+
+The author ran the original noninteractive flow without session,
+checkpoint, ticket or permission overrides:
+
+```bash
+go run ./cmd/tiny-agent -debug \
+  "Investigate demo-42 and look up its related metric."
+```
+
+Observed trace:
+
+```text
+step 1: model
+step 1: tool calls=1
+tool: read_incident
+  call_id="call_OwJ689AYtzwasVSxpZ8CDkuu" arguments="{\"id\":\"demo-42\"}"
+  observation[call_OwJ689AYtzwasVSxpZ8CDkuu]="Checkout requests are failing for some users. Affected user count is unknown. Related metric: checkout_errors."
+step 2: model
+step 2: tool calls=1
+tool: read_metric
+  call_id="call_VcGqhSvYYL1JTcIeZnKIkOmd" arguments="{\"name\":\"checkout_errors\"}"
+  observation[call_VcGqhSvYYL1JTcIeZnKIkOmd]="120 failed checkout requests in the last 5 minutes; this is a request count, not a unique user count."
+step 3: model
+step 3: tool calls=0
+The investigation of incident **demo-42** reveals that there are failures in checkout requests affecting an unknown number of users. The related metric indicates that there have been **120 failed checkout requests** in the last **5 minutes**. Please note that this request count does not represent unique users.
+```
+
+Result: PASS. The default trace retains the three-model/two-tool sequence
+and terminates normally. No session or checkpoint messages were emitted;
+this is not an independent before/after file-directory inspection. The
+answer preserves the observed metric and distinguishes failed requests from
+affected users. Model name and provider usage were not supplied.
+
+The author reviewed the article and diagrams. The archived JSON records
+and earlier recovery observations remain the evidence for recovery behavior;
+this is an additional regression smoke test. No further feature expansion
+is planned for Part 6. PR CI and publication remain pending.
+
+A limited pre-release scan of 52 changed files (including the release
+candidate documentation) found no matches for common OpenAI API key, GitHub
+token, AWS access-key or private-key patterns. The reviewed JSON samples
+contain only synthetic data. Relative links in the updated documentation
+resolved to repository files. This is not a comprehensive security or Git
+history audit.

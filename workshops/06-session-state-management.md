@@ -7,13 +7,13 @@ Companion to [Part 6](../articles/06-session-state-management.md). Start with se
 Go 1.26.1 or newer, a macOS/Linux shell, and `jq` for inspecting JSON. Save any local changes before switching versions.
 
 ```bash
-git fetch origin
-git switch --detach origin/part-6-session-state-management
+git fetch origin --tags
+git switch --detach v0.6.0
 go test ./...
 go vet ./...
 ```
 
-This workshop currently uses the Part 6 development branch; the v0.6.0 tag is not published yet. For a fresh clone and API configuration, see [Workshop 01](01-agent-loop.md). Set OPENAI_API_KEY and OPENAI_MODEL in your environment. Live requests may incur charges.
+Use the v0.6.0 tag for the frozen Part 6 implementation. For a fresh clone and API configuration, see [Workshop 01](01-agent-loop.md). Set OPENAI_API_KEY and OPENAI_MODEL in your environment. Live requests may incur charges.
 
 Build once, then run the executable in a new scratch directory:
 
