@@ -1,6 +1,6 @@
 # 007 — Start with tool-driven Memory
 
-Status: starting direction confirmed; validation pending.
+Status: starting direction confirmed; three 7A live experiments passed on 2026-12-19. Deterministic regression confirmation pending.
 
 Question: How can an Agent reuse durable information without continuing the same Session or loading all historical conversations?
 
@@ -12,4 +12,4 @@ Why: This exercises memory independently of session continuity and requires neit
 
 Consequences: The model can choose unsuitable memories or miss useful ones; origin is a claim rather than verified provenance. A write is an independent persistent side effect, not a session commit or safe replay. All-memory injection consumes context budget and does not provide strong isolation from untrusted content. Validate explicit persistence first, then autonomous writing and lifecycle operations. Defer search, consolidation and background processing until evidence justifies them.
 
-Evidence plan: [7A research notes](../research/07-memory-lifecycle.md#phase-7a--memory-persistence), [specification](../specs/007-memory-lifecycle.md).
+Evidence: the [observed 7A results](../research/07-memory-lifecycle.md#observed-live-experiments-2026-12-19) show an explicit save and a separate Session using that preference, while the no-memory control did not. Both investigation runs used the same two tools and three model calls. Evidence plan: [7A research notes](../research/07-memory-lifecycle.md#phase-7a--memory-persistence), [specification](../specs/007-memory-lifecycle.md).

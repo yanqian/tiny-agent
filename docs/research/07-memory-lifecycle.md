@@ -42,7 +42,108 @@ Expected: the first run dispatches `save_memory` and saves the preference; the s
 
 Prepared deterministic tests cover store round trip and write failure, malformed data and invalid arguments, authorization, memory visibility after a write, cross-session injection, original history/checkpoint isolation, context-budget accounting and refusal to resume an unkeyed pending memory write.
 
-Validation status: the implementation workspace does not have the Go toolchain (the executable named go is not the Go compiler; gofmt is absent). The requested go fmt, go test, race tests and go vet checks could not execute. Author/CI validation and live experiments remain pending.
+Validation status: the implementation workspace does not have the Go toolchain (the executable named go is not the Go compiler; gofmt is absent). The requested go fmt, go test, race tests and go vet checks could not execute. Author/CI deterministic validation remains pending; the author supplied three successful live experiments below.
+
+### Observed live experiments (2026-12-19)
+
+The author ran the three commands above in `part-7-memory-lifecycle` after the 7A implementation commit `0cb86ff`. The results below are from the supplied terminal output, not a new run in the assistant workspace. Model version and token usage were not supplied.
+
+**Experiment 1 — explicit write (memory-a):**
+
+```text
+memory: loaded=0
+session: id="memory-a" restored_messages=0
+step 1: model
+step 1: tool calls=1
+tool: save_memory
+  call_id="call_AR3Eru2oDR850QQq8kl3GWvp" arguments="{\"content\":\"Incident reports should use the following headings: Impact, Evidence, and Unknowns. Each report should end with Review Code: CEDAR-27.\",\"origin\":\"user_requested\"}"
+  observation[call_AR3Eru2oDR850QQq8kl3GWvp]="Saved memory QM43DU7P3QBTEY7BTF7UBIICAZ"
+step 2: model
+step 2: tool calls=0
+session: id="memory-a" saved_messages=4
+I've remembered that your incident reports should include the headings: Impact, Evidence, and Unknowns, and should end with Review Code: CEDAR-27.
+```
+
+`jq . .tiny-agent/memory.json` returned:
+
+```json
+[
+  {
+    "id": "QM43DU7P3QBTEY7BTF7UBIICAZ",
+    "content": "Incident reports should use the following headings: Impact, Evidence, and Unknowns. Each report should end with Review Code: CEDAR-27.",
+    "origin": "user_requested",
+    "created_at": "2026-12-19T13:41:32.695276Z"
+  }
+]
+```
+
+**Experiment 2 — control, memory disabled (memory-b):**
+
+```text
+session: id="memory-b" restored_messages=0
+step 1: model
+step 1: tool calls=1
+tool: read_incident
+  call_id="call_1ByhHXGtjcp7nCFXwghColnE" arguments="{\"id\":\"demo-42\"}"
+  observation[call_1ByhHXGtjcp7nCFXwghColnE]="Checkout requests are failing for some users. Affected user count is unknown. Related metric: checkout_errors."
+step 2: model
+step 2: tool calls=1
+tool: read_metric
+  call_id="call_JMR8QB38oys05IemndH3zTG9" arguments="{\"name\":\"checkout_errors\"}"
+  observation[call_JMR8QB38oys05IemndH3zTG9]="120 failed checkout requests in the last 5 minutes; this is a request count, not a unique user count."
+step 3: model
+step 3: tool calls=0
+session: id="memory-b" saved_messages=6
+```
+
+The report used Incident Description, Affected User Count, Related Metric, and Summary. It accurately reported 120 failed requests in the last five minutes and unknown affected user count; it did not include CEDAR-27.
+
+**Experiment 3 — memory enabled (memory-c), same user input:**
+
+```text
+memory: loaded=1
+session: id="memory-c" restored_messages=0
+step 1: model
+step 1: tool calls=1
+tool: read_incident
+  call_id="call_KKq6Q8T0sC6JgVLqz2Wqbfl4" arguments="{\"id\":\"demo-42\"}"
+  observation[call_KKq6Q8T0sC6JgVLqz2Wqbfl4]="Checkout requests are failing for some users. Affected user count is unknown. Related metric: checkout_errors."
+step 2: model
+step 2: tool calls=1
+tool: read_metric
+  call_id="call_D09sI7N3WPrnnQGlO5uDcVgk" arguments="{\"name\":\"checkout_errors\"}"
+  observation[call_D09sI7N3WPrnnQGlO5uDcVgk]="120 failed checkout requests in the last 5 minutes; this is a request count, not a unique user count."
+step 3: model
+step 3: tool calls=0
+session: id="memory-c" saved_messages=6
+Here's the incident report for demo-42 using your preferred format:
+
+### Impact
+Checkout requests are failing for some users, with a total of 120 failed checkout requests recorded in the last 5 minutes. The affected user count is unknown.
+
+### Evidence
+- Metric Name: checkout_errors
+- Total Failed Requests: 120
+- Time Window: Last 5 minutes
+
+### Unknowns
+- The exact number of affected users is unknown.
+
+Review Code: CEDAR-27
+```
+
+| Observed | Explicit save | Control | Memory enabled |
+| --- | ---: | ---: | ---: |
+| Restored conversation messages | 0 | 0 | 0 |
+| Loaded memories | 0 | Disabled | 1 |
+| Model calls | 2 | 3 | 3 |
+| Tool calls | 1 | 2 | 2 |
+| save_memory calls | 1 | 0 | 0 |
+| Saved session messages | 4 | 6 | 6 |
+| Preferred three report headings used | N/A | No | Yes |
+| CEDAR-27 in final reply | Yes | No | Yes |
+
+Result: all three live experiments met their intended acceptance criteria. The memory-enabled run used the saved preference in an independent Session, whereas the control did not. Both investigation runs executed the same two tools and made three model calls. The enabled run did not issue another save_memory call. These traces do not establish token-cost equivalence, general memory quality, autonomous writing, or deduplication across arbitrary semantic equivalents. The memory file was inspected after experiment 1, not re-inspected after experiments 2–3. No explicit context budget was used in these live runs; the deterministic regression suite and formatting checks still need confirmation.
 
 ### Open questions
 

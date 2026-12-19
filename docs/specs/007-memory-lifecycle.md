@@ -1,6 +1,6 @@
 # Part 7A — Memory Persistence
 
-Status: implementation prepared; deterministic tests and live experiments require verification.
+Status: implemented; all three 7A live experiments passed on 2026-12-19. Author/CI confirmation of deterministic regression and formatting checks remains pending. See [observed results](../research/07-memory-lifecycle.md#observed-live-experiments-2026-12-19).
 
 ## Scope
 
