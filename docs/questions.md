@@ -111,6 +111,8 @@ Part 5 已发布 v0.5.0。已勾选项目仅代表当前最小实现的研究范
 
 ## 07. Memory Lifecycle
 
+7A 研究范围：显式记忆写入、跨 Session 使用、临时 Context 注入与预算；先复用 Tool Runtime 和本地 JSON。7B 自主判断、7C 更新与删除仍待实验。见 [研究记录](research/07-memory-lifecycle.md) 与 [规格](specs/007-memory-lifecycle.md)。
+
 - [ ] Working Memory 和 Long-term Memory 有什么区别？
 - [ ] Context Compaction 和 Memory Consolidation 有什么区别？
 - [ ] Agent 如何判断哪些信息值得长期保存？

@@ -1,0 +1,112 @@
+package memory
+
+import (
+	"crypto/rand"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+)
+
+// Origin is the model's stated reason for saving, not proof of user consent.
+type Origin string
+
+const (
+	UserRequested Origin = "user_requested"
+	AgentInferred Origin = "agent_inferred"
+)
+
+func (o Origin) Valid() bool {
+	return o == UserRequested || o == AgentInferred
+}
+
+type Memory struct {
+	ID        string    `json:"id"`
+	Content   string    `json:"content"`
+	Origin    Origin    `json:"origin"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+// Store holds a workspace's memories for one sequential writer. The caller
+// shares this instance between the agent and the save_memory handler.
+type Store struct {
+	path    string
+	records []Memory
+}
+
+// Load opens the existing store, or returns an empty store without creating
+// a file. Malformed data is rejected rather than silently replaced.
+func Load(path string) (*Store, error) {
+	s := &Store{path: path, records: []Memory{}}
+	data, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return s, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("read memory: %w", err)
+	}
+	if err := json.Unmarshal(data, &s.records); err != nil {
+		return nil, fmt.Errorf("decode memory: %w", err)
+	}
+	if s.records == nil {
+		return nil, errors.New("memory store must be a JSON array")
+	}
+	seen := make(map[string]bool)
+	for _, record := range s.records {
+		if record.ID == "" || seen[record.ID] || strings.TrimSpace(record.Content) == "" ||
+			!record.Origin.Valid() || record.CreatedAt.IsZero() {
+			return nil, errors.New("invalid saved memory")
+		}
+		seen[record.ID] = true
+	}
+	return s, nil
+}
+
+func (s *Store) Records() []Memory {
+	return slices.Clone(s.records)
+}
+
+// Add creates one independent record and makes it visible only after the
+// file replacement succeeds. No semantic deduplication or replay guarantee.
+func (s *Store) Add(content string, origin Origin) (Memory, error) {
+	content = strings.TrimSpace(content)
+	if content == "" || !origin.Valid() {
+		return Memory{}, errors.New("nonempty content and valid origin required")
+	}
+	record := Memory{
+		ID:        rand.Text(),
+		Content:   content,
+		Origin:    origin,
+		CreatedAt: time.Now().UTC(),
+	}
+	next := append(slices.Clone(s.records), record)
+	data, err := json.MarshalIndent(next, "", "  ")
+	if err != nil {
+		return Memory{}, err
+	}
+	dir := filepath.Dir(s.path)
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return Memory{}, err
+	}
+	file, err := os.CreateTemp(dir, ".memory-*")
+	if err != nil {
+		return Memory{}, err
+	}
+	defer os.Remove(file.Name())
+	if _, err := file.Write(append(data, '\n')); err != nil {
+		file.Close()
+		return Memory{}, err
+	}
+	if err := file.Close(); err != nil {
+		return Memory{}, err
+	}
+	if err := os.Rename(file.Name(), s.path); err != nil {
+		return Memory{}, err
+	}
+	s.records = next
+	return record, nil
+}

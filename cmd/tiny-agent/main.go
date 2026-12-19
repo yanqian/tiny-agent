@@ -15,6 +15,7 @@ import (
 	"tiny-agent/internal/checkpoint"
 	"tiny-agent/internal/contextmanager"
 	"tiny-agent/internal/llm"
+	"tiny-agent/internal/memory"
 	"tiny-agent/internal/permission"
 	"tiny-agent/internal/session"
 	"tiny-agent/internal/tool"
@@ -33,6 +34,7 @@ func run() error {
 	enableCheckpoint := flag.Bool("checkpoint", false, "save local execution checkpoints (synthetic data only)")
 	ticketDemo := flag.Bool("ticket-demo", false, "enable the persistent synthetic create_ticket tool")
 	ticketCrash := flag.String("ticket-crash", "", "synthetic abrupt exit at before-write or after-write")
+	enableMemory := flag.Bool("memory", false, "load and save local workspace memory (synthetic data only)")
 	sessionID := flag.String("session", "", "continue a local conversation by session ID")
 	steps := flag.Int("steps", 8, "maximum model calls per task")
 	permissionMode := flag.String("permission", "demo", "demo tool policy: demo, incident-only, incident-42-only, deny-all, approval")
@@ -95,6 +97,9 @@ func run() error {
 		allowed := []string{"read_incident", "read_metric"}
 		if *ticketDemo {
 			allowed = append(allowed, "create_ticket")
+		}
+		if *enableMemory {
+			allowed = append(allowed, "save_memory")
 		}
 		access = permission.NewPolicy(allowed...)
 	case "incident-only":
@@ -160,6 +165,15 @@ func run() error {
 		}
 		entries = append(entries, entry)
 	}
+	var memories *memory.Store
+	if *enableMemory {
+		memories, err = memory.Load(".tiny-agent/memory.json")
+		if err != nil {
+			return err
+		}
+		entries = append(entries, tool.SaveMemory(memories))
+		fmt.Fprintf(os.Stderr, "memory: loaded=%d\n", len(memories.Records()))
+	}
 	if *toolDelay > 0 {
 		entries = delayTools(entries, *toolDelay)
 	}
@@ -200,6 +214,7 @@ func run() error {
 		Context:        manager,
 		Compact:        *compact,
 		Permission:     access,
+		Memory:         memories,
 		Trace:          func(s string) { fmt.Fprintln(os.Stderr, s) },
 	}
 	if *enableCheckpoint || *resumeID != "" {

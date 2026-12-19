@@ -9,6 +9,7 @@ import (
 
 	"tiny-agent/internal/contextmanager"
 	"tiny-agent/internal/llm"
+	"tiny-agent/internal/memory"
 	"tiny-agent/internal/permission"
 	"tiny-agent/internal/session"
 	"tiny-agent/internal/tool"
@@ -48,6 +49,8 @@ type Agent struct {
 	OnTaskComplete func(answer string)
 	// Session is optional and updated only after a successful run.
 	Session *session.Session
+	// Memory is an optional workspace store, separate from original history.
+	Memory *memory.Store
 	// Checkpoint optionally saves a detached state snapshot synchronously.
 	// A write failure stops the run before any further operations.
 	Checkpoint func(RunState) error
@@ -153,12 +156,15 @@ tasks:
 				return "", err
 			}
 			appendSteering(a.Steering.drain())
-			messages := state.History
+			messages, err := a.memoryContext(state.History)
+			if err != nil {
+				return "", fmt.Errorf("build memory context: %w", err)
+			}
 			if a.Context != nil {
 				if a.Compact {
 					before := state.Compaction.Through
 					compactionCalled := false
-					messages, state.Compaction, err = a.Context.BuildCompact(ctx, state.History, definitions, state.Compaction, func(ctx context.Context, request []llm.Message) (string, error) {
+					messages, state.Compaction, err = a.Context.BuildCompact(ctx, messages, definitions, state.Compaction, func(ctx context.Context, request []llm.Message) (string, error) {
 						// Leave one model call for the main loop after compaction.
 						if task.ModelCalls+1 >= task.MaxModelCalls {
 							return "", ErrBudget
@@ -201,7 +207,7 @@ tasks:
 						}
 					}
 				} else {
-					messages, err = a.Context.Build(state.History, definitions)
+					messages, err = a.Context.Build(messages, definitions)
 				}
 				if err != nil {
 					return "", fmt.Errorf("build context at step %d: %w", task.Step, err)
