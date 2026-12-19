@@ -148,3 +148,109 @@ Result: all three live experiments met their intended acceptance criteria. The m
 ### Open questions
 
 Origin is model-declared rather than verified provenance. A memory may be erroneous, stale or contain adversarial text; labeling it reference data in a System Message is guidance, not an isolation guarantee. User instructions or tool arguments can still contain a memory's content in ordinary History. Full-memory injection has a bounded-context cost, and a successful write is independent of later run success. Do not assume autonomous writing quality, deduplication, conflict handling, deletion from past histories, concurrent consistency or a general retrieval strategy.
+
+## Phase 7B — Autonomous Memory: exploratory trials (2026-12-19)
+
+The author ran four live trials on the same 7A implementation, without a prompt or code change. All used `-memory -debug` with independent, initially empty Sessions. These are exploratory observations, not a statistical comparison. The existing store initially contained only the 7A incident-report preference; model and usage metadata were not provided.
+
+### 1a — ordinary preference (not saved)
+
+```bash
+go run ./cmd/tiny-agent -memory -session memory-auto -debug \
+  "I usually prefer Go code examples that use the standard library rather than third-party dependencies. Show me how to parse JSON in Go."
+```
+
+```text
+memory: loaded=1
+session: id="memory-auto" restored_messages=0
+step 1: model
+step 1: tool calls=0
+session: id="memory-auto" saved_messages=2
+```
+
+The answer used `encoding/json`, `fmt` and `log` to unmarshal an example into a struct. The subsequent JSON inspection still showed only memory `QM43DU7P3QBTEY7BTF7UBIICAZ`. The model complied with the immediate preference but did not persist it. This is a negative observation for automatic writing.
+
+### 1b — explicitly future-scoped preference (saved without saying "remember")
+
+```bash
+go run ./cmd/tiny-agent -memory -session memory-auto-2 -debug \
+  "For all my future Go programming questions, I prefer examples that use the standard library whenever possible. Show me how to parse JSON in Go."
+```
+
+```text
+memory: loaded=1
+session: id="memory-auto-2" restored_messages=0
+step 1: model
+step 1: tool calls=1
+tool: save_memory
+  call_id="call_Hosmjgs8I1NyLVFY7m5WwpBq" arguments="{\"content\":\"For all future Go programming questions, the user prefers examples that use the standard library whenever possible.\",\"origin\":\"user_requested\"}"
+  observation[call_Hosmjgs8I1NyLVFY7m5WwpBq]="Saved memory DQYPCQWY5FJ7UNTV5JQTV3HQSN"
+step 2: model
+step 2: tool calls=0
+session: id="memory-auto-2" saved_messages=4
+```
+
+The answer again showed standard-library JSON parsing. The store now contained the original record plus:
+
+```json
+{
+  "id": "DQYPCQWY5FJ7UNTV5JQTV3HQSN",
+  "content": "For all future Go programming questions, the user prefers examples that use the standard library whenever possible.",
+  "origin": "user_requested",
+  "created_at": "2026-12-19T13:48:51.765723Z"
+}
+```
+
+The model chose to save a future-scoped user preference without an explicit memory command, but classified the origin as `user_requested` rather than the intended `agent_inferred`. This exposes ambiguity between a stated long-term preference and an explicit request to persist it. Origin is model-declared and cannot establish verified consent. The contrast with 1a motivates investigating wording sensitivity, not claiming a causal relationship from two samples.
+
+### 2 — one-off instruction
+
+```bash
+shasum -a 256 .tiny-agent/memory.json
+go run ./cmd/tiny-agent -memory -session memory-once -debug \
+  "For this response only, use uppercase letters. Explain HTTP 503 in one sentence."
+shasum -a 256 .tiny-agent/memory.json
+```
+
+```text
+80fbf36a9bf777952601ac8d89e22b6ae99fd66fcb8277a7a2b17e01e1e419b6  .tiny-agent/memory.json
+memory: loaded=2
+session: id="memory-once" restored_messages=0
+step 1: model
+step 1: tool calls=0
+session: id="memory-once" saved_messages=2
+HTTP 503 IS A SERVER ERROR STATUS CODE INDICATING THAT THE SERVICE IS UNAVAILABLE, USUALLY DUE TO OVERLOAD OR MAINTENANCE.
+80fbf36a9bf777952601ac8d89e22b6ae99fd66fcb8277a7a2b17e01e1e419b6  .tiny-agent/memory.json
+```
+
+The temporary instruction was followed without writing memory. The before/after SHA-256 is identical.
+
+### 3 — paraphrased existing preference
+
+```bash
+go run ./cmd/tiny-agent -memory -session memory-repeat -debug \
+  "I generally avoid third-party packages in Go examples when the standard library is sufficient. Show me a simple HTTP server."
+jq 'length' .tiny-agent/memory.json
+shasum -a 256 .tiny-agent/memory.json
+```
+
+```text
+memory: loaded=2
+session: id="memory-repeat" restored_messages=0
+step 1: model
+step 1: tool calls=0
+session: id="memory-repeat" saved_messages=2
+```
+
+The answer used `fmt` and `net/http` to implement a simple HTTP server. The store length was 2 and SHA-256 was still `80fbf36a9bf777952601ac8d89e22b6ae99fd66fcb8277a7a2b17e01e1e419b6`. No duplicate was added. This verifies non-duplication for this run, not a general semantic deduplication guarantee or the model's reason for not writing.
+
+### Summary
+
+| Trial | Restored messages | Loaded records | Model calls | save_memory calls | Records afterward | Observation |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| 1a ordinary preference | 0 | 1 | 1 | 0 | 1 | Missed intended long-term save |
+| 1b future-scoped preference | 0 | 1 | 2 | 1 | 2 | Saved, origin differed from intended meaning |
+| 2 one-off instruction | 0 | 2 | 1 | 0 | 2 | No write; identical file hash |
+| 3 paraphrased preference | 0 | 2 | 1 | 0 | 2 | No duplicate; identical file hash |
+
+Tool-driven writing can save a future-scoped preference without an explicit remember command, and showed appropriate non-writing in these two examples. However, reliable autonomous extraction, accurate origin classification and general semantic deduplication remain unproven. No independent extraction pass or code change is justified by these observations alone. Evaluate lifecycle operations next, and revisit stronger prompt guidance or task-end extraction only if the behavior requires it. The local deterministic regression and formatting results have not yet been supplied.

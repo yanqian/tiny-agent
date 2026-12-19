@@ -5,6 +5,6 @@
 - [004 — Input routing and execution lifecycle](004-steering-interruptions.md)：采用显式路由、双队列、安全检查点、双层循环及原子退出。
 - [005 — Authorization at the runtime boundary](005-permission-security.md)：采用确定性执行授权、精确参数授权生命周期及撤销边界。
 - [006 — Persist completed conversation history first](006-session-state-management.md)：6A–6E 已验证：完成态 Session、Run State、操作级 Checkpoint、受限恢复和调用级幂等键。
-- [007 — Start with tool-driven Memory](007-memory-lifecycle.md)：7A 设计方向已确认，三次真实实验通过；确定性回归验证待确认。
+- [007 — Start with tool-driven Memory](007-memory-lifecycle.md)：7A 设计方向已确认，三次真实实验通过；7B 已记录四次探索性实验与局限；确定性回归验证待确认。
 
 未来采用编号记录状态、问题、方案、取舍、决定及验证证据；研究中的候选方案保留在研究笔记。
