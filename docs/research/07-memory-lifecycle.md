@@ -430,4 +430,33 @@ The same tool-driven lifecycle supports changing and removing durable informatio
 
 The author approved the guard after trial 4. `Store.Update` now returns the existing record with a false changed flag when the content (after trimming input) and origin match exactly. It skips file replacement and preserves both timestamps; `save_memory` returns `Unchanged memory <id>`. A different origin or content remains a real update. Permission checks and replay restrictions are unchanged. No additional semantic deduplication is introduced.
 
-Prepared deterministic coverage checks unchanged legacy and updated records, byte-identical files, origin-only changes, and an unchanged update via the existing Runtime after deleting another record, including denial before dispatch. The original trial remains a partial pass; the guard's local regression and controlled live verification are pending.
+Prepared deterministic coverage checks unchanged legacy and updated records, byte-identical files, origin-only changes, and an unchanged update via the existing Runtime after deleting another record, including denial before dispatch. The original trial remains a partial pass; local deterministic regression and formatting confirmation remain pending.
+
+#### Controlled no-op retest (2026-12-19)
+
+The first attempted retest (`memory-noop`) ran the old implementation, `12507b9`, rather than the new guard. Its identical update returned `Updated memory DQYPCQWY5FJ7UNTV5JQTV3HQSN` and changed the SHA-256 from `f3885d78317635c4b89d56e412692e25235224bcb341446732505bb60001143b` to `35b98105198c3511bf020f1ebcf0b618b18045a43d31eaa77b1a4a0cc7656f05`. A local modification to `internal/tool/memory_test.go` had blocked the fast-forward pull. The author then synchronized to `1cef277` and ran the same controlled request in a fresh Session.
+
+```bash
+shasum -a 256 .tiny-agent/memory.json
+go run ./cmd/tiny-agent -memory -session memory-noop-2 -debug \
+  "Use save_memory exactly once with id DQYPCQWY5FJ7UNTV5JQTV3HQSN, content 'For all future Go programming questions, the user prefers well-maintained third-party libraries when they substantially simplify the code. Do not default to the standard library just because it is available.', and origin 'user_requested'."
+shasum -a 256 .tiny-agent/memory.json
+```
+
+```text
+35b98105198c3511bf020f1ebcf0b618b18045a43d31eaa77b1a4a0cc7656f05  .tiny-agent/memory.json
+memory: loaded=1
+session: id="memory-noop-2" restored_messages=0
+step 1: model
+step 1: tool calls=1
+tool: save_memory
+  call_id="call_TxYCqt22vuEvVkOTY20iG3yh"
+  arguments={"id":"DQYPCQWY5FJ7UNTV5JQTV3HQSN","content":"For all future Go programming questions, the user prefers well-maintained third-party libraries when they substantially simplify the code. Do not default to the standard library just because it is available.","origin":"user_requested"}
+  observation="Unchanged memory DQYPCQWY5FJ7UNTV5JQTV3HQSN"
+step 2: model
+step 2: tool calls=0
+session: id="memory-noop-2" saved_messages=4
+35b98105198c3511bf020f1ebcf0b618b18045a43d31eaa77b1a4a0cc7656f05  .tiny-agent/memory.json
+```
+
+The reply confirmed that the record already contained the same information and was unchanged. **Pass:** one authorized update call returned an unchanged observation, and the file hashes matched, providing evidence that persisted content and timestamps were preserved. The earlier old-version attempt is not a failure of the new guard. The combined deletion-and-redundant-update scenario was not rerun with two real model-driven operations; the controlled retest isolates the same-value update path and does not demonstrate general semantic deduplication or that the model avoids redundant calls. The 7C lifecycle experiments and controlled guard retest are recorded; full local Go regression and formatting confirmation are still pending.
