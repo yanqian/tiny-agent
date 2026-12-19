@@ -165,7 +165,7 @@ func TestResumeRejectsUnsafeBatch(t *testing.T) {
 		}
 	}
 	a := Agent{
-		Tools: entries,
+		Tools:      entries,
 		Checkpoint: func(RunState) error { t.Fatal("unexpected checkpoint write"); return nil },
 		Model: fake(func(context.Context, []llm.Message, []llm.Tool) (llm.Message, error) {
 			t.Fatal("unexpected model call")
@@ -219,7 +219,7 @@ func TestResumeRejectsExistingSession(t *testing.T) {
 			{Role: "user", Content: "newer conversation"},
 			{Role: "assistant", Content: "done"},
 		}},
-		Tools: tool.Demo(),
+		Tools:      tool.Demo(),
 		Checkpoint: func(RunState) error { t.Fatal("unexpected checkpoint write"); return nil },
 		Model: fake(func(context.Context, []llm.Message, []llm.Tool) (llm.Message, error) {
 			t.Fatal("unexpected model call")

@@ -130,7 +130,6 @@ func delayTools(entries []tool.Entry, delay time.Duration) []tool.Entry {
 	return result
 }
 
-
 // Both ordinary and keyed dispatch preserve the existing cancellable delay.
 func waitToolDelay(ctx context.Context, delay time.Duration) error {
 	timer := time.NewTimer(delay)
