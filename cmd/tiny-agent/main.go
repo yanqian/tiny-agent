@@ -99,7 +99,7 @@ func run() error {
 			allowed = append(allowed, "create_ticket")
 		}
 		if *enableMemory {
-			allowed = append(allowed, "save_memory")
+			allowed = append(allowed, "save_memory", "delete_memory")
 		}
 		access = permission.NewPolicy(allowed...)
 	case "incident-only":
@@ -171,7 +171,7 @@ func run() error {
 		if err != nil {
 			return err
 		}
-		entries = append(entries, tool.SaveMemory(memories))
+		entries = append(entries, tool.SaveMemory(memories), tool.DeleteMemory(memories))
 		fmt.Fprintf(os.Stderr, "memory: loaded=%d\n", len(memories.Records()))
 	}
 	if *toolDelay > 0 {

@@ -15,3 +15,13 @@ Consequences: The model can choose unsuitable memories or miss useful ones; orig
 Evidence: the [observed 7A results](../research/07-memory-lifecycle.md#observed-live-experiments-2026-12-19) show an explicit save and a separate Session using that preference, while the no-memory control did not. Both investigation runs used the same two tools and three model calls. Evidence plan: [7A research notes](../research/07-memory-lifecycle.md#phase-7a--memory-persistence), [specification](../specs/007-memory-lifecycle.md).
 
 Follow-up evidence: [7B exploratory trials](../research/07-memory-lifecycle.md#phase-7b--autonomous-memory-exploratory-trials-2026-12-19) show that tool-driven saving is possible without an explicit remember command, but may be missed and origin classification can differ from the intended meaning. The temporary and paraphrased preference trials did not write; SHA-256 stayed unchanged. These limited runs do not establish autonomous writing or deduplication reliability. No change to the implementation was made for the trials.
+
+## Phase 7C — Explicit record lifecycle
+
+Question: When a user changes a durable preference or asks to forget information, how can the Agent manage conflicting records without a separate consolidation system?
+
+Decision (author-confirmed): allow `save_memory` to update an existing ID; expose a separate `delete_memory(id)` tool. Continue supplying all current records as context data. The model decides which memory is relevant and which changes are durable, and Store performs the exact operation or refuses an unknown ID. Preserve identity and creation timestamp, set updated_at only after an update, and retain compatibility with earlier JSON.
+
+Why: stable record identity, tool authorization and atomic replacement already exist. No additional manager, retrieval pass or background consolidation is required for these experiments.
+
+Consequences: prompt guidance differentiates temporary exceptions and user-requested deletion, but model behavior is not verified authorization. Memory deletion is not historical data erasure, no operation guarantees semantic conflict resolution, and unkeyed mutations remain non-replay-safe. See [7C specification](../specs/007-memory-lifecycle.md#part-7c--memory-lifecycle) and [experiment plan](../research/07-memory-lifecycle.md#phase-7c--memory-lifecycle).

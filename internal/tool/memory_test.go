@@ -2,7 +2,9 @@ package tool
 
 import (
 	"context"
+	"fmt"
 	"os"
+	"reflect"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -48,7 +50,8 @@ func TestSaveMemoryPermissionAndValidation(t *testing.T) {
 		`{"content":" ","origin":"user_requested"}`,
 		`{"content":"Prefer Go.","origin":"unknown"}`,
 		`{"content":"x","content":"y","origin":"user_requested"}`,
-		`{"content":"x","origin":"user_requested","id":"injected"}`,
+		`{"content":"x","origin":"user_requested","id":""}`,
+		`{"content":"x","origin":"user_requested","unknown":"injected"}`,
 		`{"content":"x","origin":"user_requested"} {}`,
 	} {
 		invalid := call
@@ -63,5 +66,64 @@ func TestSaveMemoryPermissionAndValidation(t *testing.T) {
 	if err != nil || len(records) != 1 || !strings.Contains(result, records[0].ID) ||
 		records[0].Content != "Prefer Go." || records[0].Origin != memory.UserRequested {
 		t.Fatalf("result=%q records=%+v err=%v", result, records, err)
+	}
+}
+
+func TestMemoryUpdateDeletePermissionAndIdentity(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "memory.json")
+	store, err := memory.Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := store.Add("old", memory.UserRequested)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := store.Add("other", memory.AgentInferred)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries := []Entry{SaveMemory(store), DeleteMemory(store)}
+	if entries[1].ReplaySafe || entries[1].ExecuteWithKey != nil {
+		t.Fatal("delete must not be replay safe")
+	}
+	update := llm.Call{Function: llm.Function{Name: "save_memory", Arguments: fmt.Sprintf(`{"id":%q,"content":"new","origin":"user_requested"}`, a.ID)}}
+	remove := llm.Call{Function: llm.Function{Name: "delete_memory", Arguments: fmt.Sprintf(`{"id":%q}`, b.ID)}}
+	ctx := context.Background()
+	denied, err := NewRestrictedRuntime(entries, permission.NewPolicy())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer denied.Close()
+	before := store.Records()
+	for _, call := range []llm.Call{update, remove} {
+		result, err := denied.ExecuteWithFormat(ctx, call, StructuredResult)
+		if err != nil || !strings.Contains(result, "PERMISSION_DENIED") || !reflect.DeepEqual(store.Records(), before) {
+			t.Fatalf("denial result=%q err=%v", result, err)
+		}
+	}
+	allowed, err := NewRestrictedRuntime(entries, permission.NewPolicy("save_memory", "delete_memory"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer allowed.Close()
+	for _, call := range []llm.Call{
+		{Function: llm.Function{Name: "save_memory", Arguments: `{"id":"missing","content":"new","origin":"user_requested"}`}},
+		{Function: llm.Function{Name: "delete_memory", Arguments: `{"id":"missing"}`}},
+	} {
+		result, err := allowed.ExecuteWithFormat(ctx, call, StructuredResult)
+		if err != nil || !strings.Contains(result, "MEMORY_NOT_FOUND") || !reflect.DeepEqual(store.Records(), before) {
+			t.Fatalf("unknown ID result=%q err=%v", result, err)
+		}
+	}
+	result, err := allowed.ExecuteWithFormat(ctx, update, StructuredResult)
+	updated := store.Records()
+	if err != nil || result != "Updated memory "+a.ID || len(updated) != 2 ||
+		updated[0].ID != a.ID || updated[0].Content != "new" || !reflect.DeepEqual(updated[1], b) {
+		t.Fatalf("update result=%q records=%+v err=%v", result, updated, err)
+	}
+	result, err = allowed.ExecuteWithFormat(ctx, remove, StructuredResult)
+	if err != nil || result != "Deleted memory "+b.ID || !reflect.DeepEqual(store.Records(), updated[:1]) {
+		t.Fatalf("delete result=%q records=%+v err=%v", result, store.Records(), err)
 	}
 }

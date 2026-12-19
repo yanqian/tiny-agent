@@ -22,3 +22,17 @@ No updates, deletion, duplicate detection, semantic search, independent extracti
 1. Deterministic store, context, permission and resume tests pass together with existing regressions.
 2. Live explicit save creates a record, an independent Session with memory disabled does not receive the record, and an independent Session with memory enabled receives and can use it.
 3. Report actual behavior and limits in [research notes](../research/07-memory-lifecycle.md); do not equate a single successful trace with general memory quality.
+
+# Part 7C — Memory Lifecycle
+
+Status: implementation prepared; live and deterministic regression validation pending. The 7A contract above describes the original create-only phase. The following extends it.
+
+- `save_memory(content, origin, id?)` creates when id is omitted, and updates exactly the matching existing record when id is supplied. Explicit empty IDs, unknown fields and duplicate arguments are invalid. Unknown IDs return MEMORY_NOT_FOUND rather than silently creating records.
+- Preserve ID and creation time during update. Replace content and the stated origin, and set updated_at to the current UTC time. Older records without updated_at remain valid and are not migrated; the field is omitted until the first update.
+- `delete_memory(id)` removes exactly one matching record; unknown IDs are refused. Removing the last record leaves an empty JSON array, which can be loaded again.
+- All mutations share the existing temporary-file/rename path. Publish the replacement in memory only after a successful file write. No concurrent writers, no history versioning or rollback of external writes with a failed Run.
+- Register both tools with the existing Runtime when `-memory` is enabled. Default demo policy permits the registered memory tools; other policies are unchanged. Resolvers distinguish create (memory/local), update (memory/ID) and delete (memory/ID). The model is instructed to update durable changes rather than temporary exceptions, and to delete only when the current user explicitly requests forgetting. This prompt guidance is not a trusted consent check or mandatory human approval. Both mutation tools remain non-replay-safe; recovery declines a pending memory mutation in its existing preflight.
+- Load all current memories into the temporary request view with existing budget checks. A mutation is visible in the next main model call. The original History is unchanged by injection, and deletion does not erase old user messages, tool traces, answers, Sessions or checkpoints.
+- Semantic duplicate detection and conflict decisions remain model-driven and imperfect. No automatic expiration, consolidation, relevance retrieval or additional extraction call.
+
+Acceptance: legacy-file compatibility, stable identity/creation time, updated timestamp, exact deletion, empty store reload, failed-write isolation, unknown-ID refusal, permission enforcement, and next-request visibility tests. Run the five planned [live experiments](../research/07-memory-lifecycle.md#phase-7c--memory-lifecycle) using the two 7A/7B records and fresh Sessions. Record actual tool calls, unchanged-file hashes, and outcomes.

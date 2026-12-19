@@ -12,7 +12,7 @@
 | 04 Steering & Interruptions | `v0.4.0` | 用户消息何时进入循环，运行中的工作如何中断？ | 已合并 main；[v0.4.0](https://github.com/yanqian/tiny-agent/tree/v0.4.0) 已发布；六次真实实验、最终 Race Test、Smoke Test 与 CI 均已记录 |
 | 05 Permission & Security | `v0.5.0` | 工具执行的授权与安全边界在哪里？ | 已合并 main；[v0.5.0](https://github.com/yanqian/tiny-agent/tree/v0.5.0) 已发布；十一组功能实验、安全测试、文章审核、最终 Race Test、Smoke Test 与 CI 均已记录 |
 | 06 Session & State Management | `v0.6.0` | 会话状态如何保存与恢复？ | 已合并 main；[v0.6.0](https://github.com/yanqian/tiny-agent/tree/v0.6.0) 已发布；真实恢复实验、最终 Race Test、Smoke Test 与 CI 均已记录 |
-| 07 Memory Lifecycle | `v0.7.0` | 什么值得记住，何时更新、淘汰或遗忘？ | 7A 三次真实实验通过；7B 四次探索性实验已记录（自主写入与来源判断仍有局限）；7C 待研究；本地回归确认待完成 |
+| 07 Memory Lifecycle | `v0.7.0` | 什么值得记住，何时更新、淘汰或遗忘？ | 7A 三次真实实验通过；7B 四次探索性实验已记录（自主写入与来源判断仍有局限）；7C 更新与删除最小实现，五组真实实验待验证；本地回归确认待完成 |
 | 08 Skills & Learning | `v0.8.0` | 如何加载和维护可复用的任务知识？ | 待研究 |
 | 09 Subagents & Delegation | `v0.9.0` | 何时委派，如何隔离上下文并收集结果？ | 待研究 |
 | 10 Reliability & Observability | `v0.10.0` | 如何理解故障、验证恢复并观察真实执行？ | 待研究 |

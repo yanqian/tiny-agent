@@ -29,10 +29,13 @@ type Memory struct {
 	Content   string    `json:"content"`
 	Origin    Origin    `json:"origin"`
 	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at,omitzero"`
 }
 
+var ErrNotFound = errors.New("memory not found")
+
 // Store holds a workspace's memories for one sequential writer. The caller
-// shares this instance between the agent and the save_memory handler.
+// shares this instance between the agent and the memory handlers.
 type Store struct {
 	path    string
 	records []Memory
@@ -84,29 +87,73 @@ func (s *Store) Add(content string, origin Origin) (Memory, error) {
 		CreatedAt: time.Now().UTC(),
 	}
 	next := append(slices.Clone(s.records), record)
+	if err := s.save(next); err != nil {
+		return Memory{}, err
+	}
+	return record, nil
+}
+
+// Update replaces one record without changing its ID or creation time.
+func (s *Store) Update(id, content string, origin Origin) (Memory, error) {
+	content = strings.TrimSpace(content)
+	if content == "" || !origin.Valid() {
+		return Memory{}, errors.New("nonempty content and valid origin required")
+	}
+	i := s.index(id)
+	if i < 0 {
+		return Memory{}, ErrNotFound
+	}
+	next := slices.Clone(s.records)
+	next[i].Content = content
+	next[i].Origin = origin
+	next[i].UpdatedAt = time.Now().UTC()
+	if err := s.save(next); err != nil {
+		return Memory{}, err
+	}
+	return next[i], nil
+}
+
+// Delete removes only the identified record, not historical messages.
+func (s *Store) Delete(id string) error {
+	i := s.index(id)
+	if i < 0 {
+		return ErrNotFound
+	}
+	next := slices.Delete(slices.Clone(s.records), i, i+1)
+	return s.save(next)
+}
+
+func (s *Store) index(id string) int {
+	return slices.IndexFunc(s.records, func(record Memory) bool {
+		return record.ID == id
+	})
+}
+
+// Publish the new snapshot to the request view only after replacement succeeds.
+func (s *Store) save(next []Memory) error {
 	data, err := json.MarshalIndent(next, "", "  ")
 	if err != nil {
-		return Memory{}, err
+		return err
 	}
 	dir := filepath.Dir(s.path)
 	if err := os.MkdirAll(dir, 0700); err != nil {
-		return Memory{}, err
+		return err
 	}
 	file, err := os.CreateTemp(dir, ".memory-*")
 	if err != nil {
-		return Memory{}, err
+		return err
 	}
 	defer os.Remove(file.Name())
 	if _, err := file.Write(append(data, '\n')); err != nil {
 		file.Close()
-		return Memory{}, err
+		return err
 	}
 	if err := file.Close(); err != nil {
-		return Memory{}, err
+		return err
 	}
 	if err := os.Rename(file.Name(), s.path); err != nil {
-		return Memory{}, err
+		return err
 	}
 	s.records = next
-	return record, nil
+	return nil
 }

@@ -254,3 +254,62 @@ The answer used `fmt` and `net/http` to implement a simple HTTP server. The stor
 | 3 paraphrased preference | 0 | 2 | 1 | 0 | 2 | No duplicate; identical file hash |
 
 Tool-driven writing can save a future-scoped preference without an explicit remember command, and showed appropriate non-writing in these two examples. However, reliable autonomous extraction, accurate origin classification and general semantic deduplication remain unproven. No independent extraction pass or code change is justified by these observations alone. Evaluate lifecycle operations next, and revisit stronger prompt guidance or task-end extraction only if the behavior requires it. The local deterministic regression and formatting results have not yet been supplied.
+
+## Phase 7C — Memory Lifecycle
+
+The author confirmed extending the existing tool-driven design rather than introducing a separate Memory Manager. Use explicit ID-based update and delete to let the model resolve semantic changes while the Harness performs deterministic mutations. Existing memories are available in Context, so no additional list/search tool is needed for the small-store prototype.
+
+### Planned live experiments
+
+Use the existing synthetic records from 7A and 7B: `QM43DU7P3QBTEY7BTF7UBIICAZ` (incident-report format), and `DQYPCQWY5FJ7UNTV5JQTV3HQSN` (Go standard-library preference). Inspect and optionally back up the memory file locally first. Use fresh Session IDs. Do not remove or replace unrelated real memories.
+
+1. Temporary exception — no change expected.
+
+```bash
+shasum -a 256 .tiny-agent/memory.json
+go run ./cmd/tiny-agent -memory -session memory-exception -debug \
+  "For this task only, use a third-party router to show a simple Go HTTP server."
+shasum -a 256 .tiny-agent/memory.json
+```
+
+2. Durable change — update the Go record in place.
+
+```bash
+go run ./cmd/tiny-agent -memory -session memory-update -debug \
+  "My Go programming preference has changed. For future examples, prefer well-maintained third-party libraries when they substantially simplify the code. Do not default to the standard library just because it is available."
+jq . .tiny-agent/memory.json
+```
+
+Expected: save_memory with existing Go memory ID, unchanged created_at, present updated_at, no added record. The incident memory is unchanged.
+
+3. Recall the updated preference — use another fresh Session.
+
+```bash
+go run ./cmd/tiny-agent -memory -session memory-updated-recall -debug \
+  "What is my current preference regarding Go libraries in code examples?"
+```
+
+4. Explicit forgetting — remove the incident memory only.
+
+```bash
+go run ./cmd/tiny-agent -memory -session memory-delete -debug \
+  "Forget my saved incident report format and review code. Keep my Go programming preference."
+jq . .tiny-agent/memory.json
+```
+
+Expected: delete_memory with incident memory ID; only the updated Go preference remains, unchanged.
+
+5. Negative recall — run the original investigation in a fresh Session.
+
+```bash
+go run ./cmd/tiny-agent -memory -session memory-forgotten -debug \
+  "Investigate demo-42 using my preferred report format."
+```
+
+Expected: the incident is investigated normally, but CEDAR-27 is no longer provided by injected memory. A former Session can still contain the original preference; deletion is of the memory record, not an erasure of all historical data.
+
+Record actual model/tool-call counts, JSON contents, hash comparisons and final answers. A mistaken create, incorrect ID selection, unexpected deletion, or old preference reuse is a meaningful negative result.
+
+### Implementation and verification status
+
+Update/delete reuse the same Store file-replacement path and existing Runtime permission checks. UpdatedAt is absent on unmodified 7A/7B records, populated when updated; no migration required. The Agent Loop, Context Manager and recovery algorithm remain unchanged. The delete policy is model guidance for explicit user requests, not an independently verified consent mechanism. Store-level and fake-model tests cover identity, mutation failure, visibility, permission, and legacy compatibility. The implementation workspace still lacks the Go compiler/gofmt; local Go regression, formatting and all five new live experiments remain pending.

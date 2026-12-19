@@ -3,6 +3,7 @@ package agent
 import (
 	"context"
 	"errors"
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -146,5 +147,52 @@ func TestResumeRejectsPendingMemoryWrite(t *testing.T) {
 	if _, _, err := a.Resume(context.Background(), state, 1); err == nil ||
 		!strings.Contains(err.Error(), "not replay safe") || len(store.Records()) != 0 {
 		t.Fatalf("unsafe resume result: %v", err)
+	}
+}
+
+func TestMemoryUpdateAndDeleteVisibleInNextContext(t *testing.T) {
+	store, err := memory.Load(filepath.Join(t.TempDir(), "memory.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := store.Add("OLD-MARKER-41", memory.UserRequested)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := store.Add("DELETE-MARKER-51", memory.UserRequested)
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls := 0
+	a := Agent{
+		Memory:   store,
+		Tools:    []tool.Entry{tool.SaveMemory(store), tool.DeleteMemory(store)},
+		MaxSteps: 3,
+		Model: fake(func(_ context.Context, h []llm.Message, _ []llm.Tool) (llm.Message, error) {
+			calls++
+			switch calls {
+			case 1:
+				if !strings.Contains(h[0].Content, first.Content) {
+					t.Fatal("initial memory missing")
+				}
+				args := fmt.Sprintf(`{"id":%q,"content":"NEW-MARKER-42","origin":"user_requested"}`, first.ID)
+				return request("update", "save_memory", args), nil
+			case 2:
+				if strings.Contains(h[0].Content, first.Content) || !strings.Contains(h[0].Content, "NEW-MARKER-42") ||
+					!strings.Contains(h[0].Content, second.Content) {
+					t.Fatal("updated request view is incorrect")
+				}
+				return request("remove", "delete_memory", fmt.Sprintf(`{"id":%q}`, second.ID)), nil
+			default:
+				if strings.Contains(h[0].Content, second.Content) || !strings.Contains(h[0].Content, "NEW-MARKER-42") {
+					t.Fatal("deleted record still in memory request view")
+				}
+				return llm.Message{Role: "assistant", Content: "Done."}, nil
+			}
+		}),
+	}
+	_, state, err := a.RunWithState(context.Background(), "Update and remove my memories.")
+	if err != nil || calls != 3 || state.History[0].Content != baselinePrompt || len(store.Records()) != 1 {
+		t.Fatalf("calls=%d state=%+v err=%v", calls, state, err)
 	}
 }
