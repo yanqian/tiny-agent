@@ -25,7 +25,7 @@ No updates, deletion, duplicate detection, semantic search, independent extracti
 
 # Part 7C — Memory Lifecycle
 
-Status: implementation prepared; live and deterministic regression validation pending. The 7A contract above describes the original create-only phase. The following extends it.
+Status: implemented; five live trials recorded on 2026-12-19 (four passes, one partial pass: correct deletion but an unnecessary same-value update advanced the retained record's timestamp). Deterministic regression validation remains pending. See [observed results](../research/07-memory-lifecycle.md#observed-7c-live-experiments-2026-12-19). The 7A contract above describes the original create-only phase. The following extends it.
 
 - `save_memory(content, origin, id?)` creates when id is omitted, and updates exactly the matching existing record when id is supplied. Explicit empty IDs, unknown fields and duplicate arguments are invalid. Unknown IDs return MEMORY_NOT_FOUND rather than silently creating records.
 - Preserve ID and creation time during update. Replace content and the stated origin, and set updated_at to the current UTC time. Older records without updated_at remain valid and are not migrated; the field is omitted until the first update.

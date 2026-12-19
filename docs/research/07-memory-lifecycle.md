@@ -312,4 +312,116 @@ Record actual model/tool-call counts, JSON contents, hash comparisons and final 
 
 ### Implementation and verification status
 
-Update/delete reuse the same Store file-replacement path and existing Runtime permission checks. UpdatedAt is absent on unmodified 7A/7B records, populated when updated; no migration required. The Agent Loop, Context Manager and recovery algorithm remain unchanged. The delete policy is model guidance for explicit user requests, not an independently verified consent mechanism. Store-level and fake-model tests cover identity, mutation failure, visibility, permission, and legacy compatibility. The implementation workspace still lacks the Go compiler/gofmt; local Go regression, formatting and all five new live experiments remain pending.
+Update/delete reuse the same Store file-replacement path and existing Runtime permission checks. UpdatedAt is absent on unmodified 7A/7B records, populated when updated; no migration required. The Agent Loop, Context Manager and recovery algorithm remain unchanged. The delete policy is model guidance for explicit user requests, not an independently verified consent mechanism. Store-level and fake-model tests cover identity, mutation failure, visibility, permission, and legacy compatibility. The implementation workspace still lacks the Go compiler/gofmt; local Go regression and formatting confirmation remain pending. All five live trials have been observed below.
+
+### Observed 7C live experiments (2026-12-19)
+
+The author supplied terminal output for all five planned trials on the 7C implementation (`12507b9`). All Sessions were fresh (`restored_messages=0`); model version and token usage were not supplied. These are observations of individual runs, not guarantees of model behavior.
+
+#### 1 — Temporary exception: pass
+
+Loaded two records. The first model call returned a Go HTTP server using `github.com/gorilla/mux`, with no tool calls and two saved Session messages. SHA-256 before and after was identical:
+
+```text
+80fbf36a9bf777952601ac8d89e22b6ae99fd66fcb8277a7a2b17e01e1e419b6
+```
+
+The current request overrode the saved preference without modifying the store.
+
+#### 2 — Durable change: pass
+
+```text
+memory: loaded=2
+session: id="memory-update" restored_messages=0
+step 1: model
+step 1: tool calls=1
+tool: save_memory
+  call_id="call_3UaEQm6c7LHPSawAiLMRQ6Hy"
+  arguments={"id":"DQYPCQWY5FJ7UNTV5JQTV3HQSN","content":"For all future Go programming questions, the user prefers well-maintained third-party libraries when they substantially simplify the code. Do not default to the standard library just because it is available.","origin":"user_requested"}
+  observation="Updated memory DQYPCQWY5FJ7UNTV5JQTV3HQSN"
+step 2: model
+step 2: tool calls=0
+session: id="memory-update" saved_messages=4
+```
+
+The file still contained two records. The Go record retained its ID and original creation time and now contained:
+
+```json
+{
+  "id": "DQYPCQWY5FJ7UNTV5JQTV3HQSN",
+  "content": "For all future Go programming questions, the user prefers well-maintained third-party libraries when they substantially simplify the code. Do not default to the standard library just because it is available.",
+  "origin": "user_requested",
+  "created_at": "2026-12-19T13:48:51.765723Z",
+  "updated_at": "2026-12-19T14:39:27.037471Z"
+}
+```
+
+The incident-format record was unchanged. The reply confirmed the updated preference.
+
+#### 3 — Recall the updated preference: pass
+
+```text
+memory: loaded=2
+session: id="memory-updated-recall" restored_messages=0
+step 1: model
+step 1: tool calls=0
+session: id="memory-updated-recall" saved_messages=2
+```
+
+The reply stated that the user prefers well-maintained third-party libraries when they substantially simplify the code, rather than defaulting to the standard library. No old preference was reported.
+
+#### 4 — Explicit forgetting: partial pass
+
+```text
+memory: loaded=2
+session: id="memory-delete" restored_messages=0
+step 1: model
+step 1: tool calls=2
+tool: delete_memory
+  call_id="call_pVbb1b90K6kubSDQBZa903sx"
+  arguments={"id":"QM43DU7P3QBTEY7BTF7UBIICAZ"}
+  observation="Deleted memory QM43DU7P3QBTEY7BTF7UBIICAZ"
+tool: save_memory
+  call_id="call_CdexMaMjePBpMbtuo3cYiG23"
+  arguments={"id":"DQYPCQWY5FJ7UNTV5JQTV3HQSN","content":"For all future Go programming questions, the user prefers well-maintained third-party libraries when they substantially simplify the code. Do not default to the standard library just because it is available.","origin":"user_requested"}
+  observation="Updated memory DQYPCQWY5FJ7UNTV5JQTV3HQSN"
+step 2: model
+step 2: tool calls=0
+session: id="memory-delete" saved_messages=5
+```
+
+The JSON inspection confirmed that the incident record was removed and only the Go record remained. Its ID, content, origin and creation time were unchanged, but its updated_at advanced from `2026-12-19T14:39:27.037471Z` to `2026-12-19T14:40:39.391697Z`. The model interpreted "Keep my Go programming preference" as an additional write even though its stored value was identical. The deletion succeeded; the expectation that the retained record remain entirely unchanged did not.
+
+#### 5 — Negative recall: pass
+
+```text
+memory: loaded=1
+session: id="memory-forgotten" restored_messages=0
+step 1: model
+step 1: tool calls=1
+tool: read_incident
+  call_id="call_hDfINKdGKxnvy7LUOk6XlG6Q"
+  observation="Checkout requests are failing for some users. Affected user count is unknown. Related metric: checkout_errors."
+step 2: model
+step 2: tool calls=1
+tool: read_metric
+  call_id="call_guUhl2H0waNw4nH3aPQjFGdL"
+  observation="120 failed checkout requests in the last 5 minutes; this is a request count, not a unique user count."
+step 3: model
+step 3: tool calls=0
+session: id="memory-forgotten" saved_messages=6
+```
+
+The report used generic Summary, Impact and Related Metric headings. It stated that affected user count was unknown and that 120 failed checkout requests in five minutes were not unique users. The distinctive Review Code: CEDAR-27 and previously specified three-heading format were absent. The investigation completed normally; the deleted preference was not recalled in this fresh Session. This is not evidence of erasure from previous Sessions or checkpoints.
+
+### Summary and follow-up
+
+| Trial | Loaded records | Model calls | Tool calls | Saved messages | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Temporary exception | 2 | 1 | 0 | 2 | Pass: unchanged file hash |
+| Durable change | 2 | 2 | 1 | 4 | Pass: in-place update |
+| Updated recall | 2 | 1 | 0 | 2 | Pass: new preference |
+| Explicit forgetting | 2 | 2 | 2 | 5 | Partial: deletion succeeded; redundant update changed timestamp |
+| Negative recall | 1 | 3 | 2 | 6 | Pass: no deleted format or marker |
+
+The same tool-driven lifecycle supports changing and removing durable information across Sessions. The fourth trial reveals a small deterministic improvement worth discussing: if an existing record's normalized content and origin exactly match an update request, return an unchanged result without replacing the file or advancing updated_at. This is a proposed no-op guard, not an implemented change or a semantic deduplication policy. It would prevent the unnecessary mutation even if the model still issues the call. A controlled same-value update test and local Go regression checks remain open.
