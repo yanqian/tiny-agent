@@ -194,7 +194,7 @@ A small number of responsibilities are enough:
 
 Memory is opt-in. The local JSON file assumes one sequential writer. A successful memory write is an independent persistent effect, even if the later Run fails; it is not part of the Session commit. Neither mutation tool is declared replay-safe. We do not provide cross-process consistency, trusted provenance, automatic expiry or historical data erasure.
 
-The live experiments demonstrate cross-Session reuse, a changed preference, forgetting and an exact-match no-op update in the synthetic demo. They also expose limitations in autonomous writing and unnecessary model calls. The full local regression results are still pending at the time of this draft; see the research notes for the evidence and test status.
+The live experiments demonstrate cross-Session reuse, a changed preference, forgetting and an exact-match no-op update in the synthetic demo. They also expose limitations in autonomous writing and unnecessary model calls. The final local formatting checks, regression tests, race tests and vet passed; see the research notes for the exact evidence.
 
 Our agent can now accumulate small pieces of reusable information over multiple tasks. But remembering a fact is different from learning how to perform a task.
 

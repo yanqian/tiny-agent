@@ -30,7 +30,7 @@ Part 6 separates completed conversation history from execution state, adds opera
 
 ![The latest released architecture of Tiny Agent (Part 6)](articles/assets/06-current-architecture.svg)
 
-Part 7 is in development: a small local Memory Store supports cross-Session recall, update and explicit deletion through existing tools. Retrieval is deferred; the draft article and workshop are linked below.
+Part 7 adds a small local Memory Store for cross-Session recall, update and explicit deletion through existing tools. Retrieval is deferred. Live experiments and local regression checks are complete; the release is pending PR CI, merge and tagging.
 
 ## The series
 
@@ -42,7 +42,7 @@ Part 7 is in development: a small local Memory Store supports cross-Session reca
 | 04 | Steering & Interruptions | [Read](articles/04-steering-interruptions.md) | [Run](workshops/04-steering-interruptions.md) | [v0.4.0](https://github.com/yanqian/tiny-agent/tree/v0.4.0) |
 | 05 | Permission & Security | [Read](articles/05-permission-security.md) | [Run](workshops/05-permission-security.md) | [v0.5.0](https://github.com/yanqian/tiny-agent/tree/v0.5.0) |
 | 06 | Session & State Management | [Read](articles/06-session-state-management.md) | [Run](workshops/06-session-state-management.md) | [v0.6.0](https://github.com/yanqian/tiny-agent/tree/v0.6.0) |
-| 07 | Memory Lifecycle | [Draft](articles/07-memory-lifecycle.md) | [Run](workshops/07-memory-lifecycle.md) | — |
+| 07 | Memory Lifecycle | [Read](articles/07-memory-lifecycle.md) | [Run](workshops/07-memory-lifecycle.md) | v0.7.0 pending |
 | 08 | Skills & Learning | Planned | — | — |
 | 09 | Subagents & Delegation | Planned | — | — |
 | 10 | Reliability & Observability | Planned | — | — |
@@ -116,7 +116,7 @@ tiny-agent/
 │   ├── permission/   Policy, approval contracts and grant lifecycle
 │   ├── session/      Completed conversation JSON store
 │   ├── checkpoint/   Run-state JSON checkpoints
-│   └── memory/       Durable local memory records (Part 7 draft)
+│   └── memory/       Durable local memory records
 ├── articles/         Technical articles and SVG diagrams
 ├── workshops/        Hands-on exercises
 ├── docs/             Research notes, specifications, decisions

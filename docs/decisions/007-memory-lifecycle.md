@@ -1,6 +1,6 @@
 # 007 — Start with tool-driven Memory
 
-Status: starting direction confirmed; three 7A live experiments passed on 2026-12-19. Deterministic regression confirmation pending.
+Status: starting direction confirmed; three 7A live experiments passed on 2026-12-19. Final local deterministic regression confirmed on 2026-12-21; PR CI pending.
 
 Question: How can an Agent reuse durable information without continuing the same Session or loading all historical conversations?
 
@@ -26,7 +26,7 @@ Why: stable record identity, tool authorization and atomic replacement already e
 
 Consequences: prompt guidance differentiates temporary exceptions and user-requested deletion, but model behavior is not verified authorization. Memory deletion is not historical data erasure, no operation guarantees semantic conflict resolution, and unkeyed mutations remain non-replay-safe. See [7C specification](../specs/007-memory-lifecycle.md#part-7c--memory-lifecycle) and [experiment plan](../research/07-memory-lifecycle.md#phase-7c--memory-lifecycle).
 
-Follow-up evidence: [7C live trials](../research/07-memory-lifecycle.md#observed-7c-live-experiments-2026-12-19) confirmed temporary exceptions, in-place preference updates, updated recall and negative recall after deletion. The deletion trial partially passed: the model also requested an identical update to the retained preference, unnecessarily advancing its timestamp. The author approved a deterministic exact-match no-op guard: preserve the record and skip writes when its ID, trimmed input content and origin match, returning an unchanged observation. Semantic deduplication, prompt changes and further abstractions are not implied by this result. The guard is implemented; a [controlled live retest](../research/07-memory-lifecycle.md#controlled-no-op-retest-2026-12-19) returned Unchanged memory with matching file hashes after the author synchronized to the new implementation. Local deterministic regression and formatting confirmation remain pending.
+Follow-up evidence: [7C live trials](../research/07-memory-lifecycle.md#observed-7c-live-experiments-2026-12-19) confirmed temporary exceptions, in-place preference updates, updated recall and negative recall after deletion. The deletion trial partially passed: the model also requested an identical update to the retained preference, unnecessarily advancing its timestamp. The author approved a deterministic exact-match no-op guard: preserve the record and skip writes when its ID, trimmed input content and origin match, returning an unchanged observation. Semantic deduplication, prompt changes and further abstractions are not implied by this result. The guard is implemented; a [controlled live retest](../research/07-memory-lifecycle.md#controlled-no-op-retest-2026-12-19) returned Unchanged memory with matching file hashes after the author synchronized to the new implementation. Local deterministic regression, race tests, formatting and vet were confirmed on 2026-12-21.
 
 ## Phase 7D — Keep Load All for the small-store prototype
 

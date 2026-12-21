@@ -42,7 +42,7 @@ Expected: the first run dispatches `save_memory` and saves the preference; the s
 
 Prepared deterministic tests cover store round trip and write failure, malformed data and invalid arguments, authorization, memory visibility after a write, cross-session injection, original history/checkpoint isolation, context-budget accounting and refusal to resume an unkeyed pending memory write.
 
-Validation status: the implementation workspace does not have the Go toolchain (the executable named go is not the Go compiler; gofmt is absent). The requested go fmt, go test, race tests and go vet checks could not execute. Author/CI deterministic validation remains pending; the author supplied three successful live experiments below.
+Validation status: the implementation workspace does not have the Go toolchain (the executable named go is not the Go compiler; gofmt is absent). The requested go fmt, go test, race tests and go vet checks could not execute. At that stage author/CI deterministic validation was pending; the author supplied three successful live experiments below. See the final validation section for the later local results.
 
 ### Observed live experiments (2026-12-19)
 
@@ -253,7 +253,7 @@ The answer used `fmt` and `net/http` to implement a simple HTTP server. The stor
 | 2 one-off instruction | 0 | 2 | 1 | 0 | 2 | No write; identical file hash |
 | 3 paraphrased preference | 0 | 2 | 1 | 0 | 2 | No duplicate; identical file hash |
 
-Tool-driven writing can save a future-scoped preference without an explicit remember command, and showed appropriate non-writing in these two examples. However, reliable autonomous extraction, accurate origin classification and general semantic deduplication remain unproven. No independent extraction pass or code change is justified by these observations alone. Evaluate lifecycle operations next, and revisit stronger prompt guidance or task-end extraction only if the behavior requires it. The local deterministic regression and formatting results have not yet been supplied.
+Tool-driven writing can save a future-scoped preference without an explicit remember command, and showed appropriate non-writing in these two examples. However, reliable autonomous extraction, accurate origin classification and general semantic deduplication remain unproven. No independent extraction pass or code change is justified by these observations alone. Evaluate lifecycle operations next, and revisit stronger prompt guidance or task-end extraction only if the behavior requires it. Local deterministic regression and formatting results were still pending at this stage.
 
 ## Phase 7C — Memory Lifecycle
 
@@ -312,7 +312,7 @@ Record actual model/tool-call counts, JSON contents, hash comparisons and final 
 
 ### Implementation and verification status
 
-Update/delete reuse the same Store file-replacement path and existing Runtime permission checks. UpdatedAt is absent on unmodified 7A/7B records, populated when updated; no migration required. The Agent Loop, Context Manager and recovery algorithm remain unchanged. The delete policy is model guidance for explicit user requests, not an independently verified consent mechanism. Store-level and fake-model tests cover identity, mutation failure, visibility, permission, and legacy compatibility. The implementation workspace still lacks the Go compiler/gofmt; local Go regression and formatting confirmation remain pending. All five live trials have been observed below.
+Update/delete reuse the same Store file-replacement path and existing Runtime permission checks. UpdatedAt is absent on unmodified 7A/7B records, populated when updated; no migration required. The Agent Loop, Context Manager and recovery algorithm remain unchanged. The delete policy is model guidance for explicit user requests, not an independently verified consent mechanism. Store-level and fake-model tests cover identity, mutation failure, visibility, permission, and legacy compatibility. The implementation workspace still lacks the Go compiler/gofmt; local Go regression and formatting confirmation were pending at this stage. All five live trials have been observed below.
 
 ### Observed 7C live experiments (2026-12-19)
 
@@ -424,13 +424,13 @@ The report used generic Summary, Impact and Related Metric headings. It stated t
 | Explicit forgetting | 2 | 2 | 2 | 5 | Partial: deletion succeeded; redundant update changed timestamp |
 | Negative recall | 1 | 3 | 2 | 6 | Pass: no deleted format or marker |
 
-The same tool-driven lifecycle supports changing and removing durable information across Sessions. The fourth trial reveals a small deterministic improvement worth discussing: if an existing record's normalized content and origin exactly match an update request, return an unchanged result without replacing the file or advancing updated_at. This is a proposed no-op guard, not an implemented change or a semantic deduplication policy. It would prevent the unnecessary mutation even if the model still issues the call. A controlled same-value update test and local Go regression checks remain open.
+The same tool-driven lifecycle supports changing and removing durable information across Sessions. The fourth trial reveals a small deterministic improvement worth discussing: if an existing record's normalized content and origin exactly match an update request, return an unchanged result without replacing the file or advancing updated_at. This is a proposed no-op guard, not an implemented change or a semantic deduplication policy. It would prevent the unnecessary mutation even if the model still issues the call. A controlled same-value update test and local Go regression checks were still open at this stage.
 
 ### Exact-match no-op follow-up
 
 The author approved the guard after trial 4. `Store.Update` now returns the existing record with a false changed flag when the content (after trimming input) and origin match exactly. It skips file replacement and preserves both timestamps; `save_memory` returns `Unchanged memory <id>`. A different origin or content remains a real update. Permission checks and replay restrictions are unchanged. No additional semantic deduplication is introduced.
 
-Prepared deterministic coverage checks unchanged legacy and updated records, byte-identical files, origin-only changes, and an unchanged update via the existing Runtime after deleting another record, including denial before dispatch. The original trial remains a partial pass; local deterministic regression and formatting confirmation remain pending.
+Prepared deterministic coverage checks unchanged legacy and updated records, byte-identical files, origin-only changes, and an unchanged update via the existing Runtime after deleting another record, including denial before dispatch. The original trial remains a partial pass; local deterministic regression and formatting confirmation were pending at this stage.
 
 #### Controlled no-op retest (2026-12-19)
 
@@ -459,7 +459,7 @@ session: id="memory-noop-2" saved_messages=4
 35b98105198c3511bf020f1ebcf0b618b18045a43d31eaa77b1a4a0cc7656f05  .tiny-agent/memory.json
 ```
 
-The reply confirmed that the record already contained the same information and was unchanged. **Pass:** one authorized update call returned an unchanged observation, and the file hashes matched, providing evidence that persisted content and timestamps were preserved. The earlier old-version attempt is not a failure of the new guard. The combined deletion-and-redundant-update scenario was not rerun with two real model-driven operations; the controlled retest isolates the same-value update path and does not demonstrate general semantic deduplication or that the model avoids redundant calls. The 7C lifecycle experiments and controlled guard retest are recorded; full local Go regression and formatting confirmation are still pending.
+The reply confirmed that the record already contained the same information and was unchanged. **Pass:** one authorized update call returned an unchanged observation, and the file hashes matched, providing evidence that persisted content and timestamps were preserved. The earlier old-version attempt is not a failure of the new guard. The combined deletion-and-redundant-update scenario was not rerun with two real model-driven operations; the controlled retest isolates the same-value update path and does not demonstrate general semantic deduplication or that the model avoids redundant calls. The 7C lifecycle experiments and controlled guard retest are recorded. Full local Go regression and formatting confirmation followed on 2026-12-21.
 
 ## Phase 7D — Memory Retrieval (deferred)
 
@@ -485,6 +485,33 @@ No semantic index, vector database, search tool, automatic consolidation, or exp
 
 ### Proposed experiment, not executed
 
-A controlled Load All scaling experiment was designed with 1, 20, and 100 total records: the same synthetic incident-report format plus 0, 19, or 99 unrelated records. Each group would run the same incident investigation in an isolated temporary workspace, comparing first-call and cumulative input tokens, tool/model calls, marker and report correctness, and the file hash. A second phase would apply a common estimated context budget chosen using those observations. The author declined additional paid API calls; neither phase was executed. No token figures, quality degradation, or threshold are claimed. The existing deterministic context-budget test covers rejection before a main model call; local suite confirmation remains pending.
+A controlled Load All scaling experiment was designed with 1, 20, and 100 total records: the same synthetic incident-report format plus 0, 19, or 99 unrelated records. Each group would run the same incident investigation in an isolated temporary workspace, comparing first-call and cumulative input tokens, tool/model calls, marker and report correctness, and the file hash. A second phase would apply a common estimated context budget chosen using those observations. The author declined additional paid API calls; neither phase was executed. No token figures, quality degradation, or threshold are claimed. The existing deterministic context-budget test covers rejection before a main model call; the final local regression results follow below.
 
 Part 7 will focus on persistence, selective writing, recall, update and explicit deletion rather than introducing a retrieval subsystem.
+
+## Final local validation (2026-12-21)
+
+After reviewing the article, diagrams and workshop, the author fast-forwarded `part-7-memory-lifecycle` from `1cef277` to `9176343` and supplied the complete local validation transcript. All nine Go packages reported `ok` in both the ordinary and race test runs. Formatting and vet produced no output, and the working tree remained clean.
+
+```text
+go fmt ./...
+go test ./...
+go test -race ./...
+go vet ./...
+git ls-files '*.go' -z | xargs -0 gofmt -l
+git status --short
+```
+
+| Package | go test | go test -race |
+| --- | --- | --- |
+| cmd/tiny-agent | cached | cached |
+| internal/agent | 1.252s | 1.445s |
+| internal/checkpoint | cached | cached |
+| internal/contextmanager | cached | cached |
+| internal/llm | cached | cached |
+| internal/memory | 0.467s | 2.227s |
+| internal/permission | cached | cached |
+| internal/session | cached | cached |
+| internal/tool | 0.861s | 1.840s |
+
+This is author-supplied local evidence, not a run in the assistant's implementation workspace. No extra paid API trial was requested or run; the existing recorded live traces serve as functional evidence. The original deletion trial remains a partial pass, the controlled same-value retest passed, and scaling/retrieval remains deferred. Pull request CI and publication are separate release steps.
