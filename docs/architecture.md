@@ -2,7 +2,7 @@
 
 状态：Part 1、2 已发布 v0.1.0、v0.2.0；Part 3 Context Management 已发布 v0.3.0；Part 4 Steering & Interruptions 已发布 v0.4.0；Part 5 Permission & Security 已发布 v0.5.0；Part 6 Session & State Management 已发布 v0.6.0。
 
-![当前架构](../articles/assets/06-current-architecture.svg)
+![Part 6 已发布架构](../articles/assets/06-current-architecture.svg)
 
 - `cmd/tiny-agent/`：CLI 配置、输入、超时和取消；可选交互命令路由、Approval Broker 与显式授权撤销。
 - `internal/agent/`：模型调用、内外两层循环、预算、协议校验、消息历史、Steering / Follow-up Queue、任务完成回调、Run/Task State 与受限恢复。
@@ -15,10 +15,14 @@
 
 Runtime 提供 Tool Definitions，Agent Loop 将定义随请求发送给模型，执行工具调用并关联 Observation。当前 Handler 串行执行，模型单轮调用数量可配置。工具失败可以作为 Observation；运行取消终止任务。正常退出不保证任务完成。
 
-暂不引入长期 Memory、Skills、Subagents、并发调度或通用自动重试。ContextManager 在主推理前构建选定消息；原始历史与滚动摘要状态归 Agent Run 所有。辅助压缩调用共用模型调用次数预算和超时；主输入预算不限制辅助请求。详见 [Part 3](../articles/03-context-management.md)、[规格](specs/003-context-management.md) 与 [研究索引](research/README.md)。
+Part 6 尚未引入长期 Memory；Skills、Subagents、并发调度或通用自动重试仍未实现。ContextManager 在主推理前构建选定消息；原始历史与滚动摘要状态归 Agent Run 所有。辅助压缩调用共用模型调用次数预算和超时；主输入预算不限制辅助请求。详见 [Part 3](../articles/03-context-management.md)、[规格](specs/003-context-management.md) 与 [研究索引](research/README.md)。
 
 Part 4：用户指令在 Context 中原文保留；安全检查点拦截旧批次未执行的调用，生成关联 skipped observations。Steering 优先于 Follow-up，正常退出原子关闭队列入口。任务预算重置，Run Context 及 History 共享。详见 [Part 4](../articles/04-steering-interruptions.md) 与 [规格](specs/004-steering-interruptions.md)。
 
 Part 5：Tool Runtime 在 Handler 执行前检查基础 Policy；ASK 只能由可信审批或精确匹配的有效 Grant 满足，不能覆盖 DENY。CLI 的 Approval Broker 接收人工响应；Runtime 与可信撤销控制共享同一个 Run 范围的 Grant Store。Task 完成清除 Task 授权，Run 退出清除全部授权。撤销使用 Epoch 阻止旧审批重新生效，已获执行资格的调用可能继续完成。Steering 使未答复的审批失效，但不清除已有 Grant。保留当前职责划分，暂不引入 Permission Manager 重构、持久化审批或 Sandbox。详见 [Part 5](../articles/05-permission-security.md) 与 [规格](specs/005-permission-security.md)。
 
 Part 6：Session 保存已完成的对话，Run State 记录执行进度。可选 Checkpoint 在操作边界持久化；Resume 仅支持选定的未完成工具调用，保留预算与调用身份并重新检查权限。工具注册声明只读重放或调用级幂等能力；模拟工单服务保存原始键与业务结果。Session、Checkpoint 与外部效果分别保存，不支持并发恢复、非幂等副作用自动协调或承诺 exactly-once。详见 [Part 6](../articles/06-session-state-management.md) 与 [规格](specs/006-session-state-management.md)。
+
+Part 7（开发分支，未发布）：`internal/memory/` 提供独立的本地 JSON Memory Store，`save_memory` 与 `delete_memory` 复用 Runtime 及权限检查。Agent 在主请求的临时 System Message 中注入全部当前记录，原始 History 不变；启用预算时由 Context Manager 对临时视图执行现有检查。Memory 写入独立于 Session 提交，不声明可安全重放；暂不实现检索、语义去重、自动整理或多进程一致性。见 [文章](../articles/07-memory-lifecycle.md)、[规格](specs/007-memory-lifecycle.md)。
+
+![Part 7 开发分支架构](../articles/assets/07-current-architecture.svg)
