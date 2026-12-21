@@ -24,3 +24,5 @@ Part 5：Tool Runtime 在 Handler 执行前检查基础 Policy；ASK 只能由�
 Part 6：Session 保存已完成的对话，Run State 记录执行进度。可选 Checkpoint 在操作边界持久化；Resume 仅支持选定的未完成工具调用，保留预算与调用身份并重新检查权限。工具注册声明只读重放或调用级幂等能力；模拟工单服务保存原始键与业务结果。Session、Checkpoint 与外部效果分别保存，不支持并发恢复、非幂等副作用自动协调或承诺 exactly-once。详见 [Part 6](../articles/06-session-state-management.md) 与 [规格](specs/006-session-state-management.md)。
 
 Part 7（开发分支，未发布）：`internal/memory/` 提供独立的本地 JSON Memory Store，`save_memory` 与 `delete_memory` 复用 Runtime 及权限检查。Agent 在主请求的临时 System Message 中注入全部当前记录，原始 History 不变；启用预算时由 Context Manager 对临时视图执行现有检查。Memory 写入独立于 Session 提交，不声明可安全重放；暂不实现检索、语义去重、自动整理或多进程一致性。见 [文章初稿](../articles/07-memory-lifecycle.md)、[规格](specs/007-memory-lifecycle.md)。
+
+![Part 7 开发分支架构](../articles/assets/07-current-architecture.svg)

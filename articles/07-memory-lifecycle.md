@@ -181,6 +181,8 @@ We have not measured how large volumes of irrelevant memories affect answer qual
 
 ## 7. The Current Architecture
 
+![Tiny Agent Part 7 architecture: Memory Store shared by the Agent Loop and memory tool handlers](assets/07-current-architecture.svg)
+
 We have added a local Memory Store and two tools without introducing a separate Memory Manager or a new model orchestration layer.
 
 A small number of responsibilities are enough:

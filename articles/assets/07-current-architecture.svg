@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520" role="img" aria-labelledby="title desc">
+  <title id="title">Tiny Agent Part 7 architecture</title>
+  <desc id="desc">The existing Agent Loop works with Session and Checkpoint Stores, Context Manager, LLM and Tool Runtime. With memory enabled, the Agent reads all current records from the shared Memory Store and appends labeled reference data to the temporary system message before context selection. The existing Runtime checks permissions and dispatches ordinary or keyed tool handlers, including the synthetic ticket service, and the save_memory and delete_memory handlers. Successful memory mutations persist to the same local Store separately from Session commit and checkpoint saves.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
+    <marker id="back" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
+  </defs>
+  <rect width="1200" height="520" rx="16" fill="#fafbfd"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#243247" text-anchor="middle" font-size="15">
+    <rect x="330" y="22" width="230" height="56" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+    <text x="445" y="45">CLI</text>
+    <text x="445" y="64" font-size="12">New run or -resume</text>
+
+    <rect x="640" y="22" width="230" height="56" rx="7" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+    <text x="755" y="45">Checkpoint Store</text>
+    <text x="755" y="64" font-size="12">Latest RunState JSON</text>
+
+    <rect x="20" y="142" width="230" height="68" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+    <text x="135" y="170">Session Store</text>
+    <text x="135" y="189" font-size="12">Completed conversation JSON</text>
+
+    <rect x="330" y="142" width="230" height="68" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="445" y="170" font-size="17">Agent Loop</text>
+    <text x="445" y="189" font-size="12">Run state + current task</text>
+    <path d="M445 78V140" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M250 165H328" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <text x="290" y="157" font-size="12" fill="#475569">Load</text>
+    <path d="M330 190H252" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <text x="290" y="182" font-size="12" fill="#475569">Commit</text>
+
+    <path d="M690 78V98H495V140" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <text x="594" y="90" font-size="12" fill="#475569">Resume</text>
+    <path d="M535 142V119H820V80" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <text x="704" y="111" font-size="12" fill="#475569">Checkpoint</text>
+
+    <rect x="950" y="142" width="230" height="68" rx="7" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+    <text x="1065" y="170">Memory Store</text>
+    <text x="1065" y="189" font-size="12">Reusable records · memory.json</text>
+    <path d="M950 176H562" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <text x="755" y="166" font-size="12" fill="#475569">Current records → temporary System Message</text>
+
+    <rect x="20" y="288" width="230" height="60" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="135" y="312">Context Manager</text>
+    <text x="135" y="331" font-size="12">Build model context</text>
+    <rect x="330" y="288" width="230" height="60" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="445" y="312">LLM</text>
+    <text x="445" y="331" font-size="12">Propose next action</text>
+    <rect x="640" y="288" width="230" height="60" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="755" y="312">Tool Runtime</text>
+    <text x="755" y="331" font-size="12">Permission + dispatch</text>
+
+    <path d="M445 250V212" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M135 286V250H755V286" fill="none" stroke="#64748b" stroke-width="1.6" marker-start="url(#back)" marker-end="url(#arrow)"/>
+    <path d="M445 250V286" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+    <rect x="640" y="420" width="230" height="60" rx="7" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
+    <text x="755" y="444">Other Tool Handlers</text>
+    <text x="755" y="463" font-size="12">Ordinary or keyed execution</text>
+    <rect x="950" y="420" width="230" height="60" rx="7" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
+    <text x="1065" y="444">Memory Tool Handlers</text>
+    <text x="1065" y="463" font-size="12">save_memory · delete_memory</text>
+    <path d="M755 383V350" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M755 383H1000V418" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M755 383V418" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+    <path d="M1090 420V212" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <text x="1101" y="317" font-size="12" text-anchor="start" fill="#475569">Save / delete</text>
+
+    <rect x="310" y="390" width="270" height="106" rx="10" fill="none" stroke="#9aa5b5" stroke-dasharray="5 4"/>
+    <text x="326" y="410" font-size="14" text-anchor="start" fill="#475569">Synthetic external service</text>
+    <rect x="330" y="420" width="230" height="60" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+    <text x="445" y="444">Ticket JSON</text>
+    <text x="445" y="463" font-size="12">Key and result stored together</text>
+    <path d="M640 450H562" fill="none" stroke="#64748b" stroke-width="1.6" marker-start="url(#back)" marker-end="url(#arrow)"/>
+    <text x="600" y="441" font-size="12" fill="#475569">Demo</text>
+  </g>
+</svg>
