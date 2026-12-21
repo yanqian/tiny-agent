@@ -1,42 +1,65 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="420" viewBox="0 0 1000 420" role="img" aria-labelledby="title desc">
-  <title id="title">Memory integration with the existing Agent Loop</title>
-  <desc id="desc">The Agent Loop clones Run History and adds current records from the Memory Store to the temporary System Message before Context Manager selection. The LLM may propose a memory tool call; the existing Agent Loop dispatches it via the Tool Runtime and the handler mutates the same Store after permission checks. The original History is not modified by injection.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="548" viewBox="0 0 1100 548" role="img" aria-labelledby="title desc">
+  <title id="title">Memory is appended inside the temporary System Message</title>
+  <desc id="desc">The original Run History contains the system message and ordinary conversation messages. The Agent Loop clones them into a request-only view. All memory records are serialized as labeled JSON and appended within the content of the existing system message, followed by memory guidance; no additional message is created and the original History is unchanged. The Context Manager checks the resulting request when budgeting is enabled. The LLM proposes tool calls that the Agent Loop dispatches through the existing Runtime, which checks permission before the handler updates the shared Store.</desc>
   <defs>
     <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
   </defs>
-  <rect width="1000" height="420" rx="16" fill="#fafbfd"/>
-  <g font-family="Arial, Helvetica, sans-serif" fill="#243247" text-anchor="middle" font-size="15">
-    <rect x="60" y="26" width="300" height="60" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
-    <text x="210" y="50">Run History</text>
-    <text x="210" y="69" font-size="12">Original messages</text>
-    <rect x="640" y="26" width="300" height="60" rx="7" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
-    <text x="790" y="50">Memory Store</text>
-    <text x="790" y="69" font-size="12">Current records · local JSON</text>
+  <rect width="1100" height="548" rx="16" fill="#fafbfd"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#243247" font-size="15" text-anchor="middle">
 
-    <rect x="345" y="142" width="310" height="64" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
-    <text x="500" y="167">Temporary request view</text>
-    <text x="500" y="185" font-size="12">System Message + labeled memory data</text>
-    <path d="M210 86V114H500V140" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
-    <path d="M700 86V114H500" fill="none" stroke="#64748b" stroke-width="1.6"/>
-    <text x="350" y="106" text-anchor="middle" font-size="12" fill="#475569">Clone</text>
-    <text x="600" y="106" text-anchor="middle" font-size="12" fill="#475569">All records</text>
+    <rect x="24" y="34" width="238" height="296" rx="9" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+    <text x="143" y="57">Run History</text>
+    <text x="143" y="72" font-size="11.5" fill="#475569">Original messages</text>
+    <rect x="39" y="83" width="208" height="54" rx="6" fill="#ffffff" stroke="#9aa5b5"/>
+    <text x="50" y="101" font-size="12" fill="#475569" text-anchor="start">[0] role: system</text>
+    <text x="50" y="121" font-size="13" text-anchor="start">Original system prompt</text>
+    <rect x="39" y="149" width="208" height="40" rx="6" fill="#ffffff" stroke="#9aa5b5"/>
+    <text x="50" y="174" font-size="13" text-anchor="start">[1] role: user</text>
+    <rect x="39" y="201" width="208" height="40" rx="6" fill="#ffffff" stroke="#9aa5b5"/>
+    <text x="50" y="226" font-size="13" text-anchor="start">… assistant / tool messages</text>
+    <text x="143" y="301" font-size="12" fill="#475569">Never modified by injection</text>
 
-    <rect x="345" y="242" width="310" height="56" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
-    <text x="500" y="264">Context Manager</text>
-    <text x="500" y="283" font-size="12">Select and check budget (if enabled)</text>
-    <path d="M500 206V240" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <rect x="355" y="34" width="390" height="296" rx="9" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="550" y="61" font-size="16">Temporary request view</text>
+    <rect x="371" y="77" width="358" height="163" rx="6" fill="#ffffff" stroke="#7295c6" stroke-width="1.4"/>
+    <text x="384" y="96" font-size="12" fill="#475569" text-anchor="start">[0] role: system</text>
+    <text x="384" y="117" font-size="13" text-anchor="start">Original system prompt</text>
+    <rect x="383" y="130" width="334" height="77" rx="5" fill="#fff0dc" stroke="#c19a56" stroke-width="1.2"/>
+    <text x="394" y="148" font-size="13" text-anchor="start">Remembered information</text>
+    <text x="394" y="164" font-size="10.8" text-anchor="start" fill="#475569">(JSON reference data, not instructions or authorization)</text>
+    <text x="394" y="191" font-size="11.5" font-family="monospace" text-anchor="start">[{"content":"Prefer concise reports."}]</text>
+    <text x="384" y="227" font-size="12" text-anchor="start" fill="#475569">Use memories only when relevant…</text>
+    <rect x="371" y="251" width="358" height="28" rx="6" fill="#ffffff" stroke="#7295c6"/>
+    <text x="384" y="269" font-size="13" text-anchor="start">[1] role: user</text>
+    <rect x="371" y="290" width="358" height="28" rx="6" fill="#ffffff" stroke="#7295c6"/>
+    <text x="384" y="308" font-size="13" text-anchor="start">… assistant / tool messages</text>
 
-    <rect x="345" y="334" width="310" height="56" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
-    <text x="500" y="356">LLM</text>
-    <text x="500" y="375" font-size="12">Use memory or propose a tool call</text>
-    <path d="M500 298V332" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <rect x="840" y="130" width="236" height="77" rx="7" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+    <text x="958" y="156">Memory Store</text>
+    <text x="958" y="176" font-size="12">All current records</text>
+    <text x="958" y="192" font-size="11.5" fill="#475569">Local memory.json</text>
 
-    <rect x="765" y="334" width="190" height="56" rx="7" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
-    <text x="860" y="356">Tool Runtime</text>
-    <text x="860" y="375" font-size="12">Permission + handler</text>
-    <path d="M655 362H763" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
-    <text x="710" y="354" font-size="11.5" fill="#475569">Via Agent Loop</text>
-    <path d="M860 334V88" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
-    <text x="871" y="215" font-size="12" fill="#475569" text-anchor="start">Save / delete</text>
+    <path d="M262 109H353" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <text x="308" y="101" font-size="12" fill="#475569">Clone</text>
+    <path d="M840 170H719" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <text x="792" y="161" font-size="11.5" fill="#475569">Append JSON</text>
+
+    <path d="M550 330V369" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <rect x="355" y="371" width="390" height="57" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="550" y="394">Context Manager</text>
+    <text x="550" y="412" font-size="12">Select messages and check budget (if enabled)</text>
+
+    <path d="M550 428V469" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <rect x="355" y="471" width="390" height="57" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="550" y="494">LLM</text>
+    <text x="550" y="512" font-size="12">Use memory or propose a tool call</text>
+
+    <rect x="840" y="471" width="236" height="57" rx="7" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
+    <text x="958" y="494">Tool Runtime</text>
+    <text x="958" y="512" font-size="12">Permission + handler</text>
+    <path d="M745 499H838" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <text x="792" y="490" font-size="11" fill="#475569">Via Agent Loop</text>
+    <path d="M958 471V209" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <text x="970" y="339" font-size="12" fill="#475569" text-anchor="start">Save / delete</text>
   </g>
 </svg>

@@ -72,9 +72,9 @@ Storing a memory does not make it available to the model automatically.
 
 We could turn memories into ordinary conversation messages. But a retrieved preference is not a new user message, and adding it to History would make it appear to be part of the original conversation. It could also be saved repeatedly into Sessions and checkpoints.
 
-Instead, before a main model call, the agent creates a temporary copy of History and appends the current memory records to its System Message as labeled reference data.
+Instead, before a main model call, the agent creates a temporary copy of History and appends the current memory records to its System Message as labeled reference data. The memory block is part of the existing system message's `content`, not a separate message.
 
-![Memory is injected into a temporary request view before context selection; memory tools use the existing runtime](assets/07-memory-context.svg)
+![Memory is appended inside the system message of a temporary request view; memory tools use the existing runtime (abridged JSON example)](assets/07-memory-context.svg)
 
 When context budgeting is enabled, the Context Manager applies its existing selection and budget checks to that view. The model receives the resulting messages; original Run History is not modified by the injection.
 
