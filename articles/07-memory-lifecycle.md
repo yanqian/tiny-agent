@@ -214,4 +214,4 @@ In Part 8, we will explore **Skills & Learning**.
 
 ---
 
-Implementation: [memory store](../internal/memory/store.go) · [memory tools](../internal/tool/memory.go) · [context injection](../internal/agent/memory.go) · [research notes](../docs/research/07-memory-lifecycle.md) · [specification](../docs/specs/007-memory-lifecycle.md) · [design decisions](../docs/decisions/007-memory-lifecycle.md)
+Implementation: [memory store](../internal/memory/store.go) · [memory tools](../internal/tool/memory.go) · [context injection](../internal/agent/memory.go) · [workshop](../workshops/07-memory-lifecycle.md) · [research notes](../docs/research/07-memory-lifecycle.md) · [specification](../docs/specs/007-memory-lifecycle.md) · [design decisions](../docs/decisions/007-memory-lifecycle.md)
