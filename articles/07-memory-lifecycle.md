@@ -45,40 +45,26 @@ We do not need a database, an embedding or a classification system to store this
 
 ## 2. Deciding What to Remember
 
-Not everything a user says should become a memory.
+A memory can come from two sources:
 
-"Use uppercase for this response" is different from "Use this report format for my future incident investigations."
+- **User-requested:** "Remember that I prefer concise incident reports."
+- **Agent-inferred:** "For future Go examples, I prefer the standard library."
 
-The first is a task instruction. The second may be useful long after the current task finishes.
+In the second case, the user expresses a lasting preference without explicitly asking the agent to remember it.
 
-We could extract memories at the end of every task by asking another model to review the conversation. That would give the extraction process access to the completed task, but would introduce another model invocation and another execution path.
-
-Instead, we start with the mechanism that we already have: tool calling.
+Both use the same tool:
 
 ```text
 save_memory(content, origin)
 ```
 
-A user can explicitly ask the agent to remember something. The agent can also propose a memory when it sees good evidence that the information will be useful later.
+The LLM decides what to save and calls the tool during the normal Agent Loop. The Tool Runtime checks permission, and the Memory Store saves the record to JSON. The result is returned to the LLM as a normal tool observation, just like the result of `read_incident`.
 
-The model makes that semantic decision. The harness validates the arguments, checks permission, generates the record ID and persists the result. The tool returns its observation through the existing Agent Loop, so no separate extraction process is needed. A model that requests a memory write may still need a subsequent model call to finish the task.
+There is no separate memory extraction step.
 
-We distinguish `user_requested` and `agent_inferred` as stated origins. But these values are supplied by the model. They are **not proof of consent**.
+In our experiments, the agent saved a clearly future-scoped Go preference without an explicit remember request, but missed a less explicit preference. One-off instructions and a repeated preference did not trigger writes in the observed runs. The model also labeled the future-scoped preference as `user_requested`, so the model-supplied origin is not proof of consent.
 
-We explored this distinction with four requests:
-
-| User request (abridged) | Observed write |
-| --- | --- |
-| "I usually prefer Go examples using the standard library." | No |
-| "For all my future Go programming questions, I prefer the standard library." | Yes |
-| "For this response only, use uppercase letters." | No |
-| A paraphrase of the existing Go preference | No |
-
-The future-scoped preference was saved without an explicit "remember" instruction, but the model labeled its origin `user_requested`. The ordinary preference was missed, although we intended it to be durable.
-
-The results show that tool-driven writing is possible without an explicit memory command, but the model may miss useful information or misclassify its origin. The temporary and repeated preferences did not change the file in these runs. That is not a guarantee of reliable autonomous writing or semantic deduplication.
-
-For now, we keep this behavior inspectable rather than introducing a second extraction system.
+See the [experiment results](../docs/research/07-memory-lifecycle.md#phase-7b--autonomous-memory-exploratory-trials-2026-12-19) for details.
 
 ## 3. Bringing Memory Into Context
 
