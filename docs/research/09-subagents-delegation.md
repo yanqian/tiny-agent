@@ -117,3 +117,43 @@ go run ./cmd/tiny-agent -delegate -tool-calls single -steps 8 -debug \
 ```
 
 Illustrative path: parent one call, two children with two calls each (their respective read plus final answer), parent one final call. Six total calls and two remaining. At batch start, the allocation is three calls to each child; settlement should report five used and three remaining before the parent's final call. Look for indexed child traces, both exact evidence entries, the final report preserving the unknown affected-user count, and no unnecessary parent lookup. The metric name is provided explicitly so the tasks do not depend on one another. Interleaved logs illustrate concurrency but do not establish latency improvement; the rendezvous test is the deterministic overlap check. A single live run is sufficient for this functional demonstration; no comparative paid timing experiment is required.
+
+### Observed live batch result (2026-12-22)
+
+The author provided the debug trace for the planned two-task experiment on the development branch after implementation (`fb96172`). The parent proposed one `delegate_tasks` call with the two requested independent tasks. Selected observed trace lines (omitting correlation IDs, raw arguments and observations here):
+
+```text
+delegate batch: start children=2 parent_model_calls=1 child_max_model_calls=3
+subagent[2]: start
+subagent[1]: start
+subagent[2]: step 1: model
+subagent[1]: step 1: model
+subagent[1]: step 1: tool calls=1
+subagent[1]: tool: read_incident
+subagent[1]: step 2: model
+subagent[2]: step 1: tool calls=1
+subagent[2]: tool: read_metric
+subagent[2]: step 2: model
+subagent[1]: step 2: tool calls=0
+subagent[2]: step 2: tool calls=0
+delegate batch: finish parent_model_calls=5 remaining=3
+step 2: model
+step 2: tool calls=0
+```
+
+Both children reported completed with two model calls each. Their execution intervals overlap in this trace; the second child starts first, and the first child starts before the second child completes. The returned observation is one JSON array, in input order, with task, model_calls=2, and the answer/evidence envelope for each task. The first evidence item is `read_incident` with exact arguments `{"id":"demo-42"}`; the second is `read_metric` with exact arguments `{"name":"checkout_errors"}`. Both original observations are included. The parent concludes on its next call, without additional tools. The final report explicitly retains the unknown unique affected-user count and 120 failed requests in five minutes.
+
+| Metric | Expected | Observed |
+| --- | ---: | ---: |
+| Parent model calls (own loop) | 2 | 2 |
+| Child 1 model calls | 2 | 2 |
+| Child 2 model calls | 2 | 2 |
+| Total charged model calls | 6 | 6 |
+| Remaining budget (8) | 2 | 2 |
+| Parent repeated lookups | 0 | 0 |
+
+The batch settlement directly reports five total charged model calls and three remaining before the final parent model call. Final usage of six and remaining budget of two are derived from that settlement and the final visible model call; the log does not separately print the final counter. The functional live case passed, validating overlapping execution, static allocation, actual settlement and aggregated evidence for this independent pair. It does not establish latency/cost superiority, general reliability or a live partially failed batch. Deterministic test cases were prepared for failure, permission and cancellation boundaries; corrected-revision Go formatting, tests, race tests, vet and CI are not yet confirmed by this transcript. No further paid trial is needed for this functional demonstration.
+
+### Author-local verification
+
+After the live batch run, the author confirmed that the requested local Go checks passed (go test, go test -race and go vet). This is author-reported verification of the latest delegated-execution revision; no individual command transcript, formatting listing or PR CI result was supplied. The workspace did not independently rerun Go or make paid API calls. The two delegation modes and the corrected evidence boundary are now live-validated for the recorded cases. Keep the original partial pass and defer dynamic budget scheduling, asynchronous or recursive delegation, long-lived subagents and performance comparisons. Article and Workshop are prepared for review on the development branch; release and CI remain pending.

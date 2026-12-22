@@ -147,15 +147,15 @@ Part 5 已发布 v0.5.0。已勾选项目仅代表当前最小实现的研究范
 
 ## 09. Subagents & Delegation
 
-已确认同步工具委派、显式传入任务、独立 History、固定只读能力、共享 Task 预算与不可重放的委派边界；初次同步实验部分通过（多一次失败查询）；结构化证据交付后的复测通过（5 次模型调用、没有重复查询）。初版 Go 检查由作者确认，修复版本待确认。显式批量并发、静态均分预算和独立结果已实现，待验证。见 [研究记录](research/09-subagents-delegation.md)。
+已确认同步工具委派、显式传入任务、独立 History、固定只读能力、共享 Task 预算与不可重放的委派边界；初次同步实验部分通过（多一次失败查询）；结构化证据交付后的复测通过（5 次模型调用、没有重复查询）。显式批量并发、静态均分预算与独立结果的双任务真实实验通过（6 次模型调用）。作者确认最新本地 Go 检查通过，CI 待确认。见 [研究记录](research/09-subagents-delegation.md)。
 
-- [ ] 为什么需要 Subagent？
+- [x] 为什么需要 Subagent？（独立工作边界与有限并发，见 [文章](../articles/09-subagents-delegation.md)）
 - [ ] 什么时候应该创建 Subagent？
-- [ ] Subagent 应该继承哪些 Context？
-- [ ] 如何实现 Context Isolation？
-- [ ] 如何限制 Subagent 的执行预算？
-- [ ] 如何实现权限继承与最小权限原则？
-- [ ] 如何聚合多个 Subagent 的执行结果？
+- [x] Subagent 应该继承哪些 Context？（明确传入必要任务信息，不默认继承 History）
+- [x] 如何实现 Context Isolation？（独立 History、RunState 与 Runtime）
+- [x] 如何限制 Subagent 的执行预算？（静态分配、完成后按实际消耗结算）
+- [x] 如何实现权限继承与最小权限原则？（仅限当前固定只读工具子集与现行 Policy，不继承授权）
+- [x] 如何聚合多个 Subagent 的执行结果？（按输入顺序收集成功结果和错误；结构化证据交付）
 
 ## 10. Reliability & Observability
 

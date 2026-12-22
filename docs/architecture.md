@@ -2,10 +2,12 @@
 
 状态：Part 1、2 已发布 v0.1.0、v0.2.0；Part 3 Context Management 已发布 v0.3.0；Part 4 Steering & Interruptions 已发布 v0.4.0；Part 5 Permission & Security 已发布 v0.5.0；Part 6 Session & State Management 已发布 v0.6.0；Part 7 Memory Lifecycle 已发布 v0.7.0；Part 8 Skills & Learning 已发布 v0.8.0。
 
-![Part 8 已发布架构](../articles/assets/08-current-architecture.svg)
+Part 9 开发分支已实现同步与显式批量委派，真实实验与作者本地 Go 检查已完成，文章待审核及发布。
+
+![Part 9 开发分支架构](../articles/assets/09-current-architecture.svg)
 
 - `cmd/tiny-agent/`：CLI 配置、输入、超时和取消；可选交互命令路由、Approval Broker 与显式授权撤销。
-- `internal/agent/`：模型调用、内外两层循环、预算、协议校验、消息历史、Steering / Follow-up Queue、任务完成回调、Run/Task State 与受限恢复。
+- `internal/agent/`：模型调用、内外两层循环、预算、协议校验、消息历史、Steering / Follow-up Queue、任务完成回调、Run/Task State 与受限恢复、同步和批量委派。
 - `internal/llm/`：Model 接口、消息和工具定义；当前实现 OpenAI 客户端。
 - `internal/contextmanager/`：完整交互组验证、估算预算选择、可选滚动压缩。
 - `internal/tool/`：工具契约、Runtime 注册与分发、Handler 参数及业务校验、错误格式化、执行前权限检查与可信 Operation Resolver。
@@ -15,9 +17,9 @@
 - `internal/memory/`：本地 JSON 持久记录、ID 更新、相同值 no-op 与显式删除。
 - `internal/skill/`：本地 Skill 目录快照、元数据、按名称加载与仅创建文件。
 
-Runtime 提供 Tool Definitions，Agent Loop 将定义随请求发送给模型，执行工具调用并关联 Observation。当前 Handler 串行执行，模型单轮调用数量可配置。工具失败可以作为 Observation；运行取消终止任务。正常退出不保证任务完成。
+Runtime 提供 Tool Definitions，Agent Loop 将定义随请求发送给模型，执行工具调用并关联 Observation。普通 Handler 仍串行执行，模型单轮调用数量可配置；显式批量委派的 Handler 并发运行独立 Child Agent Loop。工具失败可以作为 Observation；运行取消终止任务。正常退出不保证任务完成。
 
-Subagents、并发调度与通用自动重试仍未实现。ContextManager 在主推理前构建选定消息；原始历史与滚动摘要状态归 Agent Run 所有。辅助压缩调用共用模型调用次数预算和超时；主输入预算不限制辅助请求。详见 [Part 3](../articles/03-context-management.md)、[规格](specs/003-context-management.md) 与 [研究索引](research/README.md)。
+通用并发调度、异步任务及通用自动重试仍未实现。ContextManager 在主推理前构建选定消息；原始历史与滚动摘要状态归 Agent Run 所有。辅助压缩调用共用模型调用次数预算和超时；主输入预算不限制辅助请求。详见 [Part 3](../articles/03-context-management.md)、[规格](specs/003-context-management.md) 与 [研究索引](research/README.md)。
 
 Part 4：用户指令在 Context 中原文保留；安全检查点拦截旧批次未执行的调用，生成关联 skipped observations。Steering 优先于 Follow-up，正常退出原子关闭队列入口。任务预算重置，Run Context 及 History 共享。详见 [Part 4](../articles/04-steering-interruptions.md) 与 [规格](specs/004-steering-interruptions.md)。
 
@@ -29,3 +31,5 @@ Part 7：`internal/memory/` 提供独立的本地 JSON Memory Store，`save_memo
 
 Part 8：`internal/skill/` 保存本次进程的只读目录快照；主推理请求只注入名称和描述。LLM 通过 `load_skill` 获取任务说明，返回普通 Observation，仍使用现有权限、预算与 History 机制；不引入独立 Active Skills 状态。见 [规格](specs/008-skills-learning.md)。
 8C：显式 `-learn-skills` 注册 `save_skill`，复用权限检查，仅创建新 SKILL.md 文件。写入不修改当前目录快照，下次进程启动发现；不声明可安全重放，不承诺自动验证或原子恢复。两组真实实验验证创建和跨任务复用，额外失败查询和格式偏差见 [研究记录](research/08-skills-learning.md#observed-8c-live-results-2026-12-22)；作者确认本地 Go 检查通过。8D 不新增实现，人工管理文件。
+
+Part 9：`-delegate` 注册 `delegate_task` 与 `delegate_tasks`，通过原 Runtime 权限检查调用新的受限 Child Agent Loop。显式传入任务文本，Child History、RunState、Runtime 和授权状态独立；只读工具子集受当前 Policy 约束。同步及批量任务共享 Parent 预算，批量静态均分、并发执行、全部退出后结算。以普通 Observation 返回 answer 与原始 evidence，批量按输入顺序包含结果或失败；未完成委派不允许重放。无需 Agent Manager，不引入递归或动态预算调度。见 [文章](../articles/09-subagents-delegation.md)、[规格](specs/009-subagents-delegation.md)。
