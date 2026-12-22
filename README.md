@@ -30,6 +30,8 @@ Part 6 separates completed conversation history from execution state, adds opera
 
 Part 7 adds a small local Memory Store for cross-Session recall, update and explicit deletion through existing tools. Exact-match no-op updates avoid unnecessary writes. Retrieval is deferred; real experiments and final regression and CI results are archived as research evidence.
 
+Part 8 (development branch) introduces on-demand skill instructions and opt-in creation of reusable procedures through the existing Tool Runtime. Four exploratory live runs are recorded, including an unnecessary metric lookup and output-format deviations; the article and Workshop are ready for review, not released yet.
+
 ![The latest released architecture of Tiny Agent (Part 7)](articles/assets/07-current-architecture.svg)
 
 ## The series
@@ -43,7 +45,7 @@ Part 7 adds a small local Memory Store for cross-Session recall, update and expl
 | 05 | Permission & Security | [Read](articles/05-permission-security.md) | [Run](workshops/05-permission-security.md) | [v0.5.0](https://github.com/yanqian/tiny-agent/tree/v0.5.0) |
 | 06 | Session & State Management | [Read](articles/06-session-state-management.md) | [Run](workshops/06-session-state-management.md) | [v0.6.0](https://github.com/yanqian/tiny-agent/tree/v0.6.0) |
 | 07 | Memory Lifecycle | [Read](articles/07-memory-lifecycle.md) | [Run](workshops/07-memory-lifecycle.md) | [v0.7.0](https://github.com/yanqian/tiny-agent/tree/v0.7.0) |
-| 08 | Skills & Learning | Planned | — | — |
+| 08 | Skills & Learning | [Read](articles/08-skills-learning.md) | [Run](workshops/08-skills-learning.md) | v0.8.0 pending |
 | 09 | Subagents & Delegation | Planned | — | — |
 | 10 | Reliability & Observability | Planned | — | — |
 
@@ -85,7 +87,7 @@ The demo tools use synthetic incident and metric records. Live model behavior ca
 
 For Part 2, see [Workshop 02](workshops/02-tool-system.md) for experiments and default configuration.
 
-Use `v0.1.0` for Part 1, `v0.2.0` for Part 2, `v0.3.0` for Part 3, `v0.4.0` for Part 4, `v0.5.0` for Part 5, `v0.6.0` for Part 6 and `v0.7.0` for Part 7. The main branch may include later documentation or development changes. See [Workshop 03](workshops/03-context-management.md) for the three context strategies and [Workshop 04](workshops/04-steering-interruptions.md) for interactive execution. [Workshop 05](workshops/05-permission-security.md) covers permission checks, approvals, grants and revocation. [Workshop 06](workshops/06-session-state-management.md) covers session continuity, checkpoint recovery and keyed side-effect recovery. [Workshop 07](workshops/07-memory-lifecycle.md) explores memory persistence, recall and lifecycle. Next: Part 8 — Skills & Learning.
+Use `v0.1.0` for Part 1, `v0.2.0` for Part 2, `v0.3.0` for Part 3, `v0.4.0` for Part 4, `v0.5.0` for Part 5, `v0.6.0` for Part 6 and `v0.7.0` for Part 7. The main branch may include later documentation or development changes. See [Workshop 03](workshops/03-context-management.md) for the three context strategies and [Workshop 04](workshops/04-steering-interruptions.md) for interactive execution. [Workshop 05](workshops/05-permission-security.md) covers permission checks, approvals, grants and revocation. [Workshop 06](workshops/06-session-state-management.md) covers session continuity, checkpoint recovery and keyed side-effect recovery. [Workshop 07](workshops/07-memory-lifecycle.md) explores memory persistence, recall and lifecycle. [Workshop 08](workshops/08-skills-learning.md) covers discovery, on-demand loading and create-only learning on the development branch.
 
 ## Hands-on workshops
 
