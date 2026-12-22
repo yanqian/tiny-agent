@@ -14,7 +14,7 @@
 | 06 Session & State Management | `v0.6.0` | 会话状态如何保存与恢复？ | 已合并 main；[v0.6.0](https://github.com/yanqian/tiny-agent/tree/v0.6.0) 已发布；真实恢复实验、最终 Race Test、Smoke Test 与 CI 均已记录 |
 | 07 Memory Lifecycle | `v0.7.0` | 什么值得记住，何时更新、淘汰或遗忘？ | 已合并 main；[v0.7.0](https://github.com/yanqian/tiny-agent/tree/v0.7.0) 已发布；Article、Workshop、真实功能实验、最终回归与 CI 均已记录；Retrieval 延期 |
 | 08 Skills & Learning | `v0.8.0` | 如何加载和维护可复用的任务知识？ | 已合并 main；[v0.8.0](https://github.com/yanqian/tiny-agent/tree/v0.8.0) 已发布；四组真实实验、文章、Workshop 与 CI 已记录；8D 保留人工管理 |
-| 09 Subagents & Delegation | `v0.9.0` | 何时委派，如何隔离上下文并收集结果？ | 首次同步委派实验部分通过（重复失败查询、标识符精度问题）；初版 Go 检查由作者确认通过；结构化证据交付修复已实现，待本地 Go 与同一实验复测；[研究记录](docs/research/09-subagents-delegation.md)；并行委派延期至复测后 |
+| 09 Subagents & Delegation | `v0.9.0` | 何时委派，如何隔离上下文并收集结果？ | 首次同步委派实验部分通过（重复失败查询、标识符精度问题）；初版 Go 检查由作者确认通过；结构化证据交付复测通过（5 次总模型调用、无重复查询），修复版本的本地 Go 检查待确认；[研究记录](docs/research/09-subagents-delegation.md)；9B 显式批量并发委派与静态预算分配已实现，待 Go 与真实实验验证 |
 | 10 Reliability & Observability | `v0.10.0` | 如何理解故障、验证恢复并观察真实执行？ | 待研究 |
 
 ## 每个阶段的完成条件

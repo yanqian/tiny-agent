@@ -12,6 +12,14 @@ Status: design accepted by the author on 2026-12-22. Synchronous implementation 
 
 ## 9A follow-up — structured result handoff
 
-The author classified the initial case as a partial pass because of the redundant failed parent lookup. Choose a deterministic result envelope rather than relying solely on natural-language fidelity. Keep the child answer and extract exact tool arguments and observations from recorded tool exchanges (preserve failures), excluding other child messages. The tool description asks the parent to use sufficient evidence before requesting more. No new model call or restriction on authorized parent tools; whether the model avoids redundancy remains a live validation question. The envelope may add input tokens while preserving the single-observation boundary.
+The author classified the initial case as a partial pass because of the redundant failed parent lookup. Choose a deterministic result envelope rather than relying solely on natural-language fidelity. Keep the child answer and extract exact tool arguments and observations from recorded tool exchanges (preserve failures), excluding other child messages. The tool description asks the parent to use sufficient evidence before requesting more. No new model call or restriction on authorized parent tools; a targeted live retest completed with the exact evidence and no redundant parent lookup; general avoidance is not guaranteed. The envelope may add input tokens while preserving the single-observation boundary.
 
-The author preferred an explicit batch delegation tool for future concurrency; implementation is deferred until the synchronous follow-up is validated.
+The author preferred an explicit batch delegation tool for future concurrency; the synchronous live follow-up has now passed, and the concurrency budget and failure semantics remain to be discussed.
+
+## 9B — Explicit bounded batch
+
+**Question:** how to run independent delegated tasks concurrently without introducing a scheduler or racing on the shared parent budget?
+
+**Decision (author accepted 2026-12-22):** retain single delegation, add `delegate_tasks(tasks)` with static equal allocations before dispatch, one reserved parent call, a fixed per-child cap of four, wait for every child, settle actual usage only on the parent, and return independent ordered success/failure items. Bound one batch to two to four tasks. Reuse the same restricted child loop. Ordinary failures do not abort sibling work and no automatic retries are attempted. As with the single call, parent cancellation propagates; incomplete delegation is not replay-safe.
+
+**Consequences:** simple bounded goroutines, no shared budget counter or separate lifecycle manager. A child cannot borrow another's unused allocation; partial failure returns an error instead of partial child evidence. Shared model, read handlers and estimators must support concurrent use; the CLI tokenizer and trace are protected. Waiting for every child can increase latency when one is slow. Performance benefits remain unmeasured.

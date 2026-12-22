@@ -82,3 +82,38 @@ Test changes cover exact evidence despite the child's natural-language answer, f
 Retest the **same** original command once after local Go checks. Acceptance: child performs the intended incident and metric lookups; the parent receives exact `checkout_errors` and original observations; it completes the report using sufficient existing evidence without the redundant lookup; budget settlement agrees with actual calls. Five total calls is the illustrative path; do not force the sequence by forbidding arbitrary parent read calls or altering the user prompt.
 
 The author favored an explicit batch tool (`delegate_tasks(tasks)`) for future parallel delegation, but parallel implementation is deferred until this synchronous result boundary has been retested.
+
+### Live retest — passed (2026-12-22)
+
+The author reran the same original command on the development branch after the structured result change (`fff8d28`). The supplied debug trace shows one parent `delegate_task`, followed by child `read_incident("demo-42")` and `read_metric("checkout_errors")`, and the child's final answer. Both original argument strings and both observations were present in the returned JSON envelope. The parent completed on its next model call without another tool call. Its report preserved the exact metric name, 120 failed requests in five minutes, and the unknown affected-user count.
+
+| Metric | Original trace | Retest |
+| --- | ---: | ---: |
+| Parent model calls | 3 | 2 |
+| Child model calls | 3 | 3 |
+| Total model calls | 6 | 5 |
+| Redundant parent lookups | 1 | 0 |
+| Remaining model calls (budget 8) | 2 | 3 |
+
+At child return, the trace directly reports `child_model_calls=3 parent_model_calls=4 remaining=4`; after the final parent model call, five used and three remaining are derived from the trace. The retest meets the stated acceptance criteria for this case. The child answer also happened to retain the precise identifier this time, so the trace alone cannot isolate the causal effect of structured evidence versus the revised guidance or model variability. It does not establish a universal reduction in calls, cost, or latency.
+
+The original partial pass remains recorded. No new format/test/race/vet transcript or CI result was provided for the corrected revision; these checks remain unconfirmed. Proceed to discuss bounded batch delegation, not automatic concurrent dispatch of all tools.
+
+## 9B — Bounded concurrent batch delegation (2026-12-22)
+
+The author chose explicit `delegate_tasks(tasks)`, rather than making all model tool-call batches concurrent. A batch contains two to four independent self-contained tasks. The existing `-delegate` flag enables both single and batch delegation under the demo policy. Restrictive policies do not gain new grants. Reuse the single-delegation child construction and answer/evidence extraction. Each child has separate History, RunState, Runtime, grants and compaction state, and the same current read-only capability boundary. No recursion or inherited parent state.
+
+For N tasks, reserve one parent call and assign every child `min(4, (MaxModelCalls - ModelCalls - 1) / N)` using integer division. Reject before dispatch if this is nonpositive; unused remainder and unused child allocations remain available after the batch. Start one goroutine per task, write its result to its own indexed slot, wait for all children with a WaitGroup, then add their actual calls (including failure/compaction) to parent usage. The parent state is not accessed concurrently. No dynamic redistribution. Child outputs are ordered by input rather than completion. A successful item contains task, model_calls and result (the existing answer/evidence envelope); a failed item contains task, model_calls and error. A failed run does not include partially completed evidence. No automatic retries or sibling cancellation on an ordinary child failure. Parent cancellation/deadline propagates to every child, waits for their exit, settles all usage and terminates the parent as before. The batch remains one ordinary tool observation/checkpoint boundary and is not replay-safe.
+
+The CLI's immutable policy, demo read handlers and HTTP model can be used concurrently; serialize the shared tokenizer's codec calls and per-batch trace callbacks. Custom model implementations, read-only registered handlers and context estimators must support concurrent use. No generic parallel tool runtime, background tasks, scheduler, persistent agents or new dependencies.
+
+Deterministic tests cover overlapping child execution using a channel rendezvous (second child finishes before the first can return its initial response), input-ordered results with exact evidence, insufficient budget, child budget exhaustion and provider failure without discarding a successful sibling, independent accounting/checkpoint settlement, disabled/denied delegation, strict argument validation, cancellation and refusal to resume an in-flight batch. The local implementation workspace attempted go fmt, go test, go test -race, go vet, and gofmt -l; the executable called go is not a compiler and gofmt is unavailable. These tests have not run successfully here. No paid model call was made.
+
+### One optional live batch trial
+
+```bash
+go run ./cmd/tiny-agent -delegate -tool-calls single -steps 8 -debug \
+  "Use delegate_tasks exactly once for two independent tasks: (1) Read incident demo-42 using read_incident and summarize only the incident record. (2) Read checkout_errors using read_metric and explain what it measures. Combine their findings into one report without repeating successful lookups."
+```
+
+Illustrative path: parent one call, two children with two calls each (their respective read plus final answer), parent one final call. Six total calls and two remaining. At batch start, the allocation is three calls to each child; settlement should report five used and three remaining before the parent's final call. Look for indexed child traces, both exact evidence entries, the final report preserving the unknown affected-user count, and no unnecessary parent lookup. The metric name is provided explicitly so the tasks do not depend on one another. Interleaved logs illustrate concurrency but do not establish latency improvement; the rendezvous test is the deterministic overlap check. A single live run is sufficient for this functional demonstration; no comparative paid timing experiment is required.

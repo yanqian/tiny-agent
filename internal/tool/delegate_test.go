@@ -30,3 +30,31 @@ func TestDelegateTaskArguments(t *testing.T) {
 		t.Fatalf("got=%q err=%v calls=%d", got, err, calls)
 	}
 }
+
+func TestDelegateTasksArguments(t *testing.T) {
+	calls := 0
+	entry := DelegateTasks(func(_ context.Context, tasks []string) (string, error) {
+		calls++
+		if len(tasks) != 2 || tasks[0] != "first" || tasks[1] != "second" {
+			t.Fatalf("tasks=%v", tasks)
+		}
+		return "results", nil
+	})
+	for _, raw := range []string{
+		`{}`, `{"tasks":null}`, `{"tasks":[]}`, `{"tasks":["only one"]}`,
+		`{"tasks":["one","two","three","four","five"]}`,
+		`{"tasks":["one",1]}`, `{"tasks":["one",null]}`, `{"tasks":["one"," "]}`,
+		`{"tasks":"one"}`, `{"tasks":["one","two"],"budget":10}`,
+		`{"tasks":["one","two"],"tasks":["one","two"]}`, `{"tasks":["one","two"]} {}`,
+	} {
+		if _, err := entry.Execute(context.Background(), raw); err == nil {
+			t.Fatalf("accepted %s", raw)
+		}
+	}
+	if calls != 0 || entry.ReplaySafe || entry.ExecuteWithKey != nil {
+		t.Fatal("invalid batch registration")
+	}
+	if got, err := entry.Execute(context.Background(), `{"tasks":["first","second"]}`); err != nil || got != "results" || calls != 1 {
+		t.Fatalf("got=%q err=%v calls=%d", got, err, calls)
+	}
+}

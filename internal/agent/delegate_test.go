@@ -52,8 +52,8 @@ func TestDelegateIsolationAndBudget(t *testing.T) {
 				if !strings.Contains(h[0].Content, "PRIVATE-MEMORY") || len(h) != 4 {
 					t.Fatalf("unexpected parent history: %+v", h)
 				}
-				if defs[len(defs)-1].Function.Name != tool.DelegateTaskName {
-					t.Fatal("delegate not advertised")
+				if len(defs) < 2 || defs[len(defs)-2].Function.Name != tool.DelegateTaskName || defs[len(defs)-1].Function.Name != tool.DelegateTasksName {
+					t.Fatal("delegation tools not advertised")
 				}
 				return request("parent-delegate", tool.DelegateTaskName, `{"task":"Read demo-42 and its metric"}`), nil
 			case 2, 3, 4:
@@ -267,7 +267,7 @@ func TestDelegateDisabledOrDenied(t *testing.T) {
 				if calls == 1 {
 					want := 2
 					if enabled {
-						want++
+						want += 2
 					}
 					if len(defs) != want {
 						t.Fatalf("definitions=%+v", defs)

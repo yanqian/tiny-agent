@@ -19,11 +19,13 @@ import (
 var ErrBudget = errors.New("model call budget exhausted")
 var ErrCheckpoint = errors.New("checkpoint write failed")
 
+// Batch delegation shares the Model, registered read-only handlers, and
+// context estimators; custom implementations must support concurrent use.
 type Agent struct {
 	Model          llm.Model
 	Tools          []tool.Entry
 	MaxSteps       int
-	Delegate       bool // allow synchronous, bounded read-only child runs
+	Delegate       bool // allow bounded read-only child runs, including concurrent batches
 	ResultFormat   tool.ResultFormat
 	RecoveryPolicy RecoveryPolicy
 	// Trace logs execution metadata. DebugTools additionally logs raw tool inputs and outputs.
@@ -111,9 +113,14 @@ func (a Agent) run(ctx context.Context, input string, state *RunState, pendingTo
 	}
 	entries := a.Tools
 	if a.Delegate {
-		entries = append(append([]tool.Entry(nil), entries...), tool.DelegateTask(func(ctx context.Context, task string) (string, error) {
-			return a.delegateTask(ctx, state, task)
-		}))
+		entries = append(append([]tool.Entry(nil), entries...),
+			tool.DelegateTask(func(ctx context.Context, task string) (string, error) {
+				return a.delegateTask(ctx, state, task)
+			}),
+			tool.DelegateTasks(func(ctx context.Context, tasks []string) (string, error) {
+				return a.delegateTasks(ctx, state, tasks)
+			}),
+		)
 	}
 	var runtime *tool.Runtime
 	if a.Permission == nil {
