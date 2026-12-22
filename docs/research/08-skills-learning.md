@@ -51,7 +51,7 @@ The second task returned directly after its first model call: “HTTP 503 is a s
 
 Both exploratory functional experiments met their criteria. Against the previously observed three-model-call, two-tool-call incident workflow without skills, the first run used one additional model call and one additional tool call. This is an observed comparison to a historical run, not a controlled measurement of token cost, latency or general skill quality.
 
-The live runs confirm that the author's CLI could build and run the implementation, and the author confirmed on 2026-12-22 that go fmt, go test, go test -race and go vet passed locally. The implementation workspace still lacks the compiler; full command logs, local diff and CI verification have not been supplied. The two observations do not establish reliable semantic selection, repeated-load avoidance, behavior under compaction or across Sessions, scalability, or autonomous learning. No further paid 8A/8B runs are needed for this initial demonstration.
+The live runs confirm that the author's CLI could build and run the implementation, and the author confirmed on 2026-12-22 that go fmt, go test, go test -race and go vet passed locally. The implementation workspace still lacks the compiler; full command logs and local diff have not been supplied. CI was subsequently verified at publication (see below). The two observations do not establish reliable semantic selection, repeated-load avoidance, behavior under compaction or across Sessions, scalability, or autonomous learning. No further paid 8A/8B runs are needed for this initial demonstration.
 
 ## 8C — Skill Learning
 
@@ -125,8 +125,15 @@ This demonstrates user-directed extraction of a reusable procedure and its use i
 
 ### Go validation and 8D scope (2026-12-22)
 
-The author confirmed that `go fmt ./...`, `go test ./...`, `go test -race ./...` and `go vet ./...` passed locally after 8C. This is author-reported validation; the implementation workspace did not independently run the Go checks, and branch CI remains pending.
+The author confirmed that `go fmt ./...`, `go test ./...`, `go test -race ./...` and `go vet ./...` passed locally after 8C. This is author-reported validation; the implementation workspace did not independently run the Go checks. Subsequent PR and main CI results are recorded below.
 
 The user confirmed that 8D will not add implementation or require further paid experiments. Inspect, edit, version and remove skill files manually. Create-only learning and startup discovery remain the contract. Loaded observations may persist in earlier Sessions and Checkpoints; removing the file does not erase these histories. Semantic correctness, autonomous extraction, automatic lifecycle management, version pinning and recovery of incomplete skill writes remain open.
 
-The [article](../../articles/08-skills-learning.md) and [workshop](../../workshops/08-skills-learning.md) describe the validated minimum with the observed deviations. Publication awaits article review, PR checks and release.
+The [article](../../articles/08-skills-learning.md) and [workshop](../../workshops/08-skills-learning.md) describe the validated minimum with the observed deviations. Article review is complete.
+
+## Publication and verification (2026-12-22)
+
+- [PR #8](https://github.com/yanqian/tiny-agent/pull/8) merged into main at `7e546f59a0159f063e0d9042aada3007d8c2e1c0`.
+- [PR CI](https://github.com/yanqian/tiny-agent/actions/runs/51008612188) and [main CI](https://github.com/yanqian/tiny-agent/actions/runs/51009633436) passed formatting, Go tests and vet. The race test is author-reported local validation, not a CI step.
+- The author created and pushed the annotated [v0.8.0 tag](https://github.com/yanqian/tiny-agent/tree/v0.8.0); its target was verified against the merge commit. Post-release documentation changes remain on main without moving the tag.
+- No additional paid model experiments were required. The observed extra metric lookup and formatting deviations remain part of the evidence; reliable autonomous learning, efficiency improvements and automatic lifecycle management remain open.

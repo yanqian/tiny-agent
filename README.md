@@ -4,7 +4,7 @@
 
 [![Go checks](https://github.com/yanqian/tiny-agent/actions/workflows/go-checks.yml/badge.svg?branch=main)](https://github.com/yanqian/tiny-agent/actions/workflows/go-checks.yml)
 [![Go 1.26.1+](https://img.shields.io/badge/Go-1.26.1%2B-00ADD8?logo=go&logoColor=white)](go.mod)
-[![Latest version — v0.7.0](https://img.shields.io/badge/Latest%20version-v0.7.0-blue)](https://github.com/yanqian/tiny-agent/tree/v0.7.0)
+[![Latest version — v0.8.0](https://img.shields.io/badge/Latest%20version-v0.8.0-blue)](https://github.com/yanqian/tiny-agent/tree/v0.8.0)
 
 > Building an AI agent is not just an AI problem. It is a systems engineering problem.
 
@@ -30,9 +30,9 @@ Part 6 separates completed conversation history from execution state, adds opera
 
 Part 7 adds a small local Memory Store for cross-Session recall, update and explicit deletion through existing tools. Exact-match no-op updates avoid unnecessary writes. Retrieval is deferred; real experiments and final regression and CI results are archived as research evidence.
 
-Part 8 (development branch) introduces on-demand skill instructions and opt-in creation of reusable procedures through the existing Tool Runtime. Four exploratory live runs are recorded, including an unnecessary metric lookup and output-format deviations; the article and Workshop are ready for review, not released yet.
+Part 8 introduces on-demand skill instructions and opt-in creation of reusable procedures through the existing Tool Runtime. Four exploratory live runs are recorded, including an unnecessary metric lookup and output-format deviations. Skill lifecycle management remains manual.
 
-![The latest released architecture of Tiny Agent (Part 7)](articles/assets/07-current-architecture.svg)
+![The latest released architecture of Tiny Agent (Part 8)](articles/assets/08-current-architecture.svg)
 
 ## The series
 
@@ -45,7 +45,7 @@ Part 8 (development branch) introduces on-demand skill instructions and opt-in c
 | 05 | Permission & Security | [Read](articles/05-permission-security.md) | [Run](workshops/05-permission-security.md) | [v0.5.0](https://github.com/yanqian/tiny-agent/tree/v0.5.0) |
 | 06 | Session & State Management | [Read](articles/06-session-state-management.md) | [Run](workshops/06-session-state-management.md) | [v0.6.0](https://github.com/yanqian/tiny-agent/tree/v0.6.0) |
 | 07 | Memory Lifecycle | [Read](articles/07-memory-lifecycle.md) | [Run](workshops/07-memory-lifecycle.md) | [v0.7.0](https://github.com/yanqian/tiny-agent/tree/v0.7.0) |
-| 08 | Skills & Learning | [Read](articles/08-skills-learning.md) | [Run](workshops/08-skills-learning.md) | v0.8.0 pending |
+| 08 | Skills & Learning | [Read](articles/08-skills-learning.md) | [Run](workshops/08-skills-learning.md) | [v0.8.0](https://github.com/yanqian/tiny-agent/tree/v0.8.0) |
 | 09 | Subagents & Delegation | Planned | — | — |
 | 10 | Reliability & Observability | Planned | — | — |
 
@@ -60,7 +60,7 @@ Clone the repository and check out the latest completed version:
 ```bash
 git clone https://github.com/yanqian/tiny-agent.git
 cd tiny-agent
-git switch --detach v0.7.0
+git switch --detach v0.8.0
 ```
 
 Run the deterministic tests without an API key:
@@ -87,13 +87,13 @@ The demo tools use synthetic incident and metric records. Live model behavior ca
 
 For Part 2, see [Workshop 02](workshops/02-tool-system.md) for experiments and default configuration.
 
-Use `v0.1.0` for Part 1, `v0.2.0` for Part 2, `v0.3.0` for Part 3, `v0.4.0` for Part 4, `v0.5.0` for Part 5, `v0.6.0` for Part 6 and `v0.7.0` for Part 7. The main branch may include later documentation or development changes. See [Workshop 03](workshops/03-context-management.md) for the three context strategies and [Workshop 04](workshops/04-steering-interruptions.md) for interactive execution. [Workshop 05](workshops/05-permission-security.md) covers permission checks, approvals, grants and revocation. [Workshop 06](workshops/06-session-state-management.md) covers session continuity, checkpoint recovery and keyed side-effect recovery. [Workshop 07](workshops/07-memory-lifecycle.md) explores memory persistence, recall and lifecycle. [Workshop 08](workshops/08-skills-learning.md) covers discovery, on-demand loading and create-only learning on the development branch.
+Use `v0.1.0` for Part 1, `v0.2.0` for Part 2, `v0.3.0` for Part 3, `v0.4.0` for Part 4, `v0.5.0` for Part 5, `v0.6.0` for Part 6, `v0.7.0` for Part 7 and `v0.8.0` for Part 8. The main branch may include later documentation or development changes. See [Workshop 03](workshops/03-context-management.md) for the three context strategies and [Workshop 04](workshops/04-steering-interruptions.md) for interactive execution. [Workshop 05](workshops/05-permission-security.md) covers permission checks, approvals, grants and revocation. [Workshop 06](workshops/06-session-state-management.md) covers session continuity, checkpoint recovery and keyed side-effect recovery. [Workshop 07](workshops/07-memory-lifecycle.md) explores memory persistence, recall and lifecycle. [Workshop 08](workshops/08-skills-learning.md) covers discovery, on-demand loading and create-only learning.
 
 ## Hands-on workshops
 
 The workshops complement the articles with commands, expected behavior, actual experiment traces, troubleshooting, and questions to explore.
 
-Start with [Workshop 01 — Run and Explore the Agent Loop](workshops/01-agent-loop.md). It covers direct responses, single tool calls, dependent tool calls, execution budgets, timeout, cancellation, and tool failures. [Workshop 02](workshops/02-tool-system.md) explores tool contracts and runtime behavior; its advanced experiments are optional. [Workshop 03](workshops/03-context-management.md) compares full history, sliding window and rolling compaction. [Workshop 04](workshops/04-steering-interruptions.md) explores interactive steering, follow-up and cancellation. [Workshop 05](workshops/05-permission-security.md) compares permission policies and demonstrates human approval and revocation. [Workshop 06](workshops/06-session-state-management.md) demonstrates session continuity, checkpoint recovery and idempotent side-effect recovery. [Workshop 07](workshops/07-memory-lifecycle.md) demonstrates durable Memory across Sessions, with optional update, no-op and deletion exercises.
+Start with [Workshop 01 — Run and Explore the Agent Loop](workshops/01-agent-loop.md). It covers direct responses, single tool calls, dependent tool calls, execution budgets, timeout, cancellation, and tool failures. [Workshop 02](workshops/02-tool-system.md) explores tool contracts and runtime behavior; its advanced experiments are optional. [Workshop 03](workshops/03-context-management.md) compares full history, sliding window and rolling compaction. [Workshop 04](workshops/04-steering-interruptions.md) explores interactive steering, follow-up and cancellation. [Workshop 05](workshops/05-permission-security.md) compares permission policies and demonstrates human approval and revocation. [Workshop 06](workshops/06-session-state-management.md) demonstrates session continuity, checkpoint recovery and idempotent side-effect recovery. [Workshop 07](workshops/07-memory-lifecycle.md) demonstrates durable Memory across Sessions, with optional update, no-op and deletion exercises. [Workshop 08](workshops/08-skills-learning.md) demonstrates on-demand skill use and learning a reusable procedure across tasks.
 
 ## Design principles
 
@@ -118,7 +118,9 @@ tiny-agent/
 │   ├── permission/   Policy, approval contracts and grant lifecycle
 │   ├── session/      Completed conversation JSON store
 │   ├── checkpoint/   Run-state JSON checkpoints
-│   └── memory/       Durable local memory records
+│   ├── memory/       Durable local memory records
+│   └── skill/        Skill catalog and create-only file storage
+├── skills/           Authored example skills
 ├── articles/         Technical articles and SVG diagrams
 ├── workshops/        Hands-on exercises
 ├── docs/             Research notes, specifications, decisions

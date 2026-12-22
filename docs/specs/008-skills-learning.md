@@ -1,6 +1,6 @@
 # 008 — Skills & Learning: discovery and loading
 
-Status: 8A/8B implemented. Both planned live trials met their criteria on 2026-12-22; the author confirmed local go fmt, go test, go test -race and go vet passed. The implementation workspace lacks the compiler and CI has not been run for this branch. See [observed results](../research/08-skills-learning.md#observed-live-results-2026-12-22).
+Status: 8A/8B implemented. Both planned live trials met their criteria on 2026-12-22; the author confirmed local go fmt, go test, go test -race and go vet passed. The implementation workspace lacked the compiler; subsequent PR and main CI passed for the v0.8.0 release. See [observed results](../research/08-skills-learning.md#observed-live-results-2026-12-22).
 
 ## Behavior
 
@@ -20,7 +20,7 @@ Two optional live runs are described in [research notes](../research/08-skills-l
 
 ## 8C — Create-only Skill Learning
 
-Status: implemented. The two author-run live trials on 2026-12-22 demonstrated create-only learning and reuse in a fresh process, with an extra unsuccessful metric lookup and marker-format deviations. The author confirmed local go fmt, go test, go test -race and go vet passed. CI remains pending. See [8C results](../research/08-skills-learning.md#observed-8c-live-results-2026-12-22). The 8A/8B results above remain unchanged.
+Status: implemented. The two author-run live trials on 2026-12-22 demonstrated create-only learning and reuse in a fresh process, with an extra unsuccessful metric lookup and marker-format deviations. The author confirmed local go fmt, go test, go test -race and go vet passed. PR and main CI passed; the v0.8.0 tag was verified on 2026-12-22. See [8C results](../research/08-skills-learning.md#observed-8c-live-results-2026-12-22). The 8A/8B results above remain unchanged.
 
 - `-learn-skills` requires `-skills DIR` (a pre-existing caller-selected directory). Without that flag, no `save_skill` tool is registered. Demo permission allows `save_skill` only when explicitly enabled; other CLI policies are unchanged.
 - `save_skill(name, description, instructions)` creates a new `DIR/<name>/SKILL.md` using the existing name/description/instructions format. Required, exact JSON string fields only; reject unknown or duplicate fields, empty values, trailing JSON, invalid names, multiline descriptions, and invalid UTF-8 or NUL. Description and instructions are trimmed, and CRLF in the instructions is normalized. The model cannot select an arbitrary file path.

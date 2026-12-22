@@ -4,12 +4,11 @@ Companion to [Part 8](../articles/08-skills-learning.md). Learn a reusable metho
 
 ## 1. Setup
 
-Go 1.26.1 or newer and a macOS/Linux shell. Part 8 is currently on the development branch; the v0.8.0 tag is not published yet. Review or save local changes before switching branches.
+Go 1.26.1 or newer and a macOS/Linux shell. Use the released v0.8.0 tag for this workshop. Review or save local changes before switching versions.
 
 ```bash
-git fetch origin
-git switch part-8-skills-learning
-git pull --ff-only origin part-8-skills-learning
+git fetch origin --tags
+git switch --detach v0.8.0
 go test ./...
 go vet ./...
 ```
