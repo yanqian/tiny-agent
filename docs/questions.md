@@ -147,6 +147,8 @@ Part 5 已发布 v0.5.0。已勾选项目仅代表当前最小实现的研究范
 
 ## 09. Subagents & Delegation
 
+已确认同步工具委派、显式传入任务、独立 History、固定只读能力、共享 Task 预算与不可重放的委派边界；最小实现与测试用例已准备，验证待完成。见 [研究记录](research/09-subagents-delegation.md)。
+
 - [ ] 为什么需要 Subagent？
 - [ ] 什么时候应该创建 Subagent？
 - [ ] Subagent 应该继承哪些 Context？

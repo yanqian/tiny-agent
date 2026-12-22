@@ -46,7 +46,7 @@ Part 8 introduces on-demand skill instructions and opt-in creation of reusable p
 | 06 | Session & State Management | [Read](articles/06-session-state-management.md) | [Run](workshops/06-session-state-management.md) | [v0.6.0](https://github.com/yanqian/tiny-agent/tree/v0.6.0) |
 | 07 | Memory Lifecycle | [Read](articles/07-memory-lifecycle.md) | [Run](workshops/07-memory-lifecycle.md) | [v0.7.0](https://github.com/yanqian/tiny-agent/tree/v0.7.0) |
 | 08 | Skills & Learning | [Read](articles/08-skills-learning.md) | [Run](workshops/08-skills-learning.md) | [v0.8.0](https://github.com/yanqian/tiny-agent/tree/v0.8.0) |
-| 09 | Subagents & Delegation | Planned | — | — |
+| 09 | Subagents & Delegation | [Research in progress](docs/research/09-subagents-delegation.md) | — | — |
 | 10 | Reliability & Observability | Planned | — | — |
 
 See the [roadmap](ROADMAP.md) for research questions and planned versions. Future topics may evolve as the implementation grows.

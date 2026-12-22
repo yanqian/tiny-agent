@@ -1,0 +1,12 @@
+# 009 — Synchronous delegation
+
+Status: first implementation and tests prepared; Go and live validation pending.
+
+- Opt-in `-delegate` registers `delegate_task(task)` in the parent's normal Runtime. It accepts exactly one nonblank string; the model cannot choose tools, permission or budget. The demo CLI policy permits it when enabled; restrictive policies are unchanged.
+- Run a fresh child Agent synchronously using the same Model, recovery guidance and optional context budget configuration, with its own History, RunState and compaction state. Input is exactly the supplied task. Do not restore parent history, session, memory, skills, grants, approval callback, checkpoints or steering/follow-up queues. No recursive delegation.
+- The initial child allowlist is the parent's registered read-only `read_incident` and `read_metric` entries only. Apply the same immutable base policy with a new grant store when configured; ASK without an approver fails closed. Nil policy retains the registered-tool demo default for this restricted set. Parent permission for delegation does not itself authorize the child's calls.
+- Parent task budget counts both parent calls and all child calls. Allocate at most four calls per child, bounded by remaining budget minus one, refuse delegation if that is nonpositive. Settle actual child calls before returning the observation, including failures and compaction. Child state is temporary; a parent's own Step counter continues to number its own loop iterations. This is a synchronous calculation, not a concurrent reservation system.
+- Child final answer becomes one ordinary observation; intermediate messages do not enter parent history. Child budget or execution failures become tool failures; parent deadline/cancellation terminates both. Parent steering/follow-up is processed by the existing loop after the synchronous handler returns; no child interactive queue or immediate steering interruption.
+- `delegate_task` is not replay-safe. Pending delegation is rejected by existing resume preflight. A successful returned observation and settled budget are included in the normal parent checkpoint; no new phases or child records. A crash during delegation can leave unknown model usage; no automatic retry or reconciliation. Other recovery phase restrictions remain unchanged.
+
+No separate scheduler, agent registry, distributed execution, concurrent delegation, persistent child state, dynamic capability selection or automatic failure recovery in this stage.

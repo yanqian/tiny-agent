@@ -23,6 +23,7 @@ type Agent struct {
 	Model          llm.Model
 	Tools          []tool.Entry
 	MaxSteps       int
+	Delegate       bool // allow synchronous, bounded read-only child runs
 	ResultFormat   tool.ResultFormat
 	RecoveryPolicy RecoveryPolicy
 	// Trace logs execution metadata. DebugTools additionally logs raw tool inputs and outputs.
@@ -108,15 +109,21 @@ func (a Agent) run(ctx context.Context, input string, state *RunState, pendingTo
 	if err != nil {
 		return "", err
 	}
+	entries := a.Tools
+	if a.Delegate {
+		entries = append(append([]tool.Entry(nil), entries...), tool.DelegateTask(func(ctx context.Context, task string) (string, error) {
+			return a.delegateTask(ctx, state, task)
+		}))
+	}
 	var runtime *tool.Runtime
 	if a.Permission == nil {
-		runtime, err = tool.NewRuntime(a.Tools)
+		runtime, err = tool.NewRuntime(entries)
 	} else if a.Grants != nil {
-		runtime, err = tool.NewRuntimeWithGrantStore(a.Tools, a.Permission, a.ApproveScoped, a.Grants)
+		runtime, err = tool.NewRuntimeWithGrantStore(entries, a.Permission, a.ApproveScoped, a.Grants)
 	} else if a.ApproveScoped != nil {
-		runtime, err = tool.NewRuntimeWithGrants(a.Tools, a.Permission, a.ApproveScoped)
+		runtime, err = tool.NewRuntimeWithGrants(entries, a.Permission, a.ApproveScoped)
 	} else {
-		runtime, err = tool.NewRuntimeWithApproval(a.Tools, a.Permission, a.Approve)
+		runtime, err = tool.NewRuntimeWithApproval(entries, a.Permission, a.Approve)
 	}
 	if err != nil {
 		return "", err
