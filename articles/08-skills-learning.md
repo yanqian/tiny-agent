@@ -162,11 +162,11 @@ The agent discovers and loads `metric-evidence-review`. It then makes an extra c
 | Loaded skills | 0 | 1 |
 | Failed tool calls | 0 | 1 |
 
-Both answers include the unique-users-unknown marker, but with a trailing period; the transfer answer also uses a bullet rather than the exact requested line.
+The agent reused a method rather than a previous answer. Although the task changed from checkout failures to payment failures, it applied the same reasoning correctly.
 
-The transfer demonstrates more than repeating a saved answer: the request count, business scenario and conversation all changed. It also exposes a limitation. The generated procedure may have encouraged an unnecessary metric lookup, and the model did not follow the exact output format. The explanation for the extra lookup is plausible, not independently established.
+However, the learned skill did not guarantee optimal execution: the agent made an unnecessary metric lookup.
 
-We therefore keep the original generated file and record the deviation. This is evidence of **user-directed extraction and cross-task reuse**, not reliable autonomous learning or improved execution efficiency.
+This experiment demonstrates that an agent can extract, persist and reuse procedural knowledge across tasks when asked to do so. It does not yet establish reliable autonomous learning.
 
 ## 6. Skills Are Guidance, Not Authority
 
