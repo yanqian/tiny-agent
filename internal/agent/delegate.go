@@ -2,9 +2,12 @@ package agent
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 
+	"tiny-agent/internal/contextmanager"
+	"tiny-agent/internal/llm"
 	"tiny-agent/internal/tool"
 )
 
@@ -59,5 +62,43 @@ func (a Agent) delegateTask(ctx context.Context, state *RunState, input string) 
 		}
 		return "", &tool.Failure{Code: "DELEGATE_FAILED", Message: "subagent execution failed"}
 	}
-	return answer, nil
+	return delegateObservation(answer, childState.History)
+}
+
+// A delegated answer is a model interpretation. Preserve the original tool
+// exchanges separately, without sending the child system/user messages or
+// intermediate assistant text back to the parent.
+type delegationResult struct {
+	Answer   string               `json:"answer"`
+	Evidence []delegationEvidence `json:"evidence"`
+}
+
+type delegationEvidence struct {
+	Tool        string `json:"tool"`
+	Arguments   string `json:"arguments"` // original JSON text, even if malformed
+	Observation string `json:"observation"`
+}
+
+func delegateObservation(answer string, history []llm.Message) (string, error) {
+	groups, err := contextmanager.Groups(history)
+	if err != nil {
+		return "", err
+	}
+	result := delegationResult{Answer: answer, Evidence: []delegationEvidence{}}
+	for _, group := range groups {
+		calls := make(map[string]llm.Call)
+		for _, call := range history[group.Start].ToolCalls {
+			calls[call.ID] = call
+		}
+		for _, observation := range history[group.Start+1 : group.End] {
+			call := calls[observation.ToolCallID]
+			result.Evidence = append(result.Evidence, delegationEvidence{
+				Tool:        call.Function.Name,
+				Arguments:   call.Function.Arguments,
+				Observation: observation.Content,
+			})
+		}
+	}
+	data, err := json.Marshal(result)
+	return string(data), err
 }

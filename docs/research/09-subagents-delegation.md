@@ -68,3 +68,17 @@ Functional delegation, child execution, budget settlement and result handling su
 The author confirmed that `go fmt ./...`, `go test ./...`, `go test -race ./...` and `go vet ./...` passed locally after the experiment. This is author-reported verification; no full check transcript, local formatting diff, independent Go run or PR CI was supplied. The implementation workspace made no paid calls.
 
 Next research question: whether bounded concurrent delegation provides value for independent tasks. No parallel implementation or additional paid experiment has been approved yet.
+
+## 9A follow-up — preserve exact evidence (2026-12-22)
+
+The author reviewed the live trace and classified the original case as a partial pass, not a complete end-to-end delegation success: the child performed the investigation and settled its budget, but the parent unnecessarily repeated a lookup and used an imprecise identifier.
+
+Two options were discussed: rely solely on tool guidance, or supplement the natural-language answer with original evidence. The author approved the second option with concise contract guidance. After a successful child run, the harness builds one JSON observation containing `answer` (child final answer) and `evidence` (observed child tool names, exact raw argument strings, and corresponding observations, including failed calls). Use the existing interaction-group validator and correlate per batch by call ID. Preserve raw argument text even for a malformed request. Do not forward system/user messages, intermediate assistant text or the entire child history. No extra model call, no model-generated evidence, no changes to permissions, child budget or replay behavior.
+
+The tool description now encourages using successful returned evidence, preserving precise identifiers, and repeating lookups only to resolve missing or conflicting information. This is model guidance, not an enforcement rule. Evidence is tool output, not independent verification or authority. The returned observation can be larger than an answer alone, uses the existing context-budget checks and may persist in the parent Session or Checkpoint.
+
+Test changes cover exact evidence despite the child's natural-language answer, failed observations, reused correlation IDs in different batches, preserving malformed argument text, absent tool evidence and not forwarding intermediate child text. The implementation workspace again attempted go fmt, tests, race tests and vet but the Go executable is not a compiler; gofmt is absent. Updated code checks and the targeted live retest are pending.
+
+Retest the **same** original command once after local Go checks. Acceptance: child performs the intended incident and metric lookups; the parent receives exact `checkout_errors` and original observations; it completes the report using sufficient existing evidence without the redundant lookup; budget settlement agrees with actual calls. Five total calls is the illustrative path; do not force the sequence by forbidding arbitrary parent read calls or altering the user prompt.
+
+The author favored an explicit batch tool (`delegate_tasks(tasks)`) for future parallel delegation, but parallel implementation is deferred until this synchronous result boundary has been retested.

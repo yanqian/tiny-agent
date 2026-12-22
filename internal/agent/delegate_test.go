@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"path/filepath"
 	"strings"
@@ -29,6 +30,7 @@ func TestDelegateIsolationAndBudget(t *testing.T) {
 	catalog := testSkillCatalog(t)
 	entries := append(tool.Demo(), tool.LoadSkill(catalog), tool.SaveMemory(mem))
 	calls := 0
+	var incidentObservation, metricObservation string
 	var returned RunState
 	a := Agent{
 		Tools:    entries,
@@ -71,16 +73,27 @@ func TestDelegateIsolationAndBudget(t *testing.T) {
 					if h[len(h)-1].ToolCallID != "child-incident" {
 						t.Fatal(h)
 					}
+					incidentObservation = h[len(h)-1].Content
 					return request("child-metric", "read_metric", `{"name":"checkout_errors"}`), nil
 				default:
 					if h[len(h)-1].ToolCallID != "child-metric" {
 						t.Fatal(h)
 					}
-					return llm.Message{Role: "assistant", Content: "CHILD-FINAL"}, nil
+					metricObservation = h[len(h)-1].Content
+					return llm.Message{Role: "assistant", Content: "Checkout errors, user count unknown."}, nil
 				}
 			case 5:
-				if len(h) != 6 || h[5].ToolCallID != "parent-delegate" || h[5].Content != "CHILD-FINAL" {
+				if len(h) != 6 || h[5].ToolCallID != "parent-delegate" {
 					t.Fatalf("unexpected parent observation: %+v", h)
+				}
+				var result delegationResult
+				if err := json.Unmarshal([]byte(h[5].Content), &result); err != nil {
+					t.Fatal(err)
+				}
+				if result.Answer != "Checkout errors, user count unknown." || len(result.Evidence) != 2 ||
+					result.Evidence[0] != (delegationEvidence{Tool: "read_incident", Arguments: `{"id":"demo-42"}`, Observation: incidentObservation}) ||
+					result.Evidence[1] != (delegationEvidence{Tool: "read_metric", Arguments: `{"name":"checkout_errors"}`, Observation: metricObservation}) {
+					t.Fatalf("evidence was not preserved: %+v", result)
 				}
 				return llm.Message{Role: "assistant", Content: "PARENT-FINAL"}, nil
 			default:
@@ -186,8 +199,14 @@ func TestDelegateChecksCurrentPolicyAndNoRecursion(t *testing.T) {
 				}
 				return llm.Message{Role: "assistant", Content: "restricted"}, nil
 			case 5:
-				if h[len(h)-1].Content != "restricted" {
-					t.Fatal(h)
+				var result delegationResult
+				if err := json.Unmarshal([]byte(h[len(h)-1].Content), &result); err != nil {
+					t.Fatal(err)
+				}
+				if result.Answer != "restricted" || len(result.Evidence) != 2 ||
+					!strings.Contains(result.Evidence[0].Observation, "PERMISSION_DENIED") ||
+					!strings.Contains(result.Evidence[1].Observation, "UNKNOWN_TOOL") {
+					t.Fatalf("failed observations lost: %+v", result)
 				}
 				return llm.Message{Role: "assistant", Content: "done"}, nil
 			default:
@@ -268,5 +287,43 @@ func TestDelegateDisabledOrDenied(t *testing.T) {
 		if _, state, err := a.RunWithState(context.Background(), "parent"); err != nil || calls != 2 || state.CurrentTask.ModelCalls != 2 {
 			t.Fatalf("enabled=%v calls=%d state=%+v err=%v", enabled, calls, state.CurrentTask, err)
 		}
+	}
+}
+
+func TestDelegateObservationCorrelatesOriginalToolExchanges(t *testing.T) {
+	first := request("same-id", "read_incident", `{"id":"demo-42"}`)
+	first.Content = "intermediate assistant text"
+	second := request("same-id", "read_metric", `{"name":"checkout_errors"`)
+	history := []llm.Message{
+		{Role: "system", Content: "system marker"},
+		{Role: "user", Content: "task marker"},
+		first,
+		{Role: "tool", ToolCallID: "same-id", Content: "incident observation"},
+		second,
+		{Role: "tool", ToolCallID: "same-id", Content: "error: invalid arguments"},
+		{Role: "assistant", Content: "final"},
+	}
+	raw, err := delegateObservation("final", history)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var result delegationResult
+	if err := json.Unmarshal([]byte(raw), &result); err != nil {
+		t.Fatal(err)
+	}
+	if result.Answer != "final" || len(result.Evidence) != 2 ||
+		result.Evidence[0] != (delegationEvidence{Tool: "read_incident", Arguments: first.ToolCalls[0].Function.Arguments, Observation: "incident observation"}) ||
+		result.Evidence[1] != (delegationEvidence{Tool: "read_metric", Arguments: second.ToolCalls[0].Function.Arguments, Observation: "error: invalid arguments"}) {
+		t.Fatalf("unexpected evidence: %+v", result)
+	}
+	for _, marker := range []string{"system marker", "task marker", "intermediate assistant text", "same-id"} {
+		if strings.Contains(raw, marker) {
+			t.Fatalf("unnecessary child history included: %s", raw)
+		}
+	}
+	// A direct child answer has no tool evidence, not a fabricated source.
+	raw, err = delegateObservation("direct", history[:2])
+	if err != nil || raw != `{"answer":"direct","evidence":[]}` {
+		t.Fatalf("raw=%s err=%v", raw, err)
 	}
 }
