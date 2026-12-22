@@ -13,7 +13,7 @@
 | 05 Permission & Security | `v0.5.0` | 工具执行的授权与安全边界在哪里？ | 已合并 main；[v0.5.0](https://github.com/yanqian/tiny-agent/tree/v0.5.0) 已发布；十一组功能实验、安全测试、文章审核、最终 Race Test、Smoke Test 与 CI 均已记录 |
 | 06 Session & State Management | `v0.6.0` | 会话状态如何保存与恢复？ | 已合并 main；[v0.6.0](https://github.com/yanqian/tiny-agent/tree/v0.6.0) 已发布；真实恢复实验、最终 Race Test、Smoke Test 与 CI 均已记录 |
 | 07 Memory Lifecycle | `v0.7.0` | 什么值得记住，何时更新、淘汰或遗忘？ | 已合并 main；[v0.7.0](https://github.com/yanqian/tiny-agent/tree/v0.7.0) 已发布；Article、Workshop、真实功能实验、最终回归与 CI 均已记录；Retrieval 延期 |
-| 08 Skills & Learning | `v0.8.0` | 如何加载和维护可复用的任务知识？ | 8A/8B 两组真实实验均符合预期；作者确认本地格式、Go tests、Race Test、vet 通过；[研究记录](docs/research/08-skills-learning.md)；8C Learning 待讨论 |
+| 08 Skills & Learning | `v0.8.0` | 如何加载和维护可复用的任务知识？ | 8A/8B 两组真实实验均符合预期；作者确认本地格式、Go tests、Race Test、vet 通过；[研究记录](docs/research/08-skills-learning.md)；8C Create-only Learning 实现及测试用例已准备，Go 与真实实验待验证 |
 | 09 Subagents & Delegation | `v0.9.0` | 何时委派，如何隔离上下文并收集结果？ | 待研究 |
 | 10 Reliability & Observability | `v0.10.0` | 如何理解故障、验证恢复并观察真实执行？ | 待研究 |
 

@@ -52,3 +52,36 @@ The second task returned directly after its first model call: “HTTP 503 is a s
 Both exploratory functional experiments met their criteria. Against the previously observed three-model-call, two-tool-call incident workflow without skills, the first run used one additional model call and one additional tool call. This is an observed comparison to a historical run, not a controlled measurement of token cost, latency or general skill quality.
 
 The live runs confirm that the author's CLI could build and run the implementation, and the author confirmed on 2026-12-22 that go fmt, go test, go test -race and go vet passed locally. The implementation workspace still lacks the compiler; full command logs, local diff and CI verification have not been supplied. The two observations do not establish reliable semantic selection, repeated-load avoidance, behavior under compaction or across Sessions, scalability, or autonomous learning. No further paid 8A/8B runs are needed for this initial demonstration.
+
+## 8C — Skill Learning
+
+The user agreed to a create-only, opt-in learning mechanism: a model may propose a reusable procedure during the ordinary loop; the existing Runtime controls permission, saves a local SKILL.md and returns an observation. No extra extraction pass or Active Skills state is required. The user can inspect the file between invocations, but there is no mandatory review or semantic correctness check. Saving may occur before a task completes, and independent side effects are not rolled back by Run failure.
+
+The author attempted the proposed command before implementation, receiving `flag provided but not defined: -learn-skills` and exit status 2. The CLI exited while parsing arguments, before calling the model. The command was a proposed experiment, not yet an available feature; the implementation adds that flag now.
+
+### Planned live experiments
+
+Use a new empty local directory under the ignored .tiny-agent path. Run one user-directed learning experiment and one fresh-process recall experiment.
+
+```bash
+mkdir -p .tiny-agent/learned-skills
+go run ./cmd/tiny-agent \
+  -skills .tiny-agent/learned-skills \
+  -learn-skills -tool-calls single -debug \
+  "Read checkout_errors and explain what we can and cannot conclude. Save the reusable analysis method as a skill named metric-evidence-review. When unique-user counts cannot be determined, the method should include the line 'Evidence Check: UNIQUE_USERS_UNKNOWN'."
+```
+
+Look for read_metric, save_skill, a final answer, and a new `.tiny-agent/learned-skills/metric-evidence-review/SKILL.md`. Inspect whether the procedure generalizes the metric evidence rather than memorizing the count 120. The expected three model calls are illustrative. Do not delete an existing local skill or repeat a paid call merely to recreate it.
+
+```bash
+cat .tiny-agent/learned-skills/metric-evidence-review/SKILL.md
+go run ./cmd/tiny-agent \
+  -skills .tiny-agent/learned-skills -tool-calls single -debug \
+  "Review this claim: 80 failed payment requests means 80 affected customers."
+```
+
+The second process is read-only and has no prior conversation. Look for discovery, loading the newly generated procedure, an answer distinguishing requests from unique customers and the line `Evidence Check: UNIQUE_USERS_UNKNOWN`. Expected two model calls if the model follows the procedure. The marker and task method, not the original metric value, are the evidence of transfer.
+
+### Implementation validation
+
+Tests prepared for exact create-only persistence, rejection of invalid paths/metadata/duplicate arguments and existing paths, permission denial, catalog snapshot isolation, independent read-only reload and refusal to replay a pending save. The implementation workspace still has no Go compiler/gofmt; actual attempts to run go fmt, go test, go test -race, go vet and gofmt -l failed (the executable named go rejects those commands). No 8C Go pass or live experiment is claimed. No paid model call made by the implementation workspace. User-directed learning is the only planned live evidence; autonomous extraction quality and review/maintenance remain unverified.

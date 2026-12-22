@@ -17,3 +17,16 @@ Status: 8A/8B implemented. Both planned live trials met their criteria on 2026-1
 Deterministic tests: catalog validation, metadata/body separation, exact-name lookup, non-file-path arguments, read-only permission checks, normal observation round trip, budget accounting, request-only metadata isolation, and disabled behavior. Run `go fmt ./...`, `go test ./...`, `go test -race ./...`, `go vet ./...` and `gofmt -l` on tracked Go files.
 
 Two optional live runs are described in [research notes](../research/08-skills-learning.md). They are exploratory observations, not reliable semantic-selection benchmarks. No automatic skill generation, scripts, skill writes or separate Active Skills state yet.
+
+## 8C — Create-only Skill Learning
+
+Status: implementation and deterministic tests prepared on 2026-12-22; this new code has not yet passed Go or live validation. The 8A/8B results above remain unchanged.
+
+- `-learn-skills` requires `-skills DIR` (a pre-existing caller-selected directory). Without that flag, no `save_skill` tool is registered. Demo permission allows `save_skill` only when explicitly enabled; other CLI policies are unchanged.
+- `save_skill(name, description, instructions)` creates a new `DIR/<name>/SKILL.md` using the existing name/description/instructions format. Required, exact JSON string fields only; reject unknown or duplicate fields, empty values, trailing JSON, invalid names, multiline descriptions, and invalid UTF-8 or NUL. Description and instructions are trimmed, and CRLF in the instructions is normalized. The model cannot select an arbitrary file path.
+- Reuse Runtime authorization with action `create`, resource `skill/<name>`. The tool is not replay safe and has no keyed handler; existing recovery preflight rejects pending saves. Opt-in is trusted configuration, not per-skill approval or content validation.
+- A pre-existing path, even an empty directory, is a conflict (`SKILL_ALREADY_EXISTS`); no overwrite, update or delete. Exclusive directory/file creation and best-effort cleanup of an ordinary failed write are sufficient for this demo. A crash can leave an incomplete directory requiring manual resolution; no concurrent discovery/write guarantee or distributed atomicity.
+- The process-local catalog remains unchanged. The new file becomes discoverable in a later process with the same selected directory. Saving is independent of task success or Session commit; the generated procedure is not automatically verified.
+- Model guidance encourages saving reusable procedures rather than transient results/secrets and gathering evidence before writing when needed. Neither semantic extraction nor content safety is guaranteed.
+
+Acceptance: create/read round trip, snapshot isolation, create-only collision behavior, path/argument validation, denied writes, normal tool observation and cross-process rediscovery, read-only registry on the later run, unsafe resume refusal. The two live experiments below in the research notes test user-directed extraction and transfer, not autonomous learning.

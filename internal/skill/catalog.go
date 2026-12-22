@@ -97,9 +97,8 @@ func parse(raw string) (Skill, error) {
 				Description:  fields["description"],
 				Instructions: strings.TrimSpace(strings.Join(lines[i+2:], "\n")),
 			}
-			if !validName.MatchString(s.Name) || len(s.Name) > 64 ||
-				s.Description == "" || s.Instructions == "" {
-				return Skill{}, fmt.Errorf("expected valid name, description and instructions")
+			if err := s.Validate(); err != nil {
+				return Skill{}, err
 			}
 			return s, nil
 		}

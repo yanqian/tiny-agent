@@ -136,7 +136,7 @@ Part 5 已发布 v0.5.0。已勾选项目仅代表当前最小实现的研究范
 
 ## 08. Skills & Learning
 
-8A/8B 已实现目录元数据注入、工具按需加载与普通 Observation；两组真实实验符合预期，作者确认本地 Go 检查通过。8C 研究经验提取，暂不承诺具体实现。见 [研究记录](research/08-skills-learning.md)。
+8A/8B 已实现目录元数据注入、工具按需加载与普通 Observation；两组真实实验符合预期，作者确认本地 Go 检查通过。8C 已确认并准备最小实现：显式开启、工具驱动、仅创建、下一进程发现；待 Go 与用户引导的学习/复用实验。见 [研究记录](research/08-skills-learning.md)。
 
 - [ ] Memory 和 Skill 的区别是什么？
 - [ ] Agent 如何从成功的任务执行过程中提取 Skill？

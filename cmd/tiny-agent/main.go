@@ -37,6 +37,7 @@ func run() error {
 	ticketCrash := flag.String("ticket-crash", "", "synthetic abrupt exit at before-write or after-write")
 	enableMemory := flag.Bool("memory", false, "load and save local workspace memory (synthetic data only)")
 	skillsDir := flag.String("skills", "", "advertise local skills from this directory (synthetic data only)")
+	learnSkills := flag.Bool("learn-skills", false, "allow creating new skills in the selected directory (synthetic data only)")
 	sessionID := flag.String("session", "", "continue a local conversation by session ID")
 	steps := flag.Int("steps", 8, "maximum model calls per task")
 	permissionMode := flag.String("permission", "demo", "demo tool policy: demo, incident-only, incident-42-only, deny-all, approval")
@@ -54,6 +55,9 @@ func run() error {
 	recoveryPolicy := flag.String("recovery-policy", "baseline", "system recovery guidance: baseline or guided")
 	toolCalls := flag.String("tool-calls", "multiple", "model tool calls per response: multiple or single")
 	flag.Parse()
+	if *learnSkills && *skillsDir == "" {
+		return fmt.Errorf("learn-skills requires -skills DIR")
+	}
 	if *ticketCrash != "" {
 		if !*ticketDemo || !*enableCheckpoint || *resumeID != "" ||
 			(*ticketCrash != "before-write" && *ticketCrash != "after-write") {
@@ -105,6 +109,9 @@ func run() error {
 		}
 		if *skillsDir != "" {
 			allowed = append(allowed, "load_skill")
+		}
+		if *learnSkills {
+			allowed = append(allowed, "save_skill")
 		}
 		access = permission.NewPolicy(allowed...)
 	case "incident-only":
@@ -186,6 +193,9 @@ func run() error {
 			return err
 		}
 		entries = append(entries, tool.LoadSkill(skills))
+		if *learnSkills {
+			entries = append(entries, tool.SaveSkill(*skillsDir))
+		}
 		fmt.Fprintf(os.Stderr, "skills: available=%d\n", len(skills.Metadata()))
 	}
 	if *toolDelay > 0 {
