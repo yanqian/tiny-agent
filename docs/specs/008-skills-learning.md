@@ -1,6 +1,6 @@
 # 008 — Skills & Learning: discovery and loading
 
-Status: 8A/8B implementation prepared on 2026-12-22. Local Go checks could not run in the implementation workspace; actual Go results and live experiments are pending.
+Status: 8A/8B implemented. Both planned live trials met their criteria on 2026-12-22; the author confirmed local go fmt, go test, go test -race and go vet passed. The implementation workspace lacks the compiler and CI has not been run for this branch. See [observed results](../research/08-skills-learning.md#observed-live-results-2026-12-22).
 
 ## Behavior
 

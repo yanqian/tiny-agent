@@ -34,4 +34,21 @@ Look for a direct answer and no skill call. This does not establish general rout
 
 ## Validation status
 
-Prepared deterministic tests for parsing and snapshot lookup, permission/argument validation, discovery/observation separation (including coexistence with Memory), Session/Checkpoint isolation of the catalog, disabled mode and input budget. The current workspace executable named `go` rejects fmt/test/vet and `gofmt` is missing. On 2026-12-22 actual attempts at all requested Go checks failed for that environment reason. No test pass or live model result is claimed; author/CI verification remains necessary. No paid API calls were made.
+Prepared deterministic tests for parsing and snapshot lookup, permission/argument validation, discovery/observation separation (including coexistence with Memory), Session/Checkpoint isolation of the catalog, disabled mode and input budget. The current workspace executable named `go` rejects fmt/test/vet and `gofmt` is missing. On 2026-12-22 actual attempts at all requested Go checks failed for that environment reason. At that stage, no test pass or live model result could be claimed; author/CI verification remained necessary. No paid API calls were made by the implementation workspace.
+
+## Observed live results (2026-12-22)
+
+The author ran both planned commands on the Part 8 development branch and supplied the terminal transcripts. Both runs used `-skills ./skills -tool-calls single -debug`, fresh history, the demo policy, and no Memory or Session flags.
+
+| Task | Discovered skills | Model calls | Skill loads | Other tool calls | Outcome |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Investigate demo-42 | 2 | 4 | 1 | 2 | Correct skill selected; requested marker present |
+| Explain HTTP 503 in one sentence | 2 | 1 | 0 | 0 | Direct, relevant one-sentence answer |
+
+For the incident task, the observed sequence was `load_skill(incident-investigation)` → `read_incident(demo-42)` → `read_metric(checkout_errors)` → final answer. The skill observation contained its full investigation procedure, including the marker `Evidence Status: REQUESTS_ONLY`. The final answer reported 120 failed requests over five minutes and an unknown unique affected-user count, ending with that exact marker. The marker was absent from the original user input and catalog description. This is evidence of use of the loaded instructions, rather than merely discovery.
+
+The second task returned directly after its first model call: “HTTP 503 is a status code indicating that the server is temporarily unavailable to handle the request, often due to maintenance or overload.” No skill or other tool was called.
+
+Both exploratory functional experiments met their criteria. Against the previously observed three-model-call, two-tool-call incident workflow without skills, the first run used one additional model call and one additional tool call. This is an observed comparison to a historical run, not a controlled measurement of token cost, latency or general skill quality.
+
+The live runs confirm that the author's CLI could build and run the implementation, and the author confirmed on 2026-12-22 that go fmt, go test, go test -race and go vet passed locally. The implementation workspace still lacks the compiler; full command logs, local diff and CI verification have not been supplied. The two observations do not establish reliable semantic selection, repeated-load avoidance, behavior under compaction or across Sessions, scalability, or autonomous learning. No further paid 8A/8B runs are needed for this initial demonstration.

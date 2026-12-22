@@ -1,6 +1,6 @@
 # 008 — Start with on-demand skill observations
 
-Status: confirmed by the user on 2026-12-22; implementation and test cases prepared; Go and live validation pending.
+Status: confirmed by the user on 2026-12-22; implementation complete, two planned live trials met their criteria, and local Go validation was confirmed by the author. See [research results](../research/08-skills-learning.md#observed-live-results-2026-12-22).
 
 ## Question
 
