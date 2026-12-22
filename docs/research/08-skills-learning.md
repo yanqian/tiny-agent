@@ -84,4 +84,49 @@ The second process is read-only and has no prior conversation. Look for discover
 
 ### Implementation validation
 
-Tests prepared for exact create-only persistence, rejection of invalid paths/metadata/duplicate arguments and existing paths, permission denial, catalog snapshot isolation, independent read-only reload and refusal to replay a pending save. The implementation workspace still has no Go compiler/gofmt; actual attempts to run go fmt, go test, go test -race, go vet and gofmt -l failed (the executable named go rejects those commands). No 8C Go pass or live experiment is claimed. No paid model call made by the implementation workspace. User-directed learning is the only planned live evidence; autonomous extraction quality and review/maintenance remain unverified.
+Tests prepared for exact create-only persistence, rejection of invalid paths/metadata/duplicate arguments and existing paths, permission denial, catalog snapshot isolation, independent read-only reload and refusal to replay a pending save. The implementation workspace still has no Go compiler/gofmt; actual attempts to run go fmt, go test, go test -race, go vet and gofmt -l failed (the executable named go rejects those commands). At this implementation stage, no 8C Go pass or live experiment had been confirmed. The subsequent validation is recorded below. No paid model call made by the implementation workspace. User-directed learning is the only planned live evidence; autonomous extraction quality and review/maintenance remain unverified.
+
+## Observed 8C live results (2026-12-22)
+
+The author ran both planned commands on the development branch and supplied the terminal transcripts and generated SKILL.md. Both fresh processes used single-tool-call mode; only the first enabled `-learn-skills`.
+
+| Experiment | Catalog entries at startup | Model calls | Tool calls | Outcome |
+| --- | ---: | ---: | --- | --- |
+| Learn from checkout_errors | 0 | 3 | read_metric, save_skill | Create-only learning succeeded |
+| Review the 80 failed payment requests claim | 1 | 3 | load_skill, read_metric (METRIC_NOT_FOUND) | Cross-task transfer succeeded with deviations |
+
+### Generated skill
+
+The first run obtained the observation that 120 checkout requests failed over five minutes and the count was not a unique-user count. The model generated a new `metric-evidence-review` skill; the author read this file from disk after the process exited:
+
+```markdown
+---
+name: metric-evidence-review
+description: Use when reviewing metrics with unclear unique-user counts.
+---
+1. Begin with the metric data to analyze.
+2. If the data provides a request count without mentioning unique user counts, note that we cannot determine the unique users.
+3. Clearly state the request count.
+4. Conclude with 'Evidence Check: UNIQUE_USERS_UNKNOWN'.
+5. If any unique-user counts are determined, summarize those findings instead.
+```
+
+The tool confirmed “Saved skill metric-evidence-review; available on next process startup”. The instructions do not retain the original count, interval or checkout metric name. The final answer correctly distinguished request count from affected users and included the marker with an added trailing period. The procedure's fourth and fifth steps could state their conditional relationship more precisely; no manual edit was made for the second trial.
+
+### Transfer to a new task
+
+The second run discovered one skill and selected `metric-evidence-review` without a name in the user prompt. Contrary to the anticipated two-call path, it then queried a model-chosen metric name `failed_payment_requests`. The synthetic handler returned structured `METRIC_NOT_FOUND`. The model acknowledged that failure and explained that the supplied 80 failed payment requests do not establish 80 affected customers, since one customer could make multiple requests. It included the marker in a bullet with a trailing period rather than the requested exact line. It did not claim the failed metric lookup succeeded.
+
+This is a functional pass for persistence, discovery, loading and transfer, with deviations in execution cost and exact formatting. The extra lookup may reflect ambiguity in the generated procedure; the causal explanation is an interpretation, not independently established. The two runs used six model calls, one more than the illustrative five-call plan.
+
+### Conclusion and limits
+
+This demonstrates user-directed extraction of a reusable procedure and its use in a different task without the earlier conversation. It does not establish that the agent reliably identifies valuable experiences on its own, generates correct or efficient procedures, validates instructions, or reduces costs. No further paid repetitions are needed to demonstrate this limited capability. Retain the generated file and negative evidence; do not tune it merely to make the trial pass.
+
+### Go validation and 8D scope (2026-12-22)
+
+The author confirmed that `go fmt ./...`, `go test ./...`, `go test -race ./...` and `go vet ./...` passed locally after 8C. This is author-reported validation; the implementation workspace did not independently run the Go checks, and branch CI remains pending.
+
+The user confirmed that 8D will not add implementation or require further paid experiments. Inspect, edit, version and remove skill files manually. Create-only learning and startup discovery remain the contract. Loaded observations may persist in earlier Sessions and Checkpoints; removing the file does not erase these histories. Semantic correctness, autonomous extraction, automatic lifecycle management, version pinning and recovery of incomplete skill writes remain open.
+
+The [article](../../articles/08-skills-learning.md) and [workshop](../../workshops/08-skills-learning.md) describe the validated minimum with the observed deviations. Publication awaits article review, PR checks and release.

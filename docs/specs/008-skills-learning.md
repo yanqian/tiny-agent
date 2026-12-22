@@ -20,7 +20,7 @@ Two optional live runs are described in [research notes](../research/08-skills-l
 
 ## 8C — Create-only Skill Learning
 
-Status: implementation and deterministic tests prepared on 2026-12-22; this new code has not yet passed Go or live validation. The 8A/8B results above remain unchanged.
+Status: implemented. The two author-run live trials on 2026-12-22 demonstrated create-only learning and reuse in a fresh process, with an extra unsuccessful metric lookup and marker-format deviations. The author confirmed local go fmt, go test, go test -race and go vet passed. CI remains pending. See [8C results](../research/08-skills-learning.md#observed-8c-live-results-2026-12-22). The 8A/8B results above remain unchanged.
 
 - `-learn-skills` requires `-skills DIR` (a pre-existing caller-selected directory). Without that flag, no `save_skill` tool is registered. Demo permission allows `save_skill` only when explicitly enabled; other CLI policies are unchanged.
 - `save_skill(name, description, instructions)` creates a new `DIR/<name>/SKILL.md` using the existing name/description/instructions format. Required, exact JSON string fields only; reject unknown or duplicate fields, empty values, trailing JSON, invalid names, multiline descriptions, and invalid UTF-8 or NUL. Description and instructions are trimmed, and CRLF in the instructions is normalized. The model cannot select an arbitrary file path.
@@ -30,3 +30,7 @@ Status: implementation and deterministic tests prepared on 2026-12-22; this new 
 - Model guidance encourages saving reusable procedures rather than transient results/secrets and gathering evidence before writing when needed. Neither semantic extraction nor content safety is guaranteed.
 
 Acceptance: create/read round trip, snapshot isolation, create-only collision behavior, path/argument validation, denied writes, normal tool observation and cross-process rediscovery, read-only registry on the later run, unsafe resume refusal. The two live experiments below in the research notes test user-directed extraction and transfer, not autonomous learning.
+
+## 8D — Lifecycle limits
+
+Keep the scope unchanged: manual inspection, editing, versioning and removal of files; startup discovery of changes; no automatic validation, update or deletion tools, version pinning or additional paid trials. Historical observations may remain after file removal. The user confirmed this scope on 2026-12-22.
