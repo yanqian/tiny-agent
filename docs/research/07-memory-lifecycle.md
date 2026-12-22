@@ -515,3 +515,13 @@ git status --short
 | internal/tool | 0.861s | 1.840s |
 
 This is author-supplied local evidence, not a run in the assistant's implementation workspace. No extra paid API trial was requested or run; the existing recorded live traces serve as functional evidence. The original deletion trial remains a partial pass, the controlled same-value retest passed, and scaling/retrieval remains deferred. Pull request CI and publication are separate release steps.
+
+## Publication (v0.7.0)
+
+- [PR #7](https://github.com/yanqian/tiny-agent/pull/7) merged on 2026-12-21.
+- [PR Go checks](https://github.com/yanqian/tiny-agent/actions/runs/50765196778): success.
+- [Merged-main Go checks](https://github.com/yanqian/tiny-agent/actions/runs/50766026808): success on merge commit `740f584b208a058b8d89843a89dfad7cdd87adf0`.
+- The author created the annotated [v0.7.0 tag](https://github.com/yanqian/tiny-agent/tree/v0.7.0) on 2026-12-21 (Singapore time). Its remote reference and target were verified on 2026-12-22. It points to that exact merged commit.
+- The article and workshop are complete. The final release documentation is updated separately from the immutable tag. No additional paid model call was made; prior live evidence and final local regression results remain the validation basis.
+
+Part 7 is complete. Retrieval and automatic consolidation remain deferred. Next: Part 8 — Skills & Learning.

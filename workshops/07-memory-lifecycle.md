@@ -4,12 +4,11 @@ Companion to [Part 7](../articles/07-memory-lifecycle.md). Save a reusable prefe
 
 ## 1. Setup
 
-Go 1.26.1 or newer, a macOS/Linux shell and `jq`. Part 7 is currently on the development branch; no v0.7.0 tag has been published. Review or save local changes before switching branches.
+Go 1.26.1 or newer, a macOS/Linux shell and `jq`. Use the frozen Part 7 implementation at v0.7.0. Review or save local changes before switching versions.
 
 ```bash
-git fetch origin
-git switch part-7-memory-lifecycle
-git pull --ff-only origin part-7-memory-lifecycle
+git fetch origin --tags
+git switch --detach v0.7.0
 go test ./...
 go vet ./...
 ```
