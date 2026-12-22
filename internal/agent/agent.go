@@ -12,6 +12,7 @@ import (
 	"tiny-agent/internal/memory"
 	"tiny-agent/internal/permission"
 	"tiny-agent/internal/session"
+	"tiny-agent/internal/skill"
 	"tiny-agent/internal/tool"
 )
 
@@ -51,6 +52,8 @@ type Agent struct {
 	Session *session.Session
 	// Memory is an optional workspace store, separate from original history.
 	Memory *memory.Store
+	// Skills optionally advertises read-only procedural knowledge.
+	Skills *skill.Catalog
 	// Checkpoint optionally saves a detached state snapshot synchronously.
 	// A write failure stops the run before any further operations.
 	Checkpoint func(RunState) error
@@ -159,6 +162,10 @@ tasks:
 			messages, err := a.memoryContext(state.History)
 			if err != nil {
 				return "", fmt.Errorf("build memory context: %w", err)
+			}
+			messages, err = a.skillContext(messages)
+			if err != nil {
+				return "", fmt.Errorf("build skill context: %w", err)
 			}
 			if a.Context != nil {
 				if a.Compact {

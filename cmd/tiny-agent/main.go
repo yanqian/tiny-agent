@@ -18,6 +18,7 @@ import (
 	"tiny-agent/internal/memory"
 	"tiny-agent/internal/permission"
 	"tiny-agent/internal/session"
+	"tiny-agent/internal/skill"
 	"tiny-agent/internal/tool"
 )
 
@@ -35,6 +36,7 @@ func run() error {
 	ticketDemo := flag.Bool("ticket-demo", false, "enable the persistent synthetic create_ticket tool")
 	ticketCrash := flag.String("ticket-crash", "", "synthetic abrupt exit at before-write or after-write")
 	enableMemory := flag.Bool("memory", false, "load and save local workspace memory (synthetic data only)")
+	skillsDir := flag.String("skills", "", "advertise local skills from this directory (synthetic data only)")
 	sessionID := flag.String("session", "", "continue a local conversation by session ID")
 	steps := flag.Int("steps", 8, "maximum model calls per task")
 	permissionMode := flag.String("permission", "demo", "demo tool policy: demo, incident-only, incident-42-only, deny-all, approval")
@@ -100,6 +102,9 @@ func run() error {
 		}
 		if *enableMemory {
 			allowed = append(allowed, "save_memory", "delete_memory")
+		}
+		if *skillsDir != "" {
+			allowed = append(allowed, "load_skill")
 		}
 		access = permission.NewPolicy(allowed...)
 	case "incident-only":
@@ -174,6 +179,15 @@ func run() error {
 		entries = append(entries, tool.SaveMemory(memories), tool.DeleteMemory(memories))
 		fmt.Fprintf(os.Stderr, "memory: loaded=%d\n", len(memories.Records()))
 	}
+	var skills *skill.Catalog
+	if *skillsDir != "" {
+		skills, err = skill.Load(*skillsDir)
+		if err != nil {
+			return err
+		}
+		entries = append(entries, tool.LoadSkill(skills))
+		fmt.Fprintf(os.Stderr, "skills: available=%d\n", len(skills.Metadata()))
+	}
 	if *toolDelay > 0 {
 		entries = delayTools(entries, *toolDelay)
 	}
@@ -215,6 +229,7 @@ func run() error {
 		Compact:        *compact,
 		Permission:     access,
 		Memory:         memories,
+		Skills:         skills,
 		Trace:          func(s string) { fmt.Fprintln(os.Stderr, s) },
 	}
 	if *enableCheckpoint || *resumeID != "" {

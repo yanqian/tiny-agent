@@ -43,7 +43,7 @@ Part 7 adds a small local Memory Store for cross-Session recall, update and expl
 | 05 | Permission & Security | [Read](articles/05-permission-security.md) | [Run](workshops/05-permission-security.md) | [v0.5.0](https://github.com/yanqian/tiny-agent/tree/v0.5.0) |
 | 06 | Session & State Management | [Read](articles/06-session-state-management.md) | [Run](workshops/06-session-state-management.md) | [v0.6.0](https://github.com/yanqian/tiny-agent/tree/v0.6.0) |
 | 07 | Memory Lifecycle | [Read](articles/07-memory-lifecycle.md) | [Run](workshops/07-memory-lifecycle.md) | [v0.7.0](https://github.com/yanqian/tiny-agent/tree/v0.7.0) |
-| 08 | Skills & Learning | Planned | — | — |
+| 08 | Skills & Learning | [Research in progress](docs/research/08-skills-learning.md) | — | — |
 | 09 | Subagents & Delegation | Planned | — | — |
 | 10 | Reliability & Observability | Planned | — | — |
 

@@ -10,5 +10,6 @@
 - [Permission & Security](05-permission-security.md)
 - [Session & State Management](06-session-state-management.md)
 - [Memory Lifecycle](07-memory-lifecycle.md)
+- [Skills & Learning — discovery and loading](08-skills-learning.md)
 
 其他问题见 [Research Backlog](../questions.md)。行为约定见 [规格](../specs/README.md)，关键取舍见 [设计决策](../decisions/README.md)。

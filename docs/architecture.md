@@ -26,3 +26,4 @@ Part 6：Session 保存已完成的对话，Run State 记录执行进度。可�
 
 Part 7：`internal/memory/` 提供独立的本地 JSON Memory Store，`save_memory` 与 `delete_memory` 复用 Runtime 及权限检查。Agent 在主请求的临时 System Message 中注入全部当前记录，原始 History 不变；启用预算时由 Context Manager 对临时视图执行现有检查。Memory 写入独立于 Session 提交，不声明可安全重放；暂不实现检索、语义去重、自动整理或多进程一致性。见 [文章](../articles/07-memory-lifecycle.md)、[规格](specs/007-memory-lifecycle.md)。
 
+Part 8（开发分支，未发布）：`internal/skill/` 保存本次进程的只读目录快照；主推理请求只注入名称和描述。LLM 通过 `load_skill` 获取任务说明，返回普通 Observation，仍使用现有权限、预算与 History 机制；不引入独立 Active Skills 状态。见 [规格](specs/008-skills-learning.md)。

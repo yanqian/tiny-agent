@@ -44,3 +44,8 @@
 
 - [AWS Builders' Library: Making retries safe with idempotent APIs](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/), official engineering article, excerpts reviewed 2026-12-18. Evidence: client-provided request identity, atomic recording of identity and mutating operation, and the "Same client request ID, different intent" section. The service owns deduplication; matching identity does not authorize different parameters. No versioned source code was studied.
 - [Stripe API: Idempotent requests](https://docs.stripe.com/api/idempotent_requests), official API documentation, read 2026-12-18. Evidence: API v1 stores the first executed request's status and body, compares parameters on repeated keys, and may remove keys after at least 24 hours; API v2 has different retry semantics. These are provider-specific guarantees, not generic tool behavior. Tiny Agent uses a synthetic persisted mock and does not call Stripe.
+
+
+## Part 8 — Skills & Learning
+
+- [Agent Skills overview](https://agentskills.io/home), reviewed 2026-12-22; folder format, metadata and progressively disclosed instructions. This is format-level guidance, not evidence of any specific harness implementation. Tiny Agent supports only a narrow frontmatter subset.
