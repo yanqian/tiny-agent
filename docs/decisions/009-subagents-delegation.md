@@ -1,6 +1,6 @@
 # 009 — Reuse the Agent Loop for a delegated task
 
-Status: design accepted by the author on 2026-12-22. Implementation and verification in progress.
+Status: design accepted by the author on 2026-12-22. Synchronous implementation demonstrated in one live run; author-reported Go checks passed. The parent made an extra unsuccessful metric lookup after the child returned a human-readable rather than exact metric name. Parallel execution remains a research question.
 
 **Question:** how should an agent delegate work without expanding the execution engine?
 

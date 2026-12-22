@@ -1,6 +1,6 @@
 # 009 — Synchronous delegation
 
-Status: first implementation and tests prepared; Go and live validation pending.
+Status: synchronous delegation implemented. The author confirmed local Go formatting, tests, race tests and vet passed; one live experiment demonstrated delegation and budget settlement with an extra unsuccessful parent metric lookup. See [observed results](../research/09-subagents-delegation.md#observed-live-result-2026-12-22). PR CI remains pending.
 
 - Opt-in `-delegate` registers `delegate_task(task)` in the parent's normal Runtime. It accepts exactly one nonblank string; the model cannot choose tools, permission or budget. The demo CLI policy permits it when enabled; restrictive policies are unchanged.
 - Run a fresh child Agent synchronously using the same Model, recovery guidance and optional context budget configuration, with its own History, RunState and compaction state. Input is exactly the supplied task. Do not restore parent history, session, memory, skills, grants, approval callback, checkpoints or steering/follow-up queues. No recursive delegation.
