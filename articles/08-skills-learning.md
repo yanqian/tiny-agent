@@ -170,15 +170,21 @@ This experiment demonstrates that an agent can extract, persist and reuse proced
 
 ## 6. Skills Are Guidance, Not Authority
 
-A skill may tell the model to execute a tool, but it cannot authorize that tool.
+A skill may tell the model to call `update_incident`, but it cannot authorize that operation. The existing Runtime still checks permission, as in [Part 5](05-permission-security.md).
 
-If a procedure asks the agent to call `update_incident`, the operation must still pass the current Runtime's permission checks. The label in the skill observation is guidance for the model, not a security boundary.
+Skill creation is opt-in and create-only. Like Memory, a saved skill survives a later Run failure independently of Session commit. A pending `save_skill` call is not safe to replay under the recovery mechanism from [Part 6](06-session-state-management.md).
 
-Skill creation is disabled by default. Even with learning enabled, this prototype only permits creation under the caller-selected directory. A successful write survives a later Run failure independently of Session commit; it is not declared replay-safe. There is no automatic validation of the procedure, individual approval, or recovery of incomplete files after a process crash.
+For now, we keep skill management simple:
 
-For now, a person can inspect, edit, version or remove a skill file manually. Changes are discovered on the next process startup. Previously loaded instructions can remain in Session History or Checkpoints, so deleting a file is not historical erasure.
+| Operation | How it works |
+| --- | --- |
+| Create | `save_skill` with learning enabled |
+| Inspect | Read the SKILL.md file |
+| Update or delete | Manually edit or remove the file |
+| Version control | Git, if the files are tracked |
+| Discover changes | Restart the process |
 
-We defer automatic updates, deletion tools, version pinning, candidate approval and background learning. The two learning trials do not justify those mechanisms yet.
+There is no automatic review or validation of learned skills. Deleting a skill does not erase instructions already recorded in conversation history. See the [research notes](../docs/research/08-skills-learning.md) for further limitations.
 
 ## 7. The Current Architecture
 
