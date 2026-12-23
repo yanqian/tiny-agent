@@ -10,6 +10,8 @@
 
 A hands-on exploration of how AI agent harnesses work, built from scratch in Go, one engineering problem at a time.
 
+[简体中文 · 全十章](articles/zh-CN/README.md)
+
 ## What is Tiny Agent?
 
 Tiny Agent is a learning project, not a production-ready agent framework. Rather than starting with an existing agent framework, we build a minimal implementation, observe its behavior, discover its limitations, and evolve the architecture as new engineering problems arise.

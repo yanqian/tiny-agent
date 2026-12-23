@@ -1,0 +1,47 @@
+<svg xml:lang="zh-CN" xmlns="http://www.w3.org/2000/svg" width="1200" height="380" viewBox="0 0 1200 380" role="img" aria-labelledby="title desc">
+  <title id="title">一个进程学到的技能，在另一个进程中复用</title>
+  <desc id="desc">进程 A 的技能目录起初为空。它读取 checkout_errors，得知有 120 次请求失败，提炼出通用方法并保存为 metric-evidence-review。进程 B 关闭学习功能，启动时从同一路径重新构建技能目录。它加载新技能，判断 80 次支付请求失败能否推出有 80 名客户受影响，得出实际客户人数未知的结论。期间多查了一次指标，查询失败。回答包含指定标记，但格式有偏差。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
+  </defs>
+  <rect width="1200" height="380" rx="16" fill="#fafbfd"/>
+  <g font-family="Arial, Helvetica, 'Noto Sans CJK SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" fill="#243247" font-size="16" text-anchor="middle">
+    <rect x="22" y="22" width="360" height="336" rx="12" fill="none" stroke="#9aa5b5" stroke-dasharray="6 5"/>
+    <text x="40" y="52" text-anchor="start" font-size="18">进程 A · 启用学习</text>
+    <rect x="42" y="76" width="320" height="64" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="202" y="102">读取 checkout_errors</text>
+    <text x="202" y="123" font-size="13">120 次请求失败，用户数未知</text>
+    <path d="M202 140V172" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+    <rect x="42" y="174" width="320" height="64" rx="7" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
+    <text x="202" y="200">save_skill</text>
+    <text x="202" y="221" font-size="13">提炼可复用的分析方法</text>
+    <path d="M202 238V274" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+    <rect x="42" y="276" width="320" height="62" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+    <text x="202" y="302">最终回答</text>
+    <text x="202" y="322" font-size="13">原技能目录保持不变</text>
+
+    <rect x="465" y="165" width="270" height="83" rx="8" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+    <text x="600" y="187" font-size="15">metric-evidence-review</text>
+    <text x="600" y="207" font-size="14">SKILL.md</text>
+    <text x="600" y="229" font-size="12" fill="#475569">只保存方法，不保留数字 120</text>
+    <path d="M362 206H463" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <text x="413" y="196" font-size="13" fill="#475569">保存</text>
+
+    <rect x="818" y="22" width="360" height="336" rx="12" fill="none" stroke="#9aa5b5" stroke-dasharray="6 5"/>
+    <text x="836" y="52" text-anchor="start" font-size="18">进程 B · 只读</text>
+    <rect x="838" y="76" width="320" height="64" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="998" y="102">判断关于支付请求的说法</text>
+    <text x="998" y="123" font-size="13">80 次请求失败 = 80 名客户受影响？</text>
+    <path d="M998 140V172" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+    <rect x="838" y="174" width="320" height="64" rx="7" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
+    <text x="998" y="200">发现并加载技能</text>
+    <text x="998" y="221" font-size="13">重建技能目录，不加载旧会话</text>
+    <path d="M735 206H836" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <text x="785" y="196" font-size="13" fill="#475569">加载</text>
+    <path d="M998 238V274" stroke="#64748b" stroke-width="1.6" stroke-dasharray="4 3" fill="none" marker-end="url(#arrow)"/>
+    <text x="1009" y="259" font-size="11.5" fill="#475569" text-anchor="start">额外查询指标失败</text>
+    <rect x="838" y="276" width="320" height="62" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+    <text x="998" y="302">最终回答</text>
+    <text x="998" y="322" font-size="13">受影响的客户人数未知</text>
+  </g>
+</svg>

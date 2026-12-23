@@ -1,0 +1,54 @@
+<svg xml:lang="zh-CN" xmlns="http://www.w3.org/2000/svg" width="840" height="410" viewBox="0 0 840 410" role="img" aria-labelledby="title desc">
+  <title id="title">Tiny Agent 第 2 章的工具定义与执行流程</title>
+  <desc id="desc">工具运行时向 Agent 循环提供工具定义，循环把这些定义放进发给模型的请求里。实线箭头表示执行过程和工具结果的传递路径，虚线箭头表示工具定义的传递路径。图中省略了中间的函数返回。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
+    <marker id="definition-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#c19a56"/></marker>
+  </defs>
+  <rect width="840" height="410" rx="16" fill="#fafbfd"/>
+  <g font-family="Arial, Helvetica, 'Noto Sans CJK SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#243247" text-anchor="middle">
+    <path d="M28 25H62" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+    <text x="72" y="29" font-size="12" text-anchor="start">执行流程</text>
+    <path d="M210 25H244" stroke="#c19a56" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#definition-arrow)"/>
+    <text x="254" y="29" font-size="12" text-anchor="start">工具定义的传递路径</text>
+    <rect x="28" y="78" width="210" height="64" rx="9" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="133" y="105">LLM 客户端</text>
+    <text x="133" y="125" font-size="14">Model 接口</text>
+    <rect x="315" y="78" width="210" height="64" rx="9" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="420" y="105">Agent 循环</text>
+    <text x="420" y="125" font-size="14">预算 · 消息历史</text>
+    <rect x="315" y="190" width="210" height="64" rx="9" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+    <text x="420" y="217">工具运行时</text>
+    <text x="420" y="237" font-size="14">注册表 · 请求分发</text>
+    <rect x="28" y="190" width="210" height="64" rx="9" fill="#fffbf3" stroke="#c19a56" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="133" y="217">工具定义</text>
+    <text x="133" y="237" font-size="14">说明 · JSON Schema</text>
+    <rect x="315" y="302" width="210" height="64" rx="9" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+    <text x="420" y="329">工具处理函数</text>
+    <text x="420" y="349" font-size="14">参数校验 · 业务逻辑</text>
+    <rect x="602" y="302" width="210" height="64" rx="9" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
+    <text x="707" y="329">工具返回结果</text>
+    <text x="707" y="349" font-size="14">追加到消息历史</text>
+    <g stroke="#64748b" stroke-width="1.8" fill="none" marker-end="url(#arrow)">
+      <path d="M315 98H239"/>
+      <path d="M238 122H314"/>
+      <path d="M420 142V189"/>
+      <path d="M420 254V301"/>
+      <path d="M525 334H601"/>
+      <path d="M707 302V110H526"/>
+    </g>
+    <g stroke="#c19a56" stroke-width="1.6" stroke-dasharray="5 4" fill="none" marker-end="url(#definition-arrow)">
+      <path d="M315 222H239"/>
+      <path d="M133 190V166H350V143"/>
+    </g>
+    <g font-size="12" fill="#475569">
+      <text x="276.5" y="91">请求</text>
+      <text x="276.5" y="137">回复</text>
+      <text x="431" y="169" text-anchor="start">工具调用</text>
+      <text x="431" y="281" text-anchor="start">执行</text>
+      <text x="563.5" y="326">结果</text>
+      <text x="616" y="101">下一轮</text>
+      <text x="244" y="158" fill="#946d31">工具定义</text>
+    </g>
+  </g>
+</svg>

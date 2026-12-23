@@ -1,0 +1,21 @@
+<svg xml:lang="zh-CN" xmlns="http://www.w3.org/2000/svg" width="1120" height="285" viewBox="0 0 1120 285" role="img" aria-labelledby="title desc">
+<title id="title">一次并行委派的实际时间线</title>
+<desc id="desc">父 Agent 首次调用模型耗时 2.916 秒，随后委派任务耗时 4.143 秒，最后调用模型耗时 3.380 秒。两个子 Agent 在委派期间并行执行。父 Agent 的总耗时为 10.440 秒。</desc>
+<rect width="1120" height="285" rx="16" fill="#fafbfd"/>
+<g font-family="Arial, Helvetica, 'Noto Sans CJK SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" fill="#243247" text-anchor="middle">
+<path d="M190 25V237" stroke="#d8dee7" stroke-width="1"/><text x="190" y="259" font-size="14" fill="#475569">0 s</text>
+<path d="M358 25V237" stroke="#d8dee7" stroke-width="1"/><text x="358" y="259" font-size="14" fill="#475569">2 s</text>
+<path d="M526 25V237" stroke="#d8dee7" stroke-width="1"/><text x="526" y="259" font-size="14" fill="#475569">4 s</text>
+<path d="M694 25V237" stroke="#d8dee7" stroke-width="1"/><text x="694" y="259" font-size="14" fill="#475569">6 s</text>
+<path d="M862 25V237" stroke="#d8dee7" stroke-width="1"/><text x="862" y="259" font-size="14" fill="#475569">8 s</text>
+<path d="M1030 25V237" stroke="#d8dee7" stroke-width="1"/><text x="1030" y="259" font-size="14" fill="#475569">10 s</text>
+<text x="24" y="57" font-size="17" text-anchor="start">父 Run</text>
+<text x="24" y="135" font-size="17" text-anchor="start">子任务：查故障</text>
+<text x="24" y="213" font-size="17" text-anchor="start">子任务：查指标</text>
+<rect x="190.02" y="29" width="244.98" height="48" rx="5" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/><text x="312.51" y="49" font-size="16">第 1 次模型调用</text><text x="312.51" y="66" font-size="13">2.916 s</text>
+<rect x="435.01" y="29" width="348.05" height="48" rx="5" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/><text x="609.04" y="49" font-size="16">并行委派</text><text x="609.04" y="66" font-size="13">4.143 s</text>
+<rect x="435.03" y="185" width="348.01" height="48" rx="5" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/><text x="609.04" y="205" font-size="16">read_metric · 调用模型 2 次</text><text x="609.04" y="222" font-size="13">4.142 s</text>
+<rect x="435.04" y="107" width="333.07" height="48" rx="5" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/><text x="601.58" y="127" font-size="16">read_incident · 调用模型 2 次</text><text x="601.58" y="144" font-size="13">3.965 s</text>
+<rect x="783.07" y="29" width="283.93" height="48" rx="5" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/><text x="925.03" y="49" font-size="16">第 2 次模型调用</text><text x="925.03" y="66" font-size="13">3.380 s</text>
+<path d="M1067.01 22V237" stroke="#94a3b8" stroke-dasharray="4 4"/><text x="1067.01" y="18" font-size="13" text-anchor="end" fill="#475569">10.440 s</text>
+</g></svg>

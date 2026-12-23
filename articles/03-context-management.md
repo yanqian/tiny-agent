@@ -1,5 +1,7 @@
 # Designing a Tiny Agent from Scratch — Part 3: Context Management
 
+English · [简体中文](zh-CN/03-context-management.md)
+
 In [Part 2](02-tool-system.md), we built a tool system that separates tool definitions from execution. Every model reply and tool result was appended to the message history. The next model call received that entire history.
 
 This works for short tasks. What happens when an agent needs to keep working within a limited context window?

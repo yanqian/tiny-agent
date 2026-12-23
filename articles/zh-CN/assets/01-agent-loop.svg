@@ -1,0 +1,30 @@
+<svg xml:lang="zh-CN" xmlns="http://www.w3.org/2000/svg" width="720" height="520" viewBox="0 0 720 520" role="img" aria-labelledby="title desc">
+<title id="title">最小的 Agent 循环</title>
+<desc id="desc">Agent 收到用户输入后调用模型。模型可以直接给出最终回答，也可以请求调用工具。程序执行工具，把结果追加到消息历史，再次调用模型。每轮都要检查预算和取消信号。</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker></defs>
+<rect width="720" height="520" rx="18" fill="#fafbfd"/>
+<g font-family="Arial, Helvetica, 'Noto Sans CJK SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" text-anchor="middle" fill="#243247" font-size="18">
+<rect x="205" y="20" width="310" height="54" rx="10" fill="#fff" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="360" y="53">用户输入</text>
+<rect x="70" y="105" width="490" height="392" rx="16" fill="#f4f7fc" stroke="#7c9bc7" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="91" y="132" text-anchor="start" font-size="15" font-weight="bold" fill="#43689c">Agent.Run()</text>
+<g stroke="#64748b" stroke-width="1.8" fill="none" marker-end="url(#arrow)">
+<path d="M360 74V149"/><path d="M360 203V222"/><path d="M360 282V307"/><path d="M360 365V389"/>
+<path d="M205 416H113V176H205"/>
+<path d="M458 252H593"/>
+</g>
+<rect x="205" y="149" width="310" height="54" rx="10" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+<text x="360" y="182">LLM.Generate()</text>
+<path d="M360 222L458 252L360 282L262 252Z" fill="#fff" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="360" y="257" font-size="15">调用工具？</text>
+<text x="373" y="299" font-size="13" fill="#53647c">是</text>
+<text x="528" y="241" font-size="13" fill="#53647c">否</text>
+<rect x="594" y="225" width="112" height="54" rx="10" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
+<text x="650" y="248" font-size="15">最终</text><text x="650" y="266" font-size="15">回答</text>
+<rect x="205" y="308" width="310" height="57" rx="10" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+<text x="360" y="342">执行工具</text>
+<rect x="205" y="389" width="310" height="54" rx="10" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
+<text x="360" y="422">追加工具返回结果</text>
+<text x="315" y="478" font-size="14" fill="#53647c">步数上限 · 超时 · 取消</text>
+<text x="126" y="308" font-size="13" text-anchor="start" fill="#53647c">进入</text><text x="126" y="324" font-size="13" text-anchor="start" fill="#53647c">下一轮</text>
+</g></svg>

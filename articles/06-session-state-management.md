@@ -1,5 +1,7 @@
 # Designing a Tiny Agent from Scratch — Part 6: Session & State Management
 
+English · [简体中文](zh-CN/06-session-state-management.md)
+
 In [Part 5](05-permission-security.md), we established that the model proposes actions, but the harness authorizes their execution.
 
 So far, however, our agent has lived entirely inside a single process. When the process exits, its conversation history disappears. If it stops halfway through a task, the work already completed may also be lost.
