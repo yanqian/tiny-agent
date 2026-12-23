@@ -20,6 +20,7 @@ import (
 	"tiny-agent/internal/session"
 	"tiny-agent/internal/skill"
 	"tiny-agent/internal/tool"
+	"tiny-agent/internal/trace"
 )
 
 func main() {
@@ -47,6 +48,7 @@ func run() error {
 	timeout := flag.Duration("timeout", 60*time.Second, "total run deadline")
 	model := flag.String("model", os.Getenv("OPENAI_MODEL"), "model supporting Chat Completions tools")
 	debug := flag.Bool("debug", false, "log raw tool arguments and observations (synthetic data only)")
+	tracePath := flag.String("trace", "", "write execution metadata to a new JSONL file")
 	traceUsage := flag.Bool("trace-usage", false, "log provider token usage for each model call")
 	compact := flag.Bool("compact", false, "summarize older interaction groups when the context budget is exceeded")
 	contextBudget := flag.Int("context-budget", 0, "estimated input token budget (0 disables context selection)")
@@ -265,6 +267,19 @@ func run() error {
 			return err
 		}
 		fmt.Fprintf(os.Stderr, "session: id=%q restored_messages=%d\n", a.Session.ID, len(a.Session.History))
+	}
+	if *tracePath != "" {
+		file, err := os.OpenFile(*tracePath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+		if err != nil {
+			return fmt.Errorf("open trace: %w", err)
+		}
+		writer := trace.NewWriter(file)
+		a.Events = writer.Write
+		defer func() {
+			if err := errors.Join(writer.Err(), file.Close()); err != nil {
+				fmt.Fprintln(os.Stderr, "warning: trace incomplete:", err)
+			}
+		}()
 	}
 	if *interactive {
 		a.Steering = &agent.SteeringQueue{}

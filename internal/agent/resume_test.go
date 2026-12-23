@@ -11,6 +11,7 @@ import (
 	"tiny-agent/internal/permission"
 	"tiny-agent/internal/session"
 	"tiny-agent/internal/tool"
+	"tiny-agent/internal/trace"
 )
 
 func TestResumeBudgetExhausted(t *testing.T) {
@@ -53,9 +54,17 @@ func TestResumeBudgetExhausted(t *testing.T) {
 		}
 		return llm.Message{Role: "assistant", Content: "120 failed requests"}, nil
 	})
+	var events []trace.Event
+	a.Events = func(event trace.Event) { events = append(events, event) }
 	answer, completed, err := a.Resume(ctx, failed, 2)
 	if err != nil || answer != "120 failed requests" || incidentCalls != 1 || metricCalls != 1 || modelCalls != 3 {
 		t.Fatalf("answer=%q err=%v incidents=%d metrics=%d models=%d", answer, err, incidentCalls, metricCalls, modelCalls)
+	}
+	assertTracePairs(t, events)
+	if len(events) != 6 || !events[0].Resumed || events[0].RunID != failed.ID ||
+		events[0].TaskModelCalls != 2 || events[1].Event != "tool_started" || events[1].ToolCallID != "b" ||
+		events[3].Event != "model_started" || events[5].TaskModelCalls != 3 || !events[5].Resumed {
+		t.Fatal("unexpected resumed trace", events)
 	}
 	if completed.ID != failed.ID || completed.CurrentTask.ID != failed.CurrentTask.ID ||
 		completed.CurrentTask.Step != failed.CurrentTask.Step+1 ||

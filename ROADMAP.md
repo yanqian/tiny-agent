@@ -15,7 +15,7 @@
 | 07 Memory Lifecycle | `v0.7.0` | 什么值得记住，何时更新、淘汰或遗忘？ | 已合并 main；[v0.7.0](https://github.com/yanqian/tiny-agent/tree/v0.7.0) 已发布；Article、Workshop、真实功能实验、最终回归与 CI 均已记录；Retrieval 延期 |
 | 08 Skills & Learning | `v0.8.0` | 如何加载和维护可复用的任务知识？ | 已合并 main；[v0.8.0](https://github.com/yanqian/tiny-agent/tree/v0.8.0) 已发布；四组真实实验、文章、Workshop 与 CI 已记录；8D 保留人工管理 |
 | 09 Subagents & Delegation | `v0.9.0` | 何时委派，如何隔离上下文并收集结果？ | 已合并 main；[v0.9.0](https://github.com/yanqian/tiny-agent/tree/v0.9.0) 已发布；9A 初次实验部分通过、证据交付复测通过，9B 并发实验、本地验证和 CI 均已记录 |
-| 10 Reliability & Observability | `v0.10.0` | 如何理解故障、验证恢复并观察真实执行？ | 待研究 |
+| 10 Reliability & Observability | `v0.10.0` | 如何理解故障、验证恢复并观察真实执行？ | 10A 结构化 Trace 实现与确定性测试已准备，待 Go / 真实实验验证；10B、10C 待研究 |
 
 ## 每个阶段的完成条件
 

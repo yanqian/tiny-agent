@@ -9,6 +9,7 @@ import (
 	"tiny-agent/internal/contextmanager"
 	"tiny-agent/internal/llm"
 	"tiny-agent/internal/tool"
+	"tiny-agent/internal/trace"
 )
 
 func TestSteeringSkipsRemainingBatch(t *testing.T) {
@@ -41,9 +42,24 @@ func TestSteeringSkipsRemainingBatch(t *testing.T) {
 		}
 		return llm.Message{Role: "assistant", Content: "done"}, nil
 	})}
+	var events []trace.Event
+	a.Events = func(event trace.Event) { events = append(events, event) }
 	got, err := a.Run(context.Background(), "goal")
 	if err != nil || got != "done" || executed != 1 || calls != 2 {
 		t.Fatalf("answer=%q executed=%d calls=%d err=%v", got, executed, calls, err)
+	}
+	assertTracePairs(t, events)
+	skips := 0
+	for _, event := range events {
+		if event.ToolCallID == "b" {
+			if event.Event != "tool_skipped" || event.ErrorCode != "USER_STEERING" {
+				t.Fatal(event)
+			}
+			skips++
+		}
+	}
+	if skips != 1 {
+		t.Fatalf("skips=%d", skips)
 	}
 	if !errors.Is(q.Submit("late"), ErrSteeringClosed) {
 		t.Fatal("closed queue accepted input")

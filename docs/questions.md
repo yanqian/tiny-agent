@@ -159,6 +159,8 @@ Part 5 已发布 v0.5.0。已勾选项目仅代表当前最小实现的研究范
 
 ## 10. Reliability & Observability
 
+10A 已确认独立、可选的 JSONL 元数据追踪，复用现有 Agent Loop 和 Runtime；实现与测试已准备，Go 和真实 API 实验待验证。见 [研究记录](research/10-reliability-observability.md)。10B 与 10C 尚未实现。
+
 - [ ] 如何追踪 Agent 的完整执行过程？
 - [ ] 如何记录每次 LLM 和 Tool Call 的成本及延迟？
 - [ ] 如何区分模型决策错误和 Harness 实现错误？

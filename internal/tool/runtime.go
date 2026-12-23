@@ -101,7 +101,8 @@ func (r *Runtime) Execute(ctx context.Context, call llm.Call) (string, error) {
 
 // ExecuteWithFormat changes only the failure observation representation.
 func (r *Runtime) ExecuteWithFormat(ctx context.Context, call llm.Call, format ResultFormat) (string, error) {
-	return r.execute(ctx, call, format, "")
+	result, err := r.ExecuteResult(ctx, call, format, "")
+	return result.Observation, err
 }
 
 func (r *Runtime) SupportsIdempotency(name string) bool {
@@ -113,15 +114,18 @@ func (r *Runtime) ExecuteWithKey(ctx context.Context, call llm.Call, format Resu
 	if key == "" {
 		return "", errors.New("idempotency key required")
 	}
-	return r.execute(ctx, call, format, key)
+	result, err := r.ExecuteResult(ctx, call, format, key)
+	return result.Observation, err
 }
 
-func (r *Runtime) execute(ctx context.Context, call llm.Call, format ResultFormat, idempotencyKey string) (string, error) {
+// ExecuteResult uses the same dispatch and authorization path for ordinary
+// and keyed execution, exposing the actual tool failure code to callers.
+func (r *Runtime) ExecuteResult(ctx context.Context, call llm.Call, format ResultFormat, idempotencyKey string) (ExecutionResult, error) {
 	if format != "" && format != TextResult && format != StructuredResult {
-		return "", errors.New("invalid tool result format")
+		return ExecutionResult{}, errors.New("invalid tool result format")
 	}
 	if err := ctx.Err(); err != nil {
-		return "", err
+		return ExecutionResult{}, err
 	}
 	name := call.Function.Name
 	entry, ok := r.entries[name]
@@ -129,7 +133,7 @@ func (r *Runtime) execute(ctx context.Context, call llm.Call, format ResultForma
 		return formatFailure(format, call, &Failure{Code: "UNKNOWN_TOOL", Message: "unknown tool"})
 	}
 	if (entry.ExecuteWithKey != nil) != (idempotencyKey != "") {
-		return "", errors.New("tool idempotency capability does not match execution key")
+		return ExecutionResult{}, errors.New("tool idempotency capability does not match execution key")
 	}
 	decision := r.policy.Decide(name)
 	var operation permission.Operation
@@ -149,7 +153,7 @@ func (r *Runtime) execute(ctx context.Context, call llm.Call, format ResultForma
 	}
 	if decision == permission.Ask {
 		if err := ctx.Err(); err != nil {
-			return "", err
+			return ExecutionResult{}, err
 		}
 		request := permission.ApprovalRequest{
 			CallID:    call.ID,
@@ -166,7 +170,7 @@ func (r *Runtime) execute(ctx context.Context, call llm.Call, format ResultForma
 			}
 			scope, err := r.approve(ctx, request)
 			if ctx.Err() != nil {
-				return "", ctx.Err()
+				return ExecutionResult{}, ctx.Err()
 			}
 			if errors.Is(err, permission.ErrApprovalInvalidated) {
 				return formatFailure(format, call, &Failure{Code: "APPROVAL_INVALIDATED", Message: "pending approval was invalidated"})
@@ -190,7 +194,7 @@ func (r *Runtime) execute(ctx context.Context, call llm.Call, format ResultForma
 		return formatFailure(format, call, &Failure{Code: "PERMISSION_DENIED", Message: "tool execution denied by policy"})
 	}
 	if err := ctx.Err(); err != nil {
-		return "", err
+		return ExecutionResult{}, err
 	}
 	var result string
 	var err error
@@ -200,15 +204,15 @@ func (r *Runtime) execute(ctx context.Context, call llm.Call, format ResultForma
 		result, err = entry.Execute(ctx, call.Function.Arguments)
 	}
 	if ctx.Err() != nil {
-		return "", ctx.Err()
+		return ExecutionResult{}, ctx.Err()
 	}
 	if err != nil {
 		// A keyed handler error may leave an unknown outcome. Preserve the
 		// in-flight checkpoint rather than prompting a new logical operation.
 		if entry.ExecuteWithKey != nil {
-			return "", err
+			return ExecutionResult{}, err
 		}
 		return formatFailure(format, call, err)
 	}
-	return result, nil
+	return ExecutionResult{Observation: result}, nil
 }

@@ -162,6 +162,5 @@ func (a Agent) Resume(ctx context.Context, state RunState, extraSteps int) (stri
 	state.CurrentTask.Status = StatusRunning
 	a.log(fmt.Sprintf("resume: run=%q task=%d model_calls=%d max_model_calls=%d pending_tools=%d",
 		state.ID, state.CurrentTask.ID, state.CurrentTask.ModelCalls, state.CurrentTask.MaxModelCalls, len(pending)))
-	answer, err := a.run(ctx, "", &state, pending)
-	return a.finishRun(answer, state, err)
+	return a.runWithTrace(ctx, "", state, pending, true)
 }

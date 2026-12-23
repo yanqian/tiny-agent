@@ -50,6 +50,7 @@ func (a Agent) runChild(ctx context.Context, input string, budget int, trace fun
 			entries = append(entries, entry)
 		}
 	}
+	link, _ := ctx.Value(traceLinkKey{}).(traceLink)
 	child := Agent{
 		Model:          a.Model,
 		Tools:          entries,
@@ -64,7 +65,9 @@ func (a Agent) runChild(ctx context.Context, input string, budget int, trace fun
 		Permission:     a.Permission,
 		// No session, memory, skills, checkpoint, grants, approver or
 		// interaction queues. ASK without a child approver fails closed.
-		Trace: trace,
+		Trace:       trace,
+		Events:      a.Events,
+		parentTrace: link,
 	}
 	return child.RunWithState(ctx, input)
 }

@@ -37,9 +37,9 @@ type Tool struct {
 // Usage reports provider-observed token counts, not a preflight estimate.
 // CachedTokens is nil when the provider does not report cache usage.
 type Usage struct {
-	InputTokens  int
-	OutputTokens int
-	CachedTokens *int
+	InputTokens  int  `json:"input_tokens"`
+	OutputTokens int  `json:"output_tokens"`
+	CachedTokens *int `json:"cached_tokens,omitempty"`
 }
 
 type Response struct {

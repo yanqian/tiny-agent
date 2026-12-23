@@ -67,3 +67,25 @@ func TestRuntimeCancellation(t *testing.T) {
 		t.Fatalf("called=%v err=%v", called, err)
 	}
 }
+
+func TestRuntimeExecutionMetadata(t *testing.T) {
+	r, err := NewRuntime(Demo())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, format := range []ResultFormat{TextResult, StructuredResult} {
+		for _, tc := range []struct{ name, args, code string }{
+			{"read_metric", `{"name":"missing"}`, "METRIC_NOT_FOUND"},
+			{"read_metric", `{"name":1}`, "INVALID_ARGUMENTS"},
+			{"missing", `{}`, "UNKNOWN_TOOL"},
+			{"read_metric", `{"name":"checkout_errors"}`, ""},
+		} {
+			call := llm.Call{Function: llm.Function{Name: tc.name, Arguments: tc.args}}
+			result, err := r.ExecuteResult(context.Background(), call, format, "")
+			observation, oldErr := r.ExecuteWithFormat(context.Background(), call, format)
+			if err != nil || oldErr != nil || result.FailureCode != tc.code || result.Observation != observation {
+				t.Fatalf("result=%+v err=%v old=%q oldErr=%v", result, err, observation, oldErr)
+			}
+		}
+	}
+}

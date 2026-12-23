@@ -14,6 +14,7 @@ import (
 	"tiny-agent/internal/session"
 	"tiny-agent/internal/skill"
 	"tiny-agent/internal/tool"
+	"tiny-agent/internal/trace"
 )
 
 var ErrBudget = errors.New("model call budget exhausted")
@@ -32,6 +33,9 @@ type Agent struct {
 	// Enable DebugTools only with non-sensitive data.
 	DebugTools bool
 	Trace      func(string)
+	// Events receives metadata only and must support concurrent child callbacks.
+	Events      func(trace.Event)
+	parentTrace traceLink
 	// TraceUsage reports provider usage without logging message content.
 	TraceUsage bool
 	Estimator  *llm.TokenizerEstimator
@@ -75,8 +79,7 @@ func (a Agent) RunWithState(ctx context.Context, input string) (string, RunState
 		sessionID = a.Session.ID
 	}
 	state := newRunState(sessionID)
-	answer, err := a.run(ctx, input, &state, nil)
-	return a.finishRun(answer, state, err)
+	return a.runWithTrace(ctx, input, state, nil, false)
 }
 
 func (a Agent) finishRun(answer string, state RunState, err error) (string, RunState, error) {
@@ -203,7 +206,7 @@ tasks:
 						}
 						compactionCalled = true
 						a.log(fmt.Sprintf("step %d: compaction model call=%d", task.Step, task.ModelCalls))
-						response, err := a.Model.Generate(ctx, request, nil)
+						response, err := a.generate(ctx, state, "compaction", request, nil)
 						if err != nil {
 							return "", err
 						}
@@ -287,7 +290,7 @@ tasks:
 					continue
 				}
 			}
-			response, err := a.Model.Generate(ctx, messages, definitions)
+			response, err := a.generate(ctx, state, "main", messages, definitions)
 			if err != nil {
 				return "", err
 			}
@@ -393,6 +396,7 @@ func (a Agent) executeTools(ctx context.Context, runtime *tool.Runtime, state *R
 					Content:    `{"status":"skipped","reason":"USER_STEERING","message":"Tool was not executed because a new user instruction arrived."}`,
 				})
 				a.log("tool skipped: " + skipped.Function.Name)
+				a.emitTrace(state, trace.Event{Event: "tool_skipped", Tool: skipped.Function.Name, ToolCallID: skipped.ID, Outcome: "skipped", ErrorCode: "USER_STEERING"})
 			}
 			appendSteering(pending)
 			if err := a.checkpointPhase(state, PhaseReady, "", ""); err != nil {
@@ -404,13 +408,7 @@ func (a Agent) executeTools(ctx context.Context, runtime *tool.Runtime, state *R
 		if a.DebugTools {
 			a.log(fmt.Sprintf("  call_id=%q arguments=%q", call.ID, call.Function.Arguments))
 		}
-		var result string
-		var err error
-		if key != "" {
-			result, err = runtime.ExecuteWithKey(ctx, call, a.ResultFormat, key)
-		} else {
-			result, err = runtime.ExecuteWithFormat(ctx, call, a.ResultFormat)
-		}
+		result, err := a.dispatch(ctx, runtime, state, call, key)
 		if err != nil {
 			return err
 		}
