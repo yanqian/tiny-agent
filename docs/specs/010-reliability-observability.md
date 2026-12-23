@@ -20,4 +20,9 @@ No automatic retries, new recovery phases, metrics service, monetary cost estima
 - After tool success but before observation persistence: preserve the last in-flight snapshot and its key. Load from disk into a new Agent with fresh registration and trace writer. Resume the pending call, reuse the original result without modifying the ticket file, preserve Run/Task IDs and consumed budget, complete the Run and save its terminal state. The two invocations share a logical tool-call ID but have different operation IDs.
 - These are tests of existing execution contracts, not a change in production recovery semantics. No provider calls or new fault-injection framework. They do not simulate an OS/process crash or prove crash durability.
 
-10C evaluation remains separate.
+## 10C: Offline evaluation
+
+- Reuse recorded 8C, 9A (original and same-prompt retest), and 10A tasks; do not call the provider again.
+- Assess semantic correctness and instruction following manually from the task, output and recorded evidence. Use trace/log counts for efficiency; do not infer unreported token usage or latency. Keep failures and deviations, including partial successes.
+- Record the criteria, case judgments and limits in the research notes. A successful Run or tool call is not a sufficient condition for a successful task; one observed before/after comparison is not evidence of a general improvement.
+- No production code, judge model, automatic scoring service or evaluation framework.
