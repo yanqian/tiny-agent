@@ -59,6 +59,30 @@ Expected if the model follows the same plan as the previous experiment: two pare
 
 [Archived trace](examples/part-10/delegation-10a.jsonl): all 24 events reconstructed from the author's pasted `jq .` output. Run, operation and tool-call identifiers are consistently replaced with descriptive local aliases; all other values and original event order are preserved. This is metadata-only evidence, not a replayable conversation. No additional provider calls were made.
 
+## 10B: Reliability across persistence boundaries
+
+The earlier unit tests already exercise checkpoint failures, replay safety, cancellation, permission rechecks and budget settlement. The remaining question is whether the same guarantees hold when the Agent, real disk checkpoint store, keyed ticket handler and structured trace are used together.
+
+The author accepted two deterministic integration tests, with no new production mechanism. Use Go's standard testing package and temporary directories; inject a single save error through the existing checkpoint callback. All other checkpoint writes use the actual store. The model is a fixed fake response; no API calls are made.
+
+| Test | Injected failure | Required evidence |
+| --- | --- | --- |
+| `TestReliabilityCheckpointFailureBeforeDispatch` | Reject the `tool_executing` save, before dispatch | One model request; no handler call or ticket file; previous `model_returned` snapshot remains loadable; trace contains no tool event and ends with `CHECKPOINT_FAILED`. |
+| `TestReliabilityResumeCommittedTicketFromDisk` | Reject the `tool_returned` save, after the real keyed ticket write succeeded | One committed ticket and a recoverable `tool_executing` snapshot with its original key. A new Agent loads that snapshot, replays the same call, receives the same observation, preserves the Run/Task IDs and budget, and completes. The ticket file is byte-identical; trace records successful tool execution but failed first Run, then a completed Resume with a new operation ID. |
+
+Run the two tests without an API key:
+
+```bash
+go test ./internal/checkpoint -run '^TestReliability' -v
+go test ./...
+go test -race ./...
+go vet ./...
+```
+
+The tests are prepared; execution is pending a working Go toolchain. The editing environment rejects Go commands and has no gofmt. Do not interpret these expected assertions as verified results.
+
+The injection simulates a failed checkpoint callback, not a real filesystem outage or abrupt process/power loss. The new Agent is a fresh instance in the same test process, and the recovery input is read from disk. This does not extend the 6D/6E recovery guarantees to concurrent processes or unkeyed external operations. Trace remains observational and best effort; the first successful tool finish does not imply the Run or its checkpoint succeeded.
+
 ## Remaining questions
 
-10B: how can we test execution failure and recovery with deterministic fault injection, using existing checkpoints? 10C: how can we evaluate task outcomes separately from mechanical success, without unnecessarily expensive live experiments?
+10C: how can we evaluate task outcomes separately from mechanical success, without unnecessarily expensive live experiments?

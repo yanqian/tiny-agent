@@ -11,4 +11,13 @@
 - Trace does not store raw prompts, history, tool arguments, observations, API keys, idempotency keys or raw error messages. Identifiers and tool/model names are still metadata and may be sensitive; treat the file accordingly.
 - The run finish reflects Agent.RunWithState/Resume completion including final checkpoint and in-memory Session update, not the CLI's later Session-file save. Trace writes are independent, best effort, and not fsynced or used for recovery. On normal CLI return, report trace write/close failures without changing the run result. An abrupt exit may leave an unmatched start or incomplete final line.
 
-10B reliability experiments and 10C evaluation remain separate. No automatic retries, new recovery phases, metrics service, monetary cost estimation, replay engine, or new dependencies.
+No automatic retries, new recovery phases, metrics service, monetary cost estimation, replay engine, or new dependencies.
+
+## 10B: Deterministic integration tests
+
+- Exercise the actual checkpoint store, keyed ticket handler, Agent/Resume and trace writer together using temporary directories and a fake model. Inject a failed checkpoint callback before dispatch and after successful tool execution, respectively.
+- Before dispatch failure: stop with the checkpoint error; preserve the preceding loadable snapshot, do not dispatch the tool or call the model again, and emit a failed Run without a tool-start event.
+- After tool success but before observation persistence: preserve the last in-flight snapshot and its key. Load from disk into a new Agent with fresh registration and trace writer. Resume the pending call, reuse the original result without modifying the ticket file, preserve Run/Task IDs and consumed budget, complete the Run and save its terminal state. The two invocations share a logical tool-call ID but have different operation IDs.
+- These are tests of existing execution contracts, not a change in production recovery semantics. No provider calls or new fault-injection framework. They do not simulate an OS/process crash or prove crash durability.
+
+10C evaluation remains separate.
