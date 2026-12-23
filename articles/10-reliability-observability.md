@@ -37,15 +37,39 @@ The `operation_id` pairs the start and finish of one invocation. When a logical 
 
 ## 2. Trace at the Existing Boundaries
 
-The Agent Loop already controls when it calls the model and the Tool Runtime. We add event emission around those calls, rather than introduce another execution mechanism.
+The Agent Loop already knows when a Run, model call or tool invocation begins and ends. We record events at those points.
 
-There is an important distinction at the tool boundary. A failed tool may return an error Observation and the model can continue. The Runtime exposes the failure code separately from the Observation, so Trace records the actual outcome without parsing model-facing text. A rejected permission check is distinct from a handler failure.
+![The existing execution flow and the events emitted at each boundary](assets/10-trace-boundaries.svg)
 
-Every child run receives its own Run ID and carries the parent's Run ID, the delegation Tool Call ID and the operation ID of that dispatch. This lets us associate several child runs with the same parent operation even if their events are interleaved.
+For example, the model call in [`trace.go`](../internal/agent/trace.go) now looks like this (abridged):
 
-The CLI opens a new Trace file with `-trace PATH`. A small synchronized writer serializes events from all participating runs. Timestamp order can differ slightly from file order under concurrency, so use correlation IDs to identify operations.
+```go
+id, start := a.beginTrace(state, trace.Event{
+    Event: "model_started",
+})
 
-The Trace is independent of recovery. It does not contain raw prompts, tool arguments or observations, API keys, idempotency keys or raw error messages. Identifiers and tool names may still be sensitive. It is best-effort metadata, not an audit log or a durable record of external effects; an abrupt exit or a write failure can leave missing events. Run completion describes the Agent's own boundary, not the CLI's later Session file save.
+response, err := a.Model.Generate(ctx, messages, definitions)
+
+a.finishTrace(state, trace.Event{
+    Event: "model_finished",
+    Usage: response.Usage,
+    // Outcome and error code are derived from err.
+}, id, start)
+```
+
+- `beginTrace` generates an Operation ID with `rand.Text()` and records the start time.
+- `finishTrace` reuses that ID and records the elapsed time and outcome.
+- Both events use the existing Run ID from `RunState.ID`.
+
+Run and tool dispatch use the same pattern. The Runtime supplies a failure code separately from the Observation, so we can record tool failures and permission denials even when the model continues.
+
+For delegation, each child has a new Run ID. We pass the parent's Run ID, Tool Call ID and delegation Operation ID through the existing tool context.
+
+![Two child runs linked to the same parent delegation operation](assets/10-trace-delegation.svg)
+
+All runs share the optional JSONL writer enabled by `-trace PATH`. It serializes concurrent writes; events may be interleaved, so use IDs to reconstruct the relationships.
+
+Unlike a failed Checkpoint save, a failed Trace write does not stop execution. Trace is best-effort metadata, not recovery state or an audit log. It excludes raw prompts, arguments, observations, API keys, idempotency keys and raw error messages; identifiers and tool names may still be sensitive. Run completion does not include the later CLI Session-file save.
 
 ## 3. Follow a Real Delegated Run
 
