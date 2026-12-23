@@ -4,7 +4,7 @@
 
 [![Go checks](https://github.com/yanqian/tiny-agent/actions/workflows/go-checks.yml/badge.svg?branch=main)](https://github.com/yanqian/tiny-agent/actions/workflows/go-checks.yml)
 [![Go 1.26.1+](https://img.shields.io/badge/Go-1.26.1%2B-00ADD8?logo=go&logoColor=white)](go.mod)
-[![Latest version — v0.9.0](https://img.shields.io/badge/Latest%20version-v0.9.0-blue)](https://github.com/yanqian/tiny-agent/tree/v0.9.0)
+[![Latest version — v0.10.0](https://img.shields.io/badge/Latest%20version-v0.10.0-blue)](https://github.com/yanqian/tiny-agent/tree/v0.10.0)
 
 > Building an AI agent is not just an AI problem. It is a systems engineering problem.
 
@@ -14,7 +14,7 @@ A hands-on exploration of how AI agent harnesses work, built from scratch in Go,
 
 Tiny Agent is a learning project, not a production-ready agent framework. Rather than starting with an existing agent framework, we build a minimal implementation, observe its behavior, discover its limitations, and evolve the architecture as new engineering problems arise.
 
-Each completed part includes an article, runnable source code, a hands-on workshop, and a Git tag that preserves the corresponding implementation.
+All ten parts are complete. Each includes an article, runnable source code, a hands-on workshop, and a Git tag that preserves the corresponding implementation.
 
 Part 1 starts with a single model invocation and evolves it into a bounded agent loop with tool calling, an in-memory message history, cancellation, and deterministic tests. Two real API experiments demonstrate why a working loop alone does not guarantee task completion.
 
@@ -34,9 +34,9 @@ Part 8 introduces on-demand skill instructions and opt-in creation of reusable p
 
 Part 9 reuses the Agent Loop for isolated synchronous and bounded concurrent delegation. Child calls consume the parent task's shared budget, and results preserve exact tool evidence. The initial redundant lookup and the successful retest and batch experiment are recorded. Released as v0.9.0.
 
-Part 10 adds opt-in structured execution traces, tests two persistence failure boundaries, and evaluates past tasks using correctness, instruction following and efficiency. The article and workshop are available for review; the main workshop requires no paid model calls.
+Part 10 adds opt-in structured execution traces, tests two persistence failure boundaries, and evaluates past tasks using correctness, instruction following and efficiency. The main workshop requires no paid model calls. Released as v0.10.0.
 
-![The latest released architecture of Tiny Agent (Part 9)](articles/assets/09-current-architecture.svg)
+![The latest released architecture of Tiny Agent (Part 10)](articles/assets/10-current-architecture.svg)
 
 ## The series
 
@@ -51,9 +51,9 @@ Part 10 adds opt-in structured execution traces, tests two persistence failure b
 | 07 | Memory Lifecycle | [Read](articles/07-memory-lifecycle.md) | [Run](workshops/07-memory-lifecycle.md) | [v0.7.0](https://github.com/yanqian/tiny-agent/tree/v0.7.0) |
 | 08 | Skills & Learning | [Read](articles/08-skills-learning.md) | [Run](workshops/08-skills-learning.md) | [v0.8.0](https://github.com/yanqian/tiny-agent/tree/v0.8.0) |
 | 09 | Subagents & Delegation | [Read](articles/09-subagents-delegation.md) | [Run](workshops/09-subagents-delegation.md) | [v0.9.0](https://github.com/yanqian/tiny-agent/tree/v0.9.0) |
-| 10 | Reliability & Observability | [Read](articles/10-reliability-observability.md) | [Run](workshops/10-reliability-observability.md) | In review |
+| 10 | Reliability & Observability | [Read](articles/10-reliability-observability.md) | [Run](workshops/10-reliability-observability.md) | [v0.10.0](https://github.com/yanqian/tiny-agent/tree/v0.10.0) |
 
-See the [roadmap](ROADMAP.md) for research questions and planned versions. Future topics may evolve as the implementation grows.
+See the [roadmap](ROADMAP.md) for completed milestones and the [research backlog](docs/questions.md) for open questions. Future work is exploratory, not a commitment to extend the prototype.
 
 ## Quick start
 
@@ -64,7 +64,7 @@ Clone the repository and check out the latest completed version:
 ```bash
 git clone https://github.com/yanqian/tiny-agent.git
 cd tiny-agent
-git switch --detach v0.9.0
+git switch --detach v0.10.0
 ```
 
 Run the deterministic tests without an API key:
@@ -91,7 +91,7 @@ The demo tools use synthetic incident and metric records. Live model behavior ca
 
 For Part 2, see [Workshop 02](workshops/02-tool-system.md) for experiments and default configuration.
 
-Use `v0.1.0` for Part 1, `v0.2.0` for Part 2, `v0.3.0` for Part 3, `v0.4.0` for Part 4, `v0.5.0` for Part 5, `v0.6.0` for Part 6, `v0.7.0` for Part 7, `v0.8.0` for Part 8 and `v0.9.0` for Part 9. The main branch may include later documentation or development changes. See [Workshop 03](workshops/03-context-management.md) for the three context strategies and [Workshop 04](workshops/04-steering-interruptions.md) for interactive execution. [Workshop 05](workshops/05-permission-security.md) covers permission checks, approvals, grants and revocation. [Workshop 06](workshops/06-session-state-management.md) covers session continuity, checkpoint recovery and keyed side-effect recovery. [Workshop 07](workshops/07-memory-lifecycle.md) explores memory persistence, recall and lifecycle. [Workshop 08](workshops/08-skills-learning.md) covers discovery, on-demand loading and create-only learning. [Workshop 09](workshops/09-subagents-delegation.md) covers isolated and bounded concurrent delegation.
+Use `v0.1.0` for Part 1, `v0.2.0` for Part 2, `v0.3.0` for Part 3, `v0.4.0` for Part 4, `v0.5.0` for Part 5, `v0.6.0` for Part 6, `v0.7.0` for Part 7, `v0.8.0` for Part 8, `v0.9.0` for Part 9 and `v0.10.0` for Part 10. The main branch may include later documentation or development changes. See [Workshop 03](workshops/03-context-management.md) for the three context strategies and [Workshop 04](workshops/04-steering-interruptions.md) for interactive execution. [Workshop 05](workshops/05-permission-security.md) covers permission checks, approvals, grants and revocation. [Workshop 06](workshops/06-session-state-management.md) covers session continuity, checkpoint recovery and keyed side-effect recovery. [Workshop 07](workshops/07-memory-lifecycle.md) explores memory persistence, recall and lifecycle. [Workshop 08](workshops/08-skills-learning.md) covers discovery, on-demand loading and create-only learning. [Workshop 09](workshops/09-subagents-delegation.md) covers isolated and bounded concurrent delegation.
 
 ## Hands-on workshops
 

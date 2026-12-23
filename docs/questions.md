@@ -159,7 +159,7 @@ Part 5 已发布 v0.5.0。已勾选项目仅代表当前最小实现的研究范
 
 ## 10. Reliability & Observability
 
-10A 已实现独立、可选的 JSONL 元数据追踪，复用现有 Agent Loop 和 Runtime；作者确认本地 Go 检查及真实 API 实验通过（3 Runs、6 Model Calls、3 Tool Calls、24 个事件）。见 [研究记录](research/10-reliability-observability.md)。10B 两组实际磁盘 Checkpoint / Ticket Store 与 Trace 集成测试已通过，作者确认本地 Go 回归检查通过；10C 已整理基于 8C、9A、10A 实验的离线评估，区分语义正确性、指令遵循与执行开销，不引入新模型调用或评分框架。见 [文章](../articles/10-reliability-observability.md) 与 [Workshop](../workshops/10-reliability-observability.md)，待审核发布。
+10A 已实现独立、可选的 JSONL 元数据追踪，复用现有 Agent Loop 和 Runtime；作者确认本地 Go 检查及真实 API 实验通过（3 Runs、6 Model Calls、3 Tool Calls、24 个事件）。见 [研究记录](research/10-reliability-observability.md)。10B 两组实际磁盘 Checkpoint / Ticket Store 与 Trace 集成测试已通过，作者确认本地 Go 回归检查通过；10C 已整理基于 8C、9A、10A 实验的离线评估，区分语义正确性、指令遵循与执行开销，不引入新模型调用或评分框架。见 [文章](../articles/10-reliability-observability.md) 与 [Workshop](../workshops/10-reliability-observability.md)。作者确认最终本地 Go 检查通过，PR 与 main CI 通过；已发布 v0.10.0。以下开放问题保留，不代表第十章承诺实现的范围。
 
 - [ ] 如何追踪 Agent 的完整执行过程？（10A 已支持相关联的元数据事件；不承诺完整、持久的审计日志）
 - [ ] 如何记录每次 LLM 和 Tool Call 的成本及延迟？（10A 已记录调用时长与 provider Usage；未实现费用核算）

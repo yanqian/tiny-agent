@@ -1,8 +1,8 @@
 # 架构边界
 
-状态：Part 1、2 已发布 v0.1.0、v0.2.0；Part 3 Context Management 已发布 v0.3.0；Part 4 Steering & Interruptions 已发布 v0.4.0；Part 5 Permission & Security 已发布 v0.5.0；Part 6 Session & State Management 已发布 v0.6.0；Part 7 Memory Lifecycle 已发布 v0.7.0；Part 8 Skills & Learning 已发布 v0.8.0；Part 9 Subagents & Delegation 已发布 v0.9.0；Part 10 Reliability & Observability 的实现及验证记录已就绪，待文章审核和发布。
+状态：Part 1、2 已发布 v0.1.0、v0.2.0；Part 3 Context Management 已发布 v0.3.0；Part 4 Steering & Interruptions 已发布 v0.4.0；Part 5 Permission & Security 已发布 v0.5.0；Part 6 Session & State Management 已发布 v0.6.0；Part 7 Memory Lifecycle 已发布 v0.7.0；Part 8 Skills & Learning 已发布 v0.8.0；Part 9 Subagents & Delegation 已发布 v0.9.0；Part 10 Reliability & Observability 已发布 v0.10.0。
 
-![Part 9 已发布架构](../articles/assets/09-current-architecture.svg)
+![Part 10 已发布架构](../articles/assets/10-current-architecture.svg)
 
 - `cmd/tiny-agent/`：CLI 配置、输入、超时和取消；可选交互命令路由、Approval Broker 与显式授权撤销。
 - `internal/agent/`：模型调用、内外两层循环、预算、协议校验、消息历史、Steering / Follow-up Queue、任务完成回调、Run/Task State 与受限恢复、同步和批量委派。
@@ -34,5 +34,3 @@ Part 8：`internal/skill/` 保存本次进程的只读目录快照；主推理�
 Part 9：`-delegate` 注册 `delegate_task` 与 `delegate_tasks`，通过原 Runtime 权限检查调用新的受限 Child Agent Loop。显式传入任务文本，Child History、RunState、Runtime 和授权状态独立；只读工具子集受当前 Policy 约束。同步及批量任务共享 Parent 预算，批量静态均分、并发执行、全部退出后结算。以普通 Observation 返回 answer 与原始 evidence，批量按输入顺序包含结果或失败；未完成委派不允许重放。无需 Agent Manager，不引入递归或动态预算调度。见 [文章](../articles/09-subagents-delegation.md)、[规格](specs/009-subagents-delegation.md)。
 
 Part 10：`-trace` 在现有 Run、Model 和 Tool 调用边界记录操作身份、结果、时长与可用的 Usage；Child Run 关联父委派操作，共用可选 Trace Writer。失败分类复用 Runtime 结果，不解析 Observation。Trace 不作为恢复依据，也不保证事件完整性；两组确定性集成测试覆盖 Checkpoint 失败边界。任务质量使用已有实验离线评估。见 [文章](../articles/10-reliability-observability.md)、[规格](specs/010-reliability-observability.md)。
-
-![Part 10 开发分支架构（待发布）](../articles/assets/10-current-architecture.svg)

@@ -102,8 +102,12 @@ PermissionManager 决定应该做什么，Sandbox 限制实际上能够做什么
 
 不要直接跳到完整实现，不要替用户提前确定所有设计决策。重要架构决策先讨论，再记录和实现。
 
-## 6. Current Task
+## 6. Original initialization task (historical)
 
 先检查本机项目的现有目录和文件，不覆盖已有成果。保存这份交接信息，更新 README.md、ROADMAP.md 和 AGENTS.md；整理 docs/questions.md；在 docs/research/ 下整理已有技术讨论；创建 docs/specs/ 和 docs/decisions/；准备第一篇文章的大纲。
 
 当前以研究资料整理和项目初始化为主。暂不实现完整的 Agent Harness，不自动提交、推送或发布文章。
+
+## 7. Current status (2026-12-23)
+
+原定十章均已完成并建立对应 Git Tag，最新版本为 [v0.10.0](https://github.com/yanqian/tiny-agent/tree/v0.10.0)。第十章完成本地回归、PR #10 与 main CI 验证。现在的项目是可运行的 Engineering Lab，不是生产 Agent Framework；后续研究以 [Research Backlog](questions.md) 为入口，按实际需求逐项讨论，不自动扩展范围。最新实现边界见 [架构](architecture.md) 和 [路线图](../ROADMAP.md)。

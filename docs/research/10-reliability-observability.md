@@ -140,4 +140,13 @@ No extra paid trials or new implementation are needed to close this chapter's ev
 
 ## Article and workshop
 
-[Part 10 article](../../articles/10-reliability-observability.md) and [Workshop 10](../../workshops/10-reliability-observability.md) are prepared for author review. The main workshop reuses the archived trace and deterministic tests; a new live run is optional. No additional provider call was made in preparing these documents.
+[Part 10 article](../../articles/10-reliability-observability.md) and [Workshop 10](../../workshops/10-reliability-observability.md) were reviewed and accepted by the author. The main workshop reuses the archived trace and deterministic tests; a new live run is optional. No additional provider call was made in preparing these documents.
+
+## Publication and verification (2026-12-23)
+
+- The author reviewed the article and approved the final wording and diagrams. The workshop's archived Trace queries were checked offline; no additional live API experiment was required.
+- Author-local final regression on `fc6d9b2`: `go fmt ./...`, `go test ./...`, `go test -race ./...`, `go vet ./...`, and `gofmt -l` passed; `git status --short` was empty. These are author-reported local results.
+- [PR #10](https://github.com/yanqian/tiny-agent/pull/10) [CI](https://github.com/yanqian/tiny-agent/actions/runs/51345713061) passed (formatting, tests, vet). The PR was merged into main as `d638613faf91929fa74748c341b2e59279b9358f`; [main CI](https://github.com/yanqian/tiny-agent/actions/runs/51345961737) also passed.
+- The author pushed the annotated tag `v0.10.0`; the remote tag was verified to resolve to the merge commit. [v0.10.0](https://github.com/yanqian/tiny-agent/tree/v0.10.0) preserves the validated implementation.
+
+This completes the original ten-part series. The research backlog retains open questions; completion does not imply production readiness or general agent-quality guarantees.

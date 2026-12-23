@@ -4,11 +4,11 @@ Companion to [Part 10](../articles/10-reliability-observability.md). Inspect a r
 
 ## 1. Setup
 
-Go 1.26.1 or newer, plus `jq` for the offline Trace exercises. For review before release, use the Part 10 development branch. Review or save local changes before switching versions.
+Go 1.26.1 or newer, plus `jq` for the offline Trace exercises. Use the released v0.10.0 tag for this workshop. Review or save local changes before switching versions.
 
 ```bash
-git fetch origin
-git switch --detach origin/part-10-reliability-observability
+git fetch origin --tags
+git switch --detach v0.10.0
 ```
 
 For a fresh clone and optional API setup, see [Workshop 01](01-agent-loop.md).
