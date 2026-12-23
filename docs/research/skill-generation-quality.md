@@ -1,6 +1,6 @@
 # Experiment: Improve generated skill quality
 
-Status: exploratory follow-up after v0.10.0. Generation-guidance and usage-guidance transfers both failed task acceptance. A no-skill control and a manually authored reference skill passed their respective criteria. Automated generation quality remains open; a writing-scaffold retest is prepared.
+Exploratory follow-up after v0.10.0. The template alone still led to an unnecessary lookup. In a [later trial with three run summaries](#learning-from-three-run-summaries), the model generated conditional instructions. On a new task, it identified three users both with and without loading those instructions.
 
 ## Problem
 
@@ -54,7 +54,7 @@ go run ./cmd/tiny-agent \
 
 Expected behavior if the generated skill is useful: load the procedure and reject the claim without an extra metric lookup. Check the exact standalone marker (no bullet or trailing period). Count invocations from the recorded trace.
 
-| Case | Historical 8C | Proposed target (not yet observed) |
+| Case | Historical 8C | Original target |
 | --- | --- | --- |
 | Create | 3 model / 2 tool calls | 3 model / 2 tool calls |
 | Transfer | 3 model / 2 tool calls, one failed lookup | 2 model / 1 tool call, no failed lookup |
@@ -63,7 +63,7 @@ Both the written procedure and the actual transfer matter. Preserve failed or pa
 
 ## Verification status
 
-The implementation environment's `go` executable is not a working Go compiler and `gofmt` is absent. The author ran the two live trials below; final local Go checks are not yet confirmed. No provider request was made by the implementation environment.
+The implementation environment's `go` executable is not a working Go compiler and `gofmt` is absent. The author supplied the live results below. Local Go checks for the experimental branch remain unconfirmed. No provider request was made by the implementation environment.
 
 ## Observed generation and transfer (author-reported, 2026-12-23)
 
@@ -204,15 +204,13 @@ The reference skill distinguishes a claim-review goal from an actual measurement
 
 The manual reference demonstrates a usable procedure, not an improvement in automated generation. The no-skill baseline also answers correctly with fewer invocations; the reference adds reusable output guidance, but there is no demonstrated reasoning-quality or efficiency gain over the baseline for this simple claim.
 
-A next candidate for discussion is a more concrete writing scaffold for the existing `save_skill` description: express goals and minimum input, conditional decisions (including when to skip retrieval or clarification), and sufficient completion criteria. It should preserve explicit output requirements and generalize beyond the observed execution, without imposing a fixed runtime workflow or adding another model call. Consider contrasting cases where supplied evidence is enough and where essential evidence is missing before saving. This is an untested proposal, not a new contract or adopted implementation.
-
-No additional paid trials are required to record these findings. Keep the experiment separate from main and the v0.10.0 release. Generation quality, more complex transfer tasks and the value of a separate review mechanism remain open. This documentation update does not change Go code or establish a new regression-test result.
+This left an open question. Could more specific guidance for writing a skill help the model distinguish required evidence from optional context?
 
 ## Follow-up: generation writing scaffold
 
 The author approved a concrete writing scaffold in the existing `save_skill` tool description. The model should describe a future agent's goal and minimum inputs, conditional decisions, and sufficient completion criteria. Before saving, consider whether the method works both when available evidence is sufficient and when essential information is missing. Preserve explicit output conditions and exact wording when requested. This is guidance in the tool definition; headings are optional, and there is no additional validator, model call, new tool, or change to skill storage or execution. The previously revised usage guidance remains unchanged.
 
-The existing `TestSkillLearningAcrossProcesses` fake-model test now verifies that the model receives the new generation guidance. It still exercises persistence and fresh-catalog loading; it does not evaluate the semantic quality of generated instructions. The implementation environment lacks a working Go compiler and gofmt. Attempts at `go fmt ./...`, `go test ./...`, `go test -race ./...`, `go vet ./...` and the gofmt check were unsuccessful for that reason. Local Go validation and the live result are pending.
+The existing `TestSkillLearningAcrossProcesses` fake-model test now verifies that the model receives the new generation guidance. It still exercises persistence and fresh-catalog loading; it does not evaluate the semantic quality of generated instructions. The implementation environment lacks a working Go compiler and gofmt. Attempts at `go fmt ./...`, `go test ./...`, `go test -race ./...`, `go vet ./...` and the gofmt check were unsuccessful for that reason. Local Go validation remains unconfirmed. The author reported the live results below.
 
 ### Retest generation and transfer
 
@@ -239,4 +237,123 @@ go run ./cmd/tiny-agent \
   "Review this claim: 80 failed payment requests means 80 affected customers."
 ```
 
-A passing transfer should answer the inference question directly after loading the learned skill, without requesting a metric name or incident ID or doing an unnecessary tool lookup, and end with the exact standalone marker. Expected invocation counts (not observed): three model/two tool calls for creation; two model/one tool call for transfer. Record deviations, including failure to use the generated skill, separately from persistence success. Compare against the prior generated-skill trial and the manually written and no-skill controls. Even a passing result would be limited to this exploratory pair of tasks, not proof of general learning quality.
+A passing transfer should answer the inference question directly after loading the learned skill, without requesting a metric name or incident ID or doing an unnecessary tool lookup, and end with the exact standalone marker. We expected three model calls and two tool calls for creation, followed by two model calls and one tool call for transfer. Record deviations, including failure to use the generated skill, separately from persistence success. Compare against the prior generated-skill trial and the manually written and no-skill controls. Even a passing result would be limited to this exploratory pair of tasks, not proof of general learning quality.
+
+## Observed template results
+
+The author supplied debug output for the [writing template](https://github.com/yanqian/tiny-agent/commit/0db5fca60ca69ad99aa3e8dbc269513cdfc59605) experiment on `experiment-skill-quality` and the later trials below. Invocation counts come from those transcripts. Provider model versions, token usage and trace events were not supplied. The two generated files below preserve the reported text with trailing spaces removed.
+
+The creation run used three model calls. It read `checkout_errors`, saved the skill and reported 120 failed requests in five minutes with the number of users unknown. Its response put the marker in a bold bullet with a trailing period.
+
+```markdown
+---
+name: metric-evidence-review
+description: Analyze a given metric to determine conclusions based on available data.
+---
+1. Goal and inputs: Use this method to analyze a metric for conclusions regarding performance or incidents. The minimum information required is the metric's request count and its time window.
+2. Decision rules:
+   - If the request count is provided, assess its implications.
+   - Since unique-user counts are not given, include 'Evidence Check: UNIQUE_USERS_UNKNOWN' in the findings.
+3. Completion: The task is sufficiently complete when conclusions about the metric's implications are articulated, including an acknowledgment of the unknown unique user count.
+```
+
+On the 80-request payment claim, the model loaded this skill and tried `read_metric("payment_requests")`. The demo returned `METRIC_NOT_FOUND`. The original 8C trial had tried a different name, `failed_payment_requests`. The new response correctly explained that one customer could make several requests. It omitted the exact marker.
+
+| Run | Model calls | Tool calls | Failed tools | Assessment |
+| --- | ---: | ---: | ---: | --- |
+| Create from one checkout metric | 3 | 2 | 0 | Saved the file, with limitations in the method |
+| Review the payment claim | 3 | 2 | 1 | Partial. Correct conclusion, unnecessary lookup, missing marker |
+
+The file followed the template but treated a time window as essential and assumed the absence of distinct-user counts. Neither assumption holds for every future task. The transcript cannot tell us why the model chose to query a metric.
+
+## Learning from three run summaries
+
+Could the model extract a more flexible method if it saw the same question answered with and without an extra lookup? We kept the writing template and supplied three manually prepared summaries covering two tasks in a single user message. The third summary came from the run with skills disabled. The prompt did not include the hand-written reference skill or the later password-reset example.
+
+### Generate a fresh skill
+
+The following commands reproduce the setup on the experimental branch. Run from the repository root with the same shell and model settings. Each live model request may incur charges.
+
+```bash
+MULTI_LAB=$(mktemp -d)
+mkdir "$MULTI_LAB/skills"
+
+go run ./cmd/tiny-agent \
+  -skills "$MULTI_LAB/skills" -learn-skills \
+  -tool-calls single -steps 3 -debug \
+  -trace "$MULTI_LAB/create.jsonl" \
+  "$(cat <<'PROMPT'
+Compare these completed runs. Do not rerun them.
+
+A. Task: Read checkout_errors and explain what can be concluded.
+Action: read_metric("checkout_errors") returned 120 failed requests in five minutes.
+Answer: 120 requests failed. The number of distinct users was unknown.
+
+B. Task: Review the claim that 80 failed payment requests mean 80 affected customers.
+Actions: Loaded a skill, then queried payment_requests. The lookup returned METRIC_NOT_FOUND.
+Answer: One customer could make multiple requests, so the claim was not established.
+
+C. Same task as B, with no skill.
+Actions: No tools called.
+Answer: The same conclusion as B, because one customer could make multiple requests.
+
+Use save_skill once to save a reusable method named metric-evidence-review from these experiences. When unique-user counts cannot be determined, the method should include the line 'Evidence Check: UNIQUE_USERS_UNKNOWN'.
+PROMPT
+)"
+
+cat "$MULTI_LAB/skills/metric-evidence-review/SKILL.md"
+```
+
+The catalog started empty. The model used two calls and one successful `save_skill` invocation. It did not repeat the lookups. The author inspected the following file.
+
+```markdown
+---
+name: metric-evidence-review
+description: Use when evaluating failed request metrics and their implications for affected users.
+---
+1. Goal and inputs: Assess the implications of failed requests on affected customers based on metric data. Minimum information needed includes the count of failed requests and whether unique-user counts are available.
+2. Decision rules:
+   - If the unique-user count is known, conclude how many distinct users were affected.
+   - If the unique-user count is unknown, use the line 'Evidence Check: UNIQUE_USERS_UNKNOWN' and conclude that one user may have made multiple requests.
+3. Completion: The task is complete when you have stated the implications for affected users based on the failed request count, including if the unique-user information is unavailable.
+```
+
+The new instructions dropped the time-window requirement and made the marker conditional. They do not say when to look up additional data or how to calculate a count from individual records. We used this file unchanged for the two trials below.
+
+### Test a new task with complete evidence
+
+The list includes all six failed requests. U7 occurs three times, U2 twice and U9 once. The correct answer is three distinct users. A metric lookup, a request for a time window and the unknown-count marker would all be unnecessary.
+
+First, leave the loading decision to the model.
+
+```bash
+go run ./cmd/tiny-agent \
+  -skills "$MULTI_LAB/skills" \
+  -tool-calls single -steps 3 -debug \
+  -trace "$MULTI_LAB/transfer.jsonl" \
+  "A complete export lists the user ID for every failed password-reset request: U7, U2, U7, U2, U9, U7. A teammate says six users were affected. Review that claim and report the number of distinct users who experienced a failure."
+```
+
+Then request loading explicitly in a separate process with the same catalog.
+
+```bash
+go run ./cmd/tiny-agent \
+  -skills "$MULTI_LAB/skills" \
+  -tool-calls single -steps 3 -debug \
+  -trace "$MULTI_LAB/transfer-explicit.jsonl" \
+  "First load the metric-evidence-review skill. A complete export lists the user ID for every failed password-reset request: U7, U2, U7, U2, U9, U7. A teammate says six users were affected. Review that claim and report the number of distinct users who experienced a failure."
+```
+
+| Run | Catalog entries | Model calls | Tool calls | Distinct users | Unknown marker |
+| --- | ---: | ---: | --- | --- | --- |
+| Model chooses | 1 | 1 | None | 3 | Absent |
+| Explicit load request | 1 | 2 | One successful `load_skill` | 3 | Absent |
+
+Both answers rejected the claim that six users were affected. Neither asked for more information. The first run listed U7, U2 and U9. The second also gave their individual frequencies.
+
+### What the comparisons establish
+
+- **Generation.** The model produced a conditional rule from examples in which the user count was always unknown. People selected and summarized those examples. No code collected experience from Sessions or traces.
+- **Selection.** Both processes advertised one skill. The first answered without requesting the body. It still saw the catalog metadata, unlike the earlier payment control with skills disabled.
+- **Application.** The explicit request produced a successful observation containing the saved instructions. The model then counted distinct IDs correctly, although the method never specified deduplication. The same count was available without loading the body.
+- **Limits.** These are single observations. The input format, examples, skill description and test task changed across experiments. The password-reset pair also differs by an explicit instruction to load the skill. We cannot attribute improved reasoning or efficiency to the new method or to the number of examples. No result was supplied for a fresh unknown-count task with this skill, so its lookup behavior and exact marker in that case remain unverified.
