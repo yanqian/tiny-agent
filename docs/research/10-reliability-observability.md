@@ -79,7 +79,9 @@ go test -race ./...
 go vet ./...
 ```
 
-The tests are prepared; execution is pending a working Go toolchain. The editing environment rejects Go commands and has no gofmt. Do not interpret these expected assertions as verified results.
+**Verification (2026-12-23, author-reported):** both reliability integration tests passed, and the author confirmed the local formatting, full Go tests, race detector and vet checks passed after pulling `235be4a`. The editing environment does not have a working Go toolchain, so these checks were not independently rerun there. No new live model call was required.
+
+The two passing tests show the specified behavior at the simulated persistence boundaries: no tool dispatch after the failed pre-dispatch save, and no duplicate ticket after recovery from the saved in-flight key. In the latter case the tool finish is successful, the first Run fails with `CHECKPOINT_FAILED`, and the resumed Run completes. These are assertions on the tested paths, not estimates of a production failure rate.
 
 The injection simulates a failed checkpoint callback, not a real filesystem outage or abrupt process/power loss. The new Agent is a fresh instance in the same test process, and the recovery input is read from disk. This does not extend the 6D/6E recovery guarantees to concurrent processes or unkeyed external operations. Trace remains observational and best effort; the first successful tool finish does not imply the Run or its checkpoint succeeded.
 
