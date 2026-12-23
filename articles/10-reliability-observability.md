@@ -61,7 +61,7 @@ a.finishTrace(state, trace.Event{
 - `finishTrace` reuses that ID and records the elapsed time and outcome.
 - Both events use the existing Run ID from `RunState.ID`.
 
-Run and tool dispatch use the same pattern. The Runtime supplies a failure code separately from the Observation, so we can record tool failures and permission denials even when the model continues.
+Run and tool calls use the same tracing pattern. A tool can fail without stopping the Agent Loop. For example, when `read_metric` cannot find a metric, the Tool Runtime returns an `Observation` describing the error for the model and a separate `FailureCode` (`METRIC_NOT_FOUND`) for Trace. The model can continue, but Trace still records the failed call. The same applies to permission denials.
 
 For delegation, each child has a new Run ID. We pass the parent's Run ID, Tool Call ID and delegation Operation ID through the existing tool context.
 
