@@ -33,7 +33,17 @@ For example, these are two events from the same model invocation (abridged from 
 
 The full events also contain timestamps and the current Task and Step counters where applicable. The model name and Usage are recorded when returned by the provider. A missing Usage is not zero usage.
 
-The `operation_id` pairs the start and finish of one invocation. When a logical tool call is retried during Resume, its Tool Call ID can stay the same while its operation ID changes.
+The `operation_id` pairs the start and finish of one actual execution. The Tool Call ID identifies the tool request made by the model.
+
+For example, in [Part 6](06-session-state-management.md), the agent crashes while executing `create_ticket` and later resumes the same tool call from its checkpoint:
+
+| ID | First attempt | After Resume |
+| --- | --- | --- |
+| Run ID | R1 | R1 |
+| Tool Call ID | T1 | T1 |
+| Operation ID | OP1 | OP2 |
+
+The model made one tool request, but the harness attempted it twice. A new Operation ID lets us distinguish the two attempts in the Trace.
 
 ## 2. Trace at the Existing Boundaries
 
