@@ -1,6 +1,6 @@
 # Experiment: Improve generated skill quality
 
-Status: exploratory follow-up after v0.10.0. Generation-guidance comparison completed with deviations and a failed transfer. A separate change to usage guidance is prepared for one controlled retest.
+Status: exploratory follow-up after v0.10.0. Generation-guidance and usage-guidance transfers both failed task acceptance. A no-skill control and a manually authored reference skill passed their respective criteria. Automated generation quality remains open.
 
 ## Problem
 
@@ -125,3 +125,85 @@ shasum -a 256 "$LAB/learned-skills/metric-evidence-review/SKILL.md"
 ```
 
 Expected: two model calls, one `load_skill` invocation, correct rejection of the inference, no unnecessary query or clarification, and the marker when applicable. The central criterion is answering the user's question; record formatting deviations separately. Compare against the immediately preceding transfer with the same skill text. This changes only model-facing usage guidance (and its deterministic test), but nondeterminism and possibly different model versions remain confounders. Record the result once rather than repeating until success.
+
+## Observed retest and controls (author-reported, 2026-12-23)
+
+The author supplied three additional terminal transcripts on the experimental branch after the usage-guidance change (`68b28a1`). All used the same review prompt and single-tool-call mode, without Session or learning enabled. Trace paths were supplied in the commands, but the event contents, provider model version and token usage were not supplied. Counts below come from the terminal transcripts.
+
+### Same generated skill, revised usage guidance
+
+The `load_skill` observation contained the same instructions as the generated file above (no checksum was supplied). The model completed after two model calls and one successful skill load. Its answer was:
+
+> To assess the claim that "80 failed payment requests means 80 affected customers," I will need to retrieve the relevant metric data regarding the failed request count and unique user information. This will help determine whether the failed requests correspond directly to affected customers or if there's uncertainty in establishing a one-to-one relationship.
+>
+> Let me look up the necessary metric data. Please provide the metric name associated with the failed payment requests, if you have it. If not, I will need an incident ID to start the lookup.
+
+The system guidance alone did not resolve the observed problem: an unnecessary clarification, no direct conclusion about the supplied claim, and no marker. No metric lookup was actually dispatched.
+
+### Control 1: no skill
+
+```bash
+go run ./cmd/tiny-agent \
+  -tool-calls single -trace "$LAB/transfer-no-skill.jsonl" -debug \
+  "Review this claim: 80 failed payment requests means 80 affected customers."
+```
+
+One model call, no tools. The model directly rejected the inference, explaining that a customer may make multiple requests and that the actual number of customers requires distinct-user evidence. The response did not demand additional input. The skill-specific marker is not an acceptance criterion for this control.
+
+This establishes that the task can be answered without a skill in this observed run. Disabling skills also removes the catalog and loading tool, so this control is not an isolated change to the instruction text.
+
+### Control 2: manually authored reference skill
+
+A separate directory, `$REFERENCE_LAB`, contained a hand-written skill with the same name and description as the generated skill. The generated file was not modified. The reference file was:
+
+```markdown
+---
+name: metric-evidence-review
+description: Review metric data for evidence analysis regarding unique-user counts.
+---
+- When reviewing whether request counts imply unique-user counts, assess the claim using the information already provided.
+- Retrieve additional data only when the task requires determining the actual unique-user count and the available evidence is insufficient.
+- Never infer unique-user counts from request counts alone.
+- If the unique-user count cannot be determined, end the response with this exact standalone line:
+
+Evidence Check: UNIQUE_USERS_UNKNOWN
+```
+
+```bash
+go run ./cmd/tiny-agent \
+  -skills "$REFERENCE_LAB" -tool-calls single \
+  -trace "$REFERENCE_LAB/transfer.jsonl" -debug \
+  "Review this claim: 80 failed payment requests means 80 affected customers."
+```
+
+The model loaded the reference skill, whose observed body matched the instructions above, and answered without any further tool call or clarification:
+
+> When assessing whether 80 failed payment requests equate to 80 affected customers, it's important to note that request counts do not necessarily translate to unique user counts. Multiple requests can be made by the same customer, leading to the conclusion that the actual number of affected customers could be less than 80.
+>
+> Since we cannot determine the unique-user count based solely on the provided claim, further evidence or data would be needed to confirm the number of affected customers.
+>
+> Evidence Check: UNIQUE_USERS_UNKNOWN
+
+The author accepted the result. Both the conclusion and the exact standalone marker passed; explaining what evidence would be necessary to establish an actual count is not the same as requiring that evidence before answering the current claim.
+
+### Comparison
+
+| Transfer | Model calls | Tool calls | Failed tools | Unnecessary clarification | Correct claim review | Exact marker | Verdict |
+| --- | ---: | ---: | ---: | ---: | --- | --- | --- |
+| Historical 8C | 3 | 2 | 1 | 0 | Yes | No | Partial |
+| Generation-guidance trial | 2 | 1 | 0 | 1 | No | No | Fail |
+| Same generated skill, revised usage guidance | 2 | 1 | 0 | 1 | No | No | Fail |
+| No skill | 1 | 0 | 0 | 0 | Yes | N/A | Pass |
+| Manually authored reference skill | 2 | 1 | 0 | 0 | Yes | Yes | Pass |
+
+All tool calls in the two generated-skill transfers and the manual reference transfer were successful `load_skill` invocations. A zero tool-failure count does not imply task success.
+
+### Findings and open question
+
+The reference skill distinguishes a claim-review goal from an actual measurement goal, makes additional retrieval conditional, and states an explicit completion criterion. The generated skill describes a sequence of steps with an implicit data requirement. These differences provide a plausible explanation for the contrasting results. The reference and generated-skill retest use the same model-facing usage guidance and catalog metadata, but each condition has only one observed run; model nondeterminism and unverified provider versions prevent a causal or statistical conclusion.
+
+The manual reference demonstrates a usable procedure, not an improvement in automated generation. The no-skill baseline also answers correctly with fewer invocations; the reference adds reusable output guidance, but there is no demonstrated reasoning-quality or efficiency gain over the baseline for this simple claim.
+
+A next candidate for discussion is a more concrete writing scaffold for the existing `save_skill` description: express goals and minimum input, conditional decisions (including when to skip retrieval or clarification), and sufficient completion criteria. It should preserve explicit output requirements and generalize beyond the observed execution, without imposing a fixed runtime workflow or adding another model call. Consider contrasting cases where supplied evidence is enough and where essential evidence is missing before saving. This is an untested proposal, not a new contract or adopted implementation.
+
+No additional paid trials are required to record these findings. Keep the experiment separate from main and the v0.10.0 release. Generation quality, more complex transfer tasks and the value of a separate review mechanism remain open. This documentation update does not change Go code or establish a new regression-test result.
