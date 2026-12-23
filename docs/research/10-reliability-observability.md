@@ -8,9 +8,9 @@ The accepted design is a separate opt-in JSONL trace. Instrument the existing ma
 
 ### Deterministic verification
 
-Tests prepared for start/finish correlation, usage presence/absence, failure codes in both observation formats, steering skips, compaction, accepted Resume and concurrent delegation (including child failure). The writer tests check concurrent JSONL output and sticky I/O failure. Existing execution tests remain in place. Go formatting, tests, race detector and vet are pending: the editing environment does not have a working Go toolchain. No live provider call was made for this implementation.
+Tests prepared for start/finish correlation, usage presence/absence, failure codes in both observation formats, steering skips, compaction, accepted Resume and concurrent delegation (including child failure). The writer tests check concurrent JSONL output and sticky I/O failure. Existing execution tests remain in place. The author confirmed local formatting, Go tests, race detector and vet passed on 2026-12-23. The editing environment could not run the Go toolchain independently.
 
-### Live experiment (pending)
+### Live experiment (2026-12-23, passed)
 
 Reuse the Part 9B experiment once rather than introduce new paid cases. Use a new output filename on every run.
 
@@ -42,7 +42,22 @@ jq -s '[.[] | select(.event == "model_finished") | .usage | select(. != null)] |
 jq -s '[.[] | select(.event == "tool_finished" and .outcome != "success")]' "$TRACE"
 ```
 
-Expected if the model follows the same plan as the previous experiment: two parent calls and two calls per child (six actual requests), three tool invocations (one delegation and two read-only tools), three distinct Run IDs, and the child runs linked to the same delegation operation. Provider usage may be absent; sums only cover reported calls, not necessarily total usage or price. Actual outcomes and durations remain to be recorded; no latency improvement is claimed.
+Expected if the model follows the same plan as the previous experiment: two parent calls and two calls per child (six actual requests), three tool invocations (one delegation and two read-only tools), three distinct Run IDs, and the child runs linked to the same delegation operation. Provider usage may be absent; sums only cover reported calls, not necessarily total usage or price. Observed in the author's run on the 10A implementation (`d7f0426`), using `gpt-4o-mini-2024-07-18`:
+
+| Scope | Model calls | Input tokens | Output tokens | Run duration |
+| --- | ---: | ---: | ---: | ---: |
+| Parent (own requests only) | 2 | 1,268 | 170 | 10,440 ms (includes children) |
+| Child: incident | 2 | 487 | 48 | 3,965 ms |
+| Child: metric | 2 | 480 | 79 | 4,142 ms |
+| Total requests | 6 | 2,235 | 297 | 10,440 ms wall time |
+
+- Three run start/finish pairs, six model pairs, three tool pairs: all 24 events accounted for by 12 distinct operation IDs. All operations succeeded and all runs completed. Both children link to the same parent Run ID, Tool Call ID and delegation operation ID. Only the two expected read-only lookups were executed.
+- The parent delegated for 4,143 ms, close to the longer child run rather than the sum of the child durations. Parent main calls took 2,916 and 3,380 ms. The child lifetimes overlapped. No single-agent latency comparison was performed, so this is evidence of concurrency, not of an overall speedup.
+- Usage was reported for all six model calls (2,532 total input + output tokens, zero cached tokens reported). Parent task budget accounting ended at 6/8, inclusive of the children's four calls; summing task counters across runs would double-count them.
+- One adjacent event pair was out of timestamp order because concurrent emitters capture time before the serialized write. Use operation IDs to pair invocations and timestamps to reconstruct temporal relationships; file order alone is insufficient.
+- The final report preserved the distinction between failed requests and unique affected users. These observations validate this execution path, not arbitrary model outputs, crash-safe logging or external side-effect recovery.
+
+[Archived trace](examples/part-10/delegation-10a.jsonl): all 24 events reconstructed from the author's pasted `jq .` output. Run, operation and tool-call identifiers are consistently replaced with descriptive local aliases; all other values and original event order are preserved. This is metadata-only evidence, not a replayable conversation. No additional provider calls were made.
 
 ## Remaining questions
 
