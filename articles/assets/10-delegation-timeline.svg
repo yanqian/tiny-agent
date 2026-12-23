@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="285" viewBox="0 0 1120 285" role="img" aria-labelledby="title desc">
+<title id="title">Observed parallel delegation timeline</title>
+<desc id="desc">The parent first model call lasts 2.916 seconds, then delegates for 4.143 seconds, then calls the model for 3.380 seconds. Both child runs overlap within the delegation operation. Total parent run duration is 10.440 seconds.</desc>
+<rect width="1120" height="285" rx="16" fill="#fafbfd"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#243247" text-anchor="middle">
+<path d="M190 25V237" stroke="#d8dee7" stroke-width="1"/><text x="190" y="259" font-size="14" fill="#475569">0 s</text>
+<path d="M358 25V237" stroke="#d8dee7" stroke-width="1"/><text x="358" y="259" font-size="14" fill="#475569">2 s</text>
+<path d="M526 25V237" stroke="#d8dee7" stroke-width="1"/><text x="526" y="259" font-size="14" fill="#475569">4 s</text>
+<path d="M694 25V237" stroke="#d8dee7" stroke-width="1"/><text x="694" y="259" font-size="14" fill="#475569">6 s</text>
+<path d="M862 25V237" stroke="#d8dee7" stroke-width="1"/><text x="862" y="259" font-size="14" fill="#475569">8 s</text>
+<path d="M1030 25V237" stroke="#d8dee7" stroke-width="1"/><text x="1030" y="259" font-size="14" fill="#475569">10 s</text>
+<text x="24" y="57" font-size="17" text-anchor="start">Parent Run</text>
+<text x="24" y="135" font-size="17" text-anchor="start">Child: incident</text>
+<text x="24" y="213" font-size="17" text-anchor="start">Child: metric</text>
+<rect x="190.02" y="29" width="244.98" height="48" rx="5" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/><text x="312.51" y="49" font-size="16">Model 1</text><text x="312.51" y="66" font-size="13">2.916 s</text>
+<rect x="435.01" y="29" width="348.05" height="48" rx="5" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/><text x="609.04" y="49" font-size="16">Delegate tasks</text><text x="609.04" y="66" font-size="13">4.143 s</text>
+<rect x="435.03" y="185" width="348.01" height="48" rx="5" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/><text x="609.04" y="205" font-size="16">read_metric · 2 model calls</text><text x="609.04" y="222" font-size="13">4.142 s</text>
+<rect x="435.04" y="107" width="333.07" height="48" rx="5" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/><text x="601.58" y="127" font-size="16">read_incident · 2 model calls</text><text x="601.58" y="144" font-size="13">3.965 s</text>
+<rect x="783.07" y="29" width="283.93" height="48" rx="5" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/><text x="925.03" y="49" font-size="16">Model 2</text><text x="925.03" y="66" font-size="13">3.380 s</text>
+<path d="M1067.01 22V237" stroke="#94a3b8" stroke-dasharray="4 4"/><text x="1067.01" y="18" font-size="13" text-anchor="end" fill="#475569">10.440 s</text>
+</g></svg>

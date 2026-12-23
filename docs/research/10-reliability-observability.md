@@ -137,3 +137,7 @@ Verified offline: 3 runs, 6 model calls, 3 tool calls, 0 failed tools, 6 reporte
 - 10A shows an inspectable successful batched trace and actual observed usage. It is a different task setup from the single-delegation 9A comparison, not a controlled performance benchmark. Do not sum overlapping child durations or infer latency superiority.
 
 No extra paid trials or new implementation are needed to close this chapter's evaluation demonstration. Larger representative datasets, repeated controlled comparisons, calibrated automated judges and production monitoring are potential future work, not requirements of Tiny Agent's current prototype.
+
+## Article and workshop
+
+[Part 10 article](../../articles/10-reliability-observability.md) and [Workshop 10](../../workshops/10-reliability-observability.md) are prepared for author review. The main workshop reuses the archived trace and deterministic tests; a new live run is optional. No additional provider call was made in preparing these documents.
