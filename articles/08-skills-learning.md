@@ -42,31 +42,21 @@ description: Investigate an incident using the incident record and its related m
 4. Report known facts and unknowns.
 ```
 
-The description tells the model **when** to use the skill. The instructions tell it **how** to perform the task. Separating those fields allows us to load the instructions only when needed.
+The **description** helps the model decide whether to load the skill. The **instructions** give it a method to adapt to the task. For example, if the user supplies the full incident record, the agent may be able to skip the first lookup.
 
 ## 2. Discover First, Load on Demand
 
-We could put the entire skill library in the System Prompt, but a code-review procedure does not help answer every incident question.
+A code review procedure rarely helps with an incident. To keep unrelated instructions out of the model's context, we reuse the Tool System from [Part 2](02-tool-system.md).
 
-Another option is to ask the user to select a skill explicitly. Or we could build a matching component that classifies each task before starting the loop.
+At startup, the harness reads the selected directory into a read-only Catalog. Before each main model call, it adds the skill names and descriptions to a temporary copy of the System Message. The full instructions stay in the local Catalog until the model requests them.
 
-Instead, we reuse the Tool System from [Part 2](02-tool-system.md).
-
-At process startup, the harness reads the selected skill directory into a small, read-only Catalog. Before each main model call, it appends only the available skill names and descriptions to the temporary System Message. The procedure text is already in the local Catalog, but it is not yet sent to the model.
-
-When a description is relevant, the model calls:
-
-```text
-load_skill(name)
-```
-
-The existing Runtime checks permission. The handler looks up the exact name in the Catalog, not an arbitrary file path. It returns the full instructions as an ordinary tool observation. The next main model call receives the observation through History.
+When the model calls `load_skill(name)`, the Runtime checks permission. The handler looks up the exact name in the Catalog and returns the instructions as a tool observation. The next model call receives them through History.
 
 ![Skill discovery and on-demand activation through an ordinary tool observation](assets/08-skill-loading.svg)
 
-This is progressive disclosure at the model Context boundary. We don't need a separate matching-model request, a Skill Executor or an execution-state machine.
+This is progressive disclosure. In the debug log, `skills: available=1` tells us the catalog contains one skill. To see whether the model requested its instructions, look for `load_skill` and its observation.
 
-There is a trade-off: an ordinary observation may later be trimmed or summarized by the Context Manager, and may be saved into Sessions and Checkpoints. The catalog metadata itself is request-only, just like the Memory block in Part 7.
+Advertising the catalog leaves the original History unchanged. Loaded instructions enter History as a tool observation. The Context Manager may later trim or summarize that observation, and Sessions and Checkpoints may retain it.
 
 ## 3. Does the Agent Load the Right Skill?
 
@@ -100,23 +90,9 @@ The previously observed investigation without skills took three model calls. Thi
 
 ## 4. Learning a New Skill
 
-So far, the skills have been written by a person. Can the agent preserve a useful method from its own work?
+So far, a person has written each skill. Can the agent turn something it just did into a method it can use again?
 
-A user can explicitly ask for a reusable procedure, or a model can infer that an experience is worth saving. We do not need to train the model or run an independent extraction process.
-
-We introduce a second tool:
-
-```text
-save_skill(name, description, instructions)
-```
-
-The model produces the three fields in the normal Agent Loop. The Runtime checks permission, and the handler creates a new `SKILL.md` file. We require an explicit `-learn-skills` flag to enable the tool, and reject overwriting an existing name.
-
-The new skill is not added to the current process's Catalog. It becomes available when a later process loads the same directory.
-
-### An experiment: learning from metric evidence
-
-We start with an empty skill directory and ask the agent to read `checkout_errors`, explain the evidence and save the reusable analysis method as `metric-evidence-review`.
+In the original [Part 8 experiment](../docs/research/08-skills-learning.md#observed-8c-live-results-2026-12-22), we started with an empty skill directory and asked the agent to read `checkout_errors`. We also asked it to save the method as `metric-evidence-review` and include the line `Evidence Check: UNIQUE_USERS_UNKNOWN` whenever the evidence left the user count unknown.
 
 ```text
 read_metric("checkout_errors")
@@ -124,9 +100,11 @@ read_metric("checkout_errors")
     → final answer
 ```
 
-The run takes three model calls. The metric contains 120 failed requests in a five-minute window and does not establish the number of distinct users.
+The metric showed 120 failed requests in five minutes. One customer could have tried several times. The metric alone could not tell us how many customers were affected.
 
-The model saves the following instructions, rather than the original metric value:
+With `-learn-skills` enabled, the model can propose `save_skill(name, description, instructions)` on its own or at the user's request. Here we asked explicitly. The model generated all three arguments on the second of three model calls in the ordinary Agent Loop. The Runtime checked permission, and the handler created a new `SKILL.md`. It refuses to overwrite an existing file.
+
+The current Catalog stays unchanged. The next process using the same directory will discover the saved file on startup.
 
 ```markdown
 ---
@@ -140,33 +118,58 @@ description: Use when reviewing metrics with unclear unique-user counts.
 5. If any unique-user counts are determined, summarize those findings instead.
 ```
 
-The instructions are not perfect: the relationship between the fourth and fifth steps could be more precise. But the file contains a reusable method, not the number 120 or the original incident.
+The model left the number 120 out of the method. But what should “begin with the metric data” mean when the user has already supplied a request count?
 
 ## 5. Does the Learned Skill Transfer?
 
-We start a new process with the saved skill directory. We do not enable learning, restore a Session or mention the new skill's name.
-
-We ask:
+We started a new process with learning disabled and no previous Session. We gave it the same skill directory and asked a question without naming the skill.
 
 > Review this claim: 80 failed payment requests means 80 affected customers.
 
-![A procedure learned in one process is discovered and applied to a different claim in another](assets/08-skill-learning.svg)
+![The original 8C run saves a checkout analysis method. A fresh process loads it for a payment claim and makes an extra lookup that fails.](assets/08-skill-learning.svg)
 
-The agent discovers and loads `metric-evidence-review`. It then makes an extra call to `read_metric("failed_payment_requests")`, which returns `METRIC_NOT_FOUND` in our synthetic demo. The model acknowledges the failed lookup and still correctly explains why the supplied request count cannot establish the number of affected customers.
+The model loaded `metric-evidence-review`, then tried `read_metric("failed_payment_requests")`. The lookup returned `METRIC_NOT_FOUND`. On its third call, the model correctly explained that one customer could make several requests. It put the marker in a bullet and added a period.
 
-| | Learning run | Transfer run |
-| --- | ---: | ---: |
-| Skills at startup | 0 | 1 |
-| Model calls | 3 | 3 |
-| Saved skills | 1 | 0 |
-| Loaded skills | 0 | 1 |
-| Failed tool calls | 0 | 1 |
+The agent could have skipped the lookup. **Checking a claim and finding the actual count require different evidence.** If one customer tried twice and 78 others tried once, we'd have 80 failures from 79 customers. That example is enough to challenge the claim. To find the actual count, we'd need data that distinguishes customers.
 
-The agent reused a method rather than a previous answer. Although the task changed from checkout failures to payment failures, it applied the same reasoning correctly.
+### What changed when we supplied several examples?
 
-However, the learned skill did not guarantee optimal execution: the agent made an unnecessary metric lookup.
+After v0.10.0, we revisited the payment claim on the `experiment-skill-quality` branch. With skills disabled, the model answered correctly in one call. With one generated skill, it asked us for a metric name or incident ID even after we told it to adapt the method to the task.
 
-This experiment demonstrates that an agent can extract, persist and reuse procedural knowledge across tasks when asked to do so. It does not yet establish reliable autonomous learning.
+We tried a writing template that asked the model to specify the goal, decision rules and completion criteria. The resulting skill required a time window. The agent again tried an unnecessary lookup, which failed.
+
+We kept the template and asked the model to compare three runs before saving a skill. We supplied the summaries ourselves in a single prompt.
+
+| Task | What the agent did | What it concluded |
+| --- | --- | --- |
+| Read a checkout metric | Looked up `checkout_errors` | 120 requests failed. The user count was unknown. |
+| Review the payment claim | Tried a lookup that failed | 80 failures did not establish 80 customers. |
+| Review the same claim | Answered without tools | Reached the same conclusion. |
+
+The new file dropped the time-window requirement. It also changed “Since unique-user counts are not given” to “If the unique-user count is unknown”. All three examples left the count unknown, yet the new method covered both cases. It told the agent to report a known count and use the marker only when the count was unknown.
+
+What if the user gives us enough data to calculate the count? The skill didn't explain how to do that.
+
+### A new task with enough evidence
+
+We gave the agent a complete list of user IDs for six failed password resets.
+
+```text
+U7, U2, U7, U2, U9, U7
+```
+
+A teammate claimed six users were affected. We asked the agent to check the claim twice, each time in a fresh process with the same skill available.
+
+| Prompt | Model calls | Tool calls | Answer |
+| --- | ---: | --- | --- |
+| Let the model choose | 1 | None | 3 users |
+| Ask it to load the skill first | 2 | One `load_skill` | 3 users |
+
+Both answers identified U7, U2 and U9. Neither run queried a metric, asked for a time window or printed the unknown-count marker.
+
+**Did the skill help?** The model got the right count after seeing only the name and description. Explicitly loading the instructions took one more model call and produced the same count. The second run confirms that the model received the method. We still don't know whether it improved the answer or how this skill would handle a new task with only a request total.
+
+The [experiment notes](../docs/research/skill-generation-quality.md#learning-from-three-run-summaries) include the prompts, generated files and unsuccessful trials.
 
 ## 6. Skills Are Guidance, Not Authority
 
@@ -184,7 +187,7 @@ For now, we keep skill management simple:
 | Version control | Git, if the files are tracked |
 | Discover changes | Restart the process |
 
-There is no automatic review or validation of learned skills. Deleting a skill does not erase instructions already recorded in conversation history. See the [research notes](../docs/research/08-skills-learning.md) for further limitations.
+The handler validates the supplied fields. It cannot tell whether the proposed method will help on the next task. Removing a file also leaves any earlier copies of its instructions in Session history or Checkpoints. See the [research notes](../docs/research/08-skills-learning.md) for further limitations.
 
 ## 7. The Current Architecture
 
@@ -192,11 +195,9 @@ There is no automatic review or validation of learned skills. Deleting a skill d
 
 We have added a small Catalog and two tools. The model still proposes the next action, the Agent Loop coordinates execution, and the Runtime decides whether a tool can run. The existing Context Manager handles the temporary metadata and ordinary observations.
 
-The final local Go checks were confirmed by the author; the live trials and their deviations are recorded in the research notes. No additional paid scaling or autonomous-extraction experiments were run.
+The [workshop](../workshops/08-skills-learning.md) uses v0.8.0 for the original exercise. The later experiment reused the same two tools. Tiny Agent does not automatically collect or review past runs.
 
-Our agent can now reuse both durable information and procedural knowledge across tasks. The next question is whether a single Agent Loop should perform all the work itself.
-
-The next planned topic is **Subagents & Delegation**.
+So far, one Agent Loop has handled the entire task. In [Part 9](09-subagents-delegation.md), we explore what happens when it delegates some of the work.
 
 ---
 

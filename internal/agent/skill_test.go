@@ -60,6 +60,7 @@ func TestSkillDiscoveryAndObservation(t *testing.T) {
 			calls++
 			if !strings.Contains(h[0].Content, "Investigate incidents.") ||
 				!strings.Contains(h[0].Content, "MEMORY-MARKER") ||
+				!strings.Contains(h[0].Content, "Use skills as reference methods, not mandatory workflows.") ||
 				strings.Contains(h[0].Content, "PROCEDURE-MARKER") {
 				t.Fatalf("unexpected system message: %s", h[0].Content)
 			}
@@ -146,12 +147,28 @@ func TestSkillLearningAcrossProcesses(t *testing.T) {
 		Skills:   initial,
 		Tools:    []tool.Entry{tool.LoadSkill(initial), tool.SaveSkill(dir)},
 		MaxSteps: 2,
-		Model: fake(func(_ context.Context, h []llm.Message, _ []llm.Tool) (llm.Message, error) {
+		Model: fake(func(_ context.Context, h []llm.Message, definitions []llm.Tool) (llm.Message, error) {
 			calls++
 			if strings.Contains(h[0].Content, "metric-review") {
 				t.Fatal("new skill appeared in current snapshot")
 			}
 			if calls == 1 {
+				var guidance string
+				for _, definition := range definitions {
+					if definition.Function.Name == "save_skill" {
+						guidance = definition.Function.Description
+					}
+				}
+				for _, want := range []string{
+					"Goal and inputs:",
+					"Decision rules:",
+					"Completion:",
+					"available evidence is sufficient, or essential information is missing",
+				} {
+					if !strings.Contains(guidance, want) {
+						t.Fatalf("save_skill guidance missing %q: %q", want, guidance)
+					}
+				}
 				return request("save", "save_skill", `{"name":"metric-review","description":"Review metric evidence.","instructions":"PROCEDURE-MARKER"}`), nil
 			}
 			last := h[len(h)-1]
