@@ -32,6 +32,7 @@ func main() {
 func run() error {
 	resumeID := flag.String("resume", "", "resume an incomplete local checkpoint by run ID")
 	extraSteps := flag.Int("extra-steps", 0, "explicit additional model calls for resume")
+	enableDelegate := flag.Bool("delegate", false, "enable read-only subagent delegation (single or concurrent batch)")
 	enableCheckpoint := flag.Bool("checkpoint", false, "save local execution checkpoints (synthetic data only)")
 	ticketDemo := flag.Bool("ticket-demo", false, "enable the persistent synthetic create_ticket tool")
 	ticketCrash := flag.String("ticket-crash", "", "synthetic abrupt exit at before-write or after-write")
@@ -101,6 +102,9 @@ func run() error {
 	switch *permissionMode {
 	case "demo":
 		allowed := []string{"read_incident", "read_metric"}
+		if *enableDelegate {
+			allowed = append(allowed, tool.DelegateTaskName, tool.DelegateTasksName)
+		}
 		if *ticketDemo {
 			allowed = append(allowed, "create_ticket")
 		}
@@ -230,6 +234,7 @@ func run() error {
 		Model:          llm.OpenAI{APIKey: key, Model: *model, SingleToolCall: *toolCalls == "single"},
 		Tools:          entries,
 		MaxSteps:       *steps,
+		Delegate:       *enableDelegate,
 		ResultFormat:   format,
 		RecoveryPolicy: policy,
 		DebugTools:     *debug,

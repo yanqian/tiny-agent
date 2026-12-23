@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="620" viewBox="0 0 1260 620" role="img" aria-labelledby="title desc">
+  <title id="title">Tiny Agent Part 9 architecture</title>
+  <desc id="desc">The CLI starts the parent Agent Loop, which owns optional Session, Checkpoint, Memory and Skill access. The loop uses its Context Manager, LLM and Tool Runtime. The Runtime can dispatch existing tool handlers or delegation handlers. Delegation creates one or more fresh child Agent Loops with their own state and restricted read-only tools; the children return results through the delegation handler.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
+    <marker id="back" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
+  </defs>
+  <rect width="1260" height="620" rx="16" fill="#fafbfd"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#243247" font-size="17" text-anchor="middle">
+    <rect x="495" y="20" width="270" height="56" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+    <text x="630" y="43">CLI</text>
+    <text x="630" y="62" font-size="13">New run · -resume · -delegate</text>
+
+    <rect x="30" y="124" width="270" height="70" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+    <text x="165" y="151">Session / Checkpoint Stores</text>
+    <text x="165" y="174" font-size="13">Conversation and execution state</text>
+    <rect x="495" y="124" width="270" height="70" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="630" y="151" font-size="19">Parent Agent Loop</text>
+    <text x="630" y="174" font-size="13">History + shared task budget</text>
+    <rect x="960" y="124" width="270" height="70" rx="7" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+    <text x="1095" y="151">Memory / Skill Catalog</text>
+    <text x="1095" y="174" font-size="13">Temporary context input</text>
+
+    <path d="M630 76V122" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+    <path d="M300 159H493" stroke="#64748b" stroke-width="1.6" fill="none" marker-start="url(#back)" marker-end="url(#arrow)"/>
+    <text x="397" y="146" font-size="13" fill="#475569">Load / save</text>
+    <path d="M960 159H767" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+    <text x="863" y="146" font-size="13" fill="#475569">Records / metadata</text>
+
+    <rect x="30" y="270" width="270" height="64" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="165" y="296">Context Manager</text>
+    <text x="165" y="318" font-size="13">Select context + budget</text>
+    <rect x="495" y="270" width="270" height="64" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="630" y="296">LLM</text>
+    <text x="630" y="318" font-size="13">Propose next action</text>
+    <rect x="960" y="270" width="270" height="64" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="1095" y="296">Tool Runtime</text>
+    <text x="1095" y="318" font-size="13">Permission + dispatch</text>
+
+    <path d="M630 194V232H165V268" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M630 232V268" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M630 232H1095V268" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+    <rect x="495" y="399" width="270" height="66" rx="7" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
+    <text x="630" y="425">Existing Tool Handlers</text>
+    <text x="630" y="448" font-size="13">Ordinary, keyed, memory, skill</text>
+    <rect x="960" y="399" width="270" height="66" rx="7" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
+    <text x="1095" y="425">Delegation Handlers</text>
+    <text x="1095" y="448" font-size="13">delegate_task · delegate_tasks</text>
+    <path d="M1095 334V366H630V397" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+    <path d="M1095 366V397" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+    <rect x="960" y="536" width="270" height="64" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="1095" y="562">Child Agent Loop(s)</text>
+    <text x="1095" y="584" font-size="13">Own history · Read-only Runtime</text>
+    <path d="M1095 465V534" stroke="#64748b" stroke-width="1.6" fill="none" marker-start="url(#back)" marker-end="url(#arrow)"/>
+    <text x="1080" y="495" font-size="13" text-anchor="end" fill="#475569">RunWithState</text>
+    <text x="1110" y="515" font-size="13" text-anchor="start" fill="#475569">Result</text>
+  </g>
+</svg>

@@ -8,5 +8,6 @@
 - [007 — Start with tool-driven Memory](007-memory-lifecycle.md)：7A 设计方向已确认，三次真实实验通过；7B 已记录四次探索性实验与局限；7C ID 指定更新与删除设计已确认，验证待完成。
 
 - [008 — Start with on-demand skill observations](008-skills-learning.md)：8A/8B 两组真实实验符合预期，作者确认本地 Go 检查通过；8C 仅创建、显式开启及下次发现已验证（跨任务复用存在执行及格式偏差）；作者确认本地 Go 检查通过；8D 保留手动管理；已发布 v0.8.0。
+- [009 — Reuse the Agent Loop for a delegated task](009-subagents-delegation.md)：同步证据交付与批量并发静态预算分配已采纳，真实实验与初次失败查询均已记录；作者确认本地 Go 检查通过。
 
 未来采用编号记录状态、问题、方案、取舍、决定及验证证据；研究中的候选方案保留在研究笔记。

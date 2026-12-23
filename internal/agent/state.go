@@ -50,7 +50,7 @@ type TaskState struct {
 	ID            int
 	Status        ExecutionStatus
 	MaxModelCalls int
-	ModelCalls    int
+	ModelCalls    int // includes delegated model calls when enabled
 	Step          int
 }
 

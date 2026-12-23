@@ -49,3 +49,8 @@
 ## Part 8 — Skills & Learning
 
 - [Agent Skills overview](https://agentskills.io/home), reviewed 2026-12-22; folder format, metadata and progressively disclosed instructions. This is format-level guidance, not evidence of any specific harness implementation. Tiny Agent supports only a narrow frontmatter subset.
+
+## Part 9 — Subagents & Delegation
+
+- Tiny Agent source, reviewed 2026-12-22, development revision `fb961722ee51868282781145b21e52524cc5c2e2`: [delegation tools](../internal/tool/delegate.go), [child loop and budget settlement](../internal/agent/delegate.go), [batch tests](../internal/agent/delegate_batch_test.go), [tokenizer synchronization](../internal/llm/tokenizer.go). Evidence for the implemented local design, not a comparison with external frameworks.
+- [Part 9 live traces and author-reported Go verification](research/09-subagents-delegation.md): initial synchronous deviation, structured-evidence retest, and two-child batch execution; no latency or token-cost comparison performed.

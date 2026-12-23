@@ -14,7 +14,7 @@
 | 06 Session & State Management | `v0.6.0` | 会话状态如何保存与恢复？ | 已合并 main；[v0.6.0](https://github.com/yanqian/tiny-agent/tree/v0.6.0) 已发布；真实恢复实验、最终 Race Test、Smoke Test 与 CI 均已记录 |
 | 07 Memory Lifecycle | `v0.7.0` | 什么值得记住，何时更新、淘汰或遗忘？ | 已合并 main；[v0.7.0](https://github.com/yanqian/tiny-agent/tree/v0.7.0) 已发布；Article、Workshop、真实功能实验、最终回归与 CI 均已记录；Retrieval 延期 |
 | 08 Skills & Learning | `v0.8.0` | 如何加载和维护可复用的任务知识？ | 已合并 main；[v0.8.0](https://github.com/yanqian/tiny-agent/tree/v0.8.0) 已发布；四组真实实验、文章、Workshop 与 CI 已记录；8D 保留人工管理 |
-| 09 Subagents & Delegation | `v0.9.0` | 何时委派，如何隔离上下文并收集结果？ | 待研究 |
+| 09 Subagents & Delegation | `v0.9.0` | 何时委派，如何隔离上下文并收集结果？ | 9A 初次实验部分通过、结构化证据复测通过；9B 双任务并发实验通过；作者确认最新本地 Go 检查通过；[文章](articles/09-subagents-delegation.md)、[Workshop](workshops/09-subagents-delegation.md)、[研究记录](docs/research/09-subagents-delegation.md) 已整理，待审核及发布 |
 | 10 Reliability & Observability | `v0.10.0` | 如何理解故障、验证恢复并观察真实执行？ | 待研究 |
 
 ## 每个阶段的完成条件

@@ -3,6 +3,7 @@ package llm
 import (
 	"encoding/json"
 	"fmt"
+	"sync"
 
 	"github.com/tiktoken-go/tokenizer"
 )
@@ -15,6 +16,7 @@ type TokenEstimator interface {
 // TokenizerEstimator counts a JSON representation of messages and tools.
 // This is a reproducible proxy, not the provider's internal prompt format.
 type TokenizerEstimator struct {
+	mu    sync.Mutex // the codec may have mutable internal state
 	codec tokenizer.Codec
 }
 
@@ -34,7 +36,14 @@ func (e *TokenizerEstimator) Estimate(messages []Message, tools []Tool) (int, er
 	if err != nil {
 		return 0, err
 	}
-	return e.codec.Count(string(input))
+	return e.count(string(input))
+}
+
+// A shared tokenizer is also used by concurrently running subagents.
+func (e *TokenizerEstimator) count(input string) (int, error) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.codec.Count(input)
 }
 
 // EstimateFields counts semantic field values separately and adds explicit
@@ -59,7 +68,7 @@ func (e *TokenizerEstimator) estimateFields(messages []Message, tools []Tool, in
 	total := replyOverhead
 	add := func(values ...string) error {
 		for _, value := range values {
-			n, err := e.codec.Count(value)
+			n, err := e.count(value)
 			if err != nil {
 				return err
 			}
