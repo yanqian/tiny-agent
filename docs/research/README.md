@@ -12,5 +12,6 @@
 - [Memory Lifecycle](07-memory-lifecycle.md)
 - [Skills & Learning — discovery, loading and create-only learning](08-skills-learning.md)
 - [Subagents & Delegation — isolated and bounded concurrent delegation](09-subagents-delegation.md)
+- [Reliability & Observability — traces, persistence failures and offline evaluation](10-reliability-observability.md)
 
 其他问题见 [Research Backlog](../questions.md)。行为约定见 [规格](../specs/README.md)，关键取舍见 [设计决策](../decisions/README.md)。

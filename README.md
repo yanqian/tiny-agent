@@ -34,6 +34,8 @@ Part 8 introduces on-demand skill instructions and opt-in creation of reusable p
 
 Part 9 reuses the Agent Loop for isolated synchronous and bounded concurrent delegation. Child calls consume the parent task's shared budget, and results preserve exact tool evidence. The initial redundant lookup and the successful retest and batch experiment are recorded. Released as v0.9.0.
 
+Part 10 adds opt-in structured execution traces, tests two persistence failure boundaries, and evaluates past tasks using correctness, instruction following and efficiency. The article and workshop are available for review; the main workshop requires no paid model calls.
+
 ![The latest released architecture of Tiny Agent (Part 9)](articles/assets/09-current-architecture.svg)
 
 ## The series
@@ -49,7 +51,7 @@ Part 9 reuses the Agent Loop for isolated synchronous and bounded concurrent del
 | 07 | Memory Lifecycle | [Read](articles/07-memory-lifecycle.md) | [Run](workshops/07-memory-lifecycle.md) | [v0.7.0](https://github.com/yanqian/tiny-agent/tree/v0.7.0) |
 | 08 | Skills & Learning | [Read](articles/08-skills-learning.md) | [Run](workshops/08-skills-learning.md) | [v0.8.0](https://github.com/yanqian/tiny-agent/tree/v0.8.0) |
 | 09 | Subagents & Delegation | [Read](articles/09-subagents-delegation.md) | [Run](workshops/09-subagents-delegation.md) | [v0.9.0](https://github.com/yanqian/tiny-agent/tree/v0.9.0) |
-| 10 | Reliability & Observability | Planned | — | — |
+| 10 | Reliability & Observability | [Read](articles/10-reliability-observability.md) | [Run](workshops/10-reliability-observability.md) | In review |
 
 See the [roadmap](ROADMAP.md) for research questions and planned versions. Future topics may evolve as the implementation grows.
 
@@ -95,7 +97,7 @@ Use `v0.1.0` for Part 1, `v0.2.0` for Part 2, `v0.3.0` for Part 3, `v0.4.0` for 
 
 The workshops complement the articles with commands, expected behavior, actual experiment traces, troubleshooting, and questions to explore.
 
-Start with [Workshop 01 — Run and Explore the Agent Loop](workshops/01-agent-loop.md). It covers direct responses, single tool calls, dependent tool calls, execution budgets, timeout, cancellation, and tool failures. [Workshop 02](workshops/02-tool-system.md) explores tool contracts and runtime behavior; its advanced experiments are optional. [Workshop 03](workshops/03-context-management.md) compares full history, sliding window and rolling compaction. [Workshop 04](workshops/04-steering-interruptions.md) explores interactive steering, follow-up and cancellation. [Workshop 05](workshops/05-permission-security.md) compares permission policies and demonstrates human approval and revocation. [Workshop 06](workshops/06-session-state-management.md) demonstrates session continuity, checkpoint recovery and idempotent side-effect recovery. [Workshop 07](workshops/07-memory-lifecycle.md) demonstrates durable Memory across Sessions, with optional update, no-op and deletion exercises. [Workshop 08](workshops/08-skills-learning.md) demonstrates on-demand skill use and learning a reusable procedure across tasks. [Workshop 09](workshops/09-subagents-delegation.md) explores isolated and concurrent delegation.
+Start with [Workshop 01 — Run and Explore the Agent Loop](workshops/01-agent-loop.md). It covers direct responses, single tool calls, dependent tool calls, execution budgets, timeout, cancellation, and tool failures. [Workshop 02](workshops/02-tool-system.md) explores tool contracts and runtime behavior; its advanced experiments are optional. [Workshop 03](workshops/03-context-management.md) compares full history, sliding window and rolling compaction. [Workshop 04](workshops/04-steering-interruptions.md) explores interactive steering, follow-up and cancellation. [Workshop 05](workshops/05-permission-security.md) compares permission policies and demonstrates human approval and revocation. [Workshop 06](workshops/06-session-state-management.md) demonstrates session continuity, checkpoint recovery and idempotent side-effect recovery. [Workshop 07](workshops/07-memory-lifecycle.md) demonstrates durable Memory across Sessions, with optional update, no-op and deletion exercises. [Workshop 08](workshops/08-skills-learning.md) demonstrates on-demand skill use and learning a reusable procedure across tasks. [Workshop 09](workshops/09-subagents-delegation.md) explores isolated and concurrent delegation. [Workshop 10](workshops/10-reliability-observability.md) inspects archived Trace data, tests recovery and evaluates historical tasks.
 
 ## Design principles
 
@@ -121,7 +123,8 @@ tiny-agent/
 │   ├── session/      Completed conversation JSON store
 │   ├── checkpoint/   Run-state JSON checkpoints
 │   ├── memory/       Durable local memory records
-│   └── skill/        Skill catalog and create-only file storage
+│   ├── skill/        Skill catalog and create-only file storage
+│   └── trace/        Optional structured execution events
 ├── skills/           Authored example skills
 ├── articles/         Technical articles and SVG diagrams
 ├── workshops/        Hands-on exercises

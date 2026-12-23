@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -13,6 +14,7 @@ import (
 	"tiny-agent/internal/llm"
 	"tiny-agent/internal/permission"
 	"tiny-agent/internal/tool"
+	"tiny-agent/internal/trace"
 )
 
 func TestDelegateBatchConcurrentSettlement(t *testing.T) {
@@ -31,6 +33,8 @@ func TestDelegateBatchConcurrentSettlement(t *testing.T) {
 			firstStarted := make(chan struct{})
 			secondFinished := make(chan struct{})
 			var returned RunState
+			var traceBuf bytes.Buffer
+			writer := trace.NewWriter(&traceBuf)
 			// Exercise the shared tokenizer for both context selection and
 			// tracing, while the two independent child loops overlap.
 			estimator, err := llm.NewTokenizerEstimator("gpt-4o-mini")
@@ -39,6 +43,7 @@ func TestDelegateBatchConcurrentSettlement(t *testing.T) {
 			}
 			a := Agent{
 				Delegate:     true,
+				Events:       writer.Write,
 				MaxSteps:     7, // 5 available for two children: 2 each, 1 unused
 				Tools:        tool.Demo(),
 				ResultFormat: tool.StructuredResult,
@@ -116,6 +121,39 @@ func TestDelegateBatchConcurrentSettlement(t *testing.T) {
 			if err != nil || answer != "parent finished" || state.CurrentTask.ModelCalls != want ||
 				state.CurrentTask.Step != 2 || returned.CurrentTask.ModelCalls != want-1 {
 				t.Fatalf("answer=%q state=%+v checkpoint=%+v err=%v", answer, state, returned, err)
+			}
+			if writer.Err() != nil {
+				t.Fatal(writer.Err())
+			}
+			events := decodeTrace(t, &traceBuf)
+			assertTracePairs(t, events)
+			var parentOperation string
+			models, children, failedChildren := 0, 0, 0
+			for _, event := range events {
+				if event.Event == "model_finished" {
+					models++
+				}
+				if event.Event == "tool_started" && event.RunID == state.ID {
+					parentOperation = event.OperationID
+				}
+				if event.RunID != state.ID {
+					if parentOperation == "" || event.ParentRunID != state.ID || event.ParentToolCallID != "batch" || event.ParentOperationID != parentOperation {
+						t.Fatal("missing parent link", event)
+					}
+					if event.Event == "run_finished" {
+						children++
+						if event.Outcome == "failed" {
+							failedChildren++
+						}
+					}
+				}
+			}
+			wantFailed := 0
+			if tc.secondCode != "" {
+				wantFailed = 1
+			}
+			if models != want || children != 2 || failedChildren != wantFailed {
+				t.Fatalf("trace models=%d children=%d failed=%d", models, children, failedChildren)
 			}
 			var results []batchResult
 			if err := json.Unmarshal([]byte(state.History[3].Content), &results); err != nil {

@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -12,6 +13,7 @@ import (
 	"tiny-agent/internal/llm"
 	"tiny-agent/internal/permission"
 	"tiny-agent/internal/tool"
+	"tiny-agent/internal/trace"
 )
 
 func TestResumePendingKeyedTool(t *testing.T) {
@@ -26,6 +28,8 @@ func TestResumePendingKeyedTool(t *testing.T) {
 			defer cancel()
 			var firstKey string
 			var saved RunState
+			var traceBuf bytes.Buffer
+			writer := trace.NewWriter(&traceBuf)
 			entry := tool.TicketDemo(path)
 			run := entry.ExecuteWithKey
 			entry.ExecuteWithKey = func(ctx context.Context, args, key string) (string, error) {
@@ -45,6 +49,7 @@ func TestResumePendingKeyedTool(t *testing.T) {
 			}
 			a := Agent{
 				Tools: []tool.Entry{entry}, MaxSteps: 3,
+				Events:     writer.Write,
 				Checkpoint: func(state RunState) error { saved = state; return nil },
 				Model: fake(func(context.Context, []llm.Message, []llm.Tool) (llm.Message, error) {
 					return request("ticket", "create_ticket", `{"title":"Checkout incident"}`), nil
@@ -56,6 +61,15 @@ func TestResumePendingKeyedTool(t *testing.T) {
 				failed.CurrentTask.ModelCalls != 1 || failed.ToolCallID != "ticket" {
 				t.Fatalf("bad interrupted state: %+v err=%v key=%q", failed, err, firstKey)
 			}
+			if writer.Err() != nil || strings.Contains(traceBuf.String(), firstKey) || strings.Contains(traceBuf.String(), "Checkout incident") {
+				t.Fatal("trace contains private data or failed")
+			}
+			firstEvents := decodeTrace(t, &traceBuf)
+			assertTracePairs(t, firstEvents)
+			if len(firstEvents) != 6 || firstEvents[4].Event != "tool_finished" || firstEvents[4].Outcome != "cancelled" {
+				t.Fatal(firstEvents)
+			}
+			traceBuf.Reset()
 			var before []byte
 			if afterWrite {
 				before, err = os.ReadFile(path)
@@ -92,6 +106,15 @@ func TestResumePendingKeyedTool(t *testing.T) {
 				completed.CurrentTask.ModelCalls != 2 || modelCalls != 1 ||
 				resumedKey != firstKey || completed.IdempotencyKey != "" {
 				t.Fatalf("bad resumed state: %+v err=%v replay=%q", completed, err, resumedKey)
+			}
+			if writer.Err() != nil || strings.Contains(traceBuf.String(), firstKey) || strings.Contains(traceBuf.String(), "Checkout incident") {
+				t.Fatal("trace contains private data or failed")
+			}
+			resumedEvents := decodeTrace(t, &traceBuf)
+			assertTracePairs(t, resumedEvents)
+			if len(resumedEvents) != 6 || resumedEvents[1].ToolCallID != firstEvents[3].ToolCallID ||
+				resumedEvents[1].OperationID == firstEvents[3].OperationID || resumedEvents[4].Event != "model_finished" {
+				t.Fatal("replay must have a new operation ID", resumedEvents)
 			}
 			after, err := os.ReadFile(path)
 			if err != nil {

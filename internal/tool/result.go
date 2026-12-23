@@ -41,14 +41,21 @@ type errorObservation struct {
 	Error     Failure `json:"error"`
 }
 
-func formatFailure(format ResultFormat, call llm.Call, err error) (string, error) {
-	if format != StructuredResult {
-		return "error: " + err.Error(), nil
-	}
+// ExecutionResult separates the model-facing observation from execution metadata.
+// FailureCode is empty for success and is independent of the observation format.
+type ExecutionResult struct {
+	Observation string
+	FailureCode string
+}
+
+func formatFailure(format ResultFormat, call llm.Call, err error) (ExecutionResult, error) {
 	failure := Failure{Code: "TOOL_FAILED", Message: err.Error()}
 	var typed *Failure
 	if errors.As(err, &typed) {
 		failure = *typed
+	}
+	if format != StructuredResult {
+		return ExecutionResult{Observation: "error: " + err.Error(), FailureCode: failure.Code}, nil
 	}
 	data, marshalErr := json.Marshal(errorObservation{
 		Status:    "error",
@@ -56,5 +63,5 @@ func formatFailure(format ResultFormat, call llm.Call, err error) (string, error
 		Arguments: call.Function.Arguments,
 		Error:     failure,
 	})
-	return string(data), marshalErr
+	return ExecutionResult{Observation: string(data), FailureCode: failure.Code}, marshalErr
 }

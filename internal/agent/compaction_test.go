@@ -9,13 +9,16 @@ import (
 	"tiny-agent/internal/contextmanager"
 	"tiny-agent/internal/llm"
 	"tiny-agent/internal/tool"
+	"tiny-agent/internal/trace"
 )
 
 func TestCompactionCountsAgainstModelBudget(t *testing.T) {
 	for _, limit := range []int{3, 4} {
 		calls := 0
+		var events []trace.Event
 		a := Agent{
 			MaxSteps: limit,
+			Events:   func(event trace.Event) { events = append(events, event) },
 			Tools:    tool.Demo(),
 			Context:  &contextmanager.Manager{InputBudget: 7, Estimator: messageEstimator{}},
 			Compact:  true,
@@ -40,6 +43,19 @@ func TestCompactionCountsAgainstModelBudget(t *testing.T) {
 			}),
 		}
 		_, err := a.Run(context.Background(), "goal")
+		assertTracePairs(t, events)
+		models, compacted := 0, 0
+		for _, event := range events {
+			if event.Event == "model_finished" {
+				models++
+				if event.ModelKind == "compaction" {
+					compacted++
+				}
+			}
+		}
+		if models != calls || (limit == 3 && compacted != 0) || (limit == 4 && compacted != 1) {
+			t.Fatalf("models=%d compaction=%d calls=%d", models, compacted, calls)
+		}
 		if limit == 3 {
 			if !errors.Is(err, ErrBudget) || calls != 2 {
 				t.Fatalf("calls=%d err=%v", calls, err)
