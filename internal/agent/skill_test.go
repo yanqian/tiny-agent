@@ -60,6 +60,7 @@ func TestSkillDiscoveryAndObservation(t *testing.T) {
 			calls++
 			if !strings.Contains(h[0].Content, "Investigate incidents.") ||
 				!strings.Contains(h[0].Content, "MEMORY-MARKER") ||
+				!strings.Contains(h[0].Content, "Use skills as reference methods, not mandatory workflows.") ||
 				strings.Contains(h[0].Content, "PROCEDURE-MARKER") {
 				t.Fatalf("unexpected system message: %s", h[0].Content)
 			}
