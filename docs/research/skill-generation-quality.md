@@ -1,6 +1,6 @@
 # Experiment: Improve generated skill quality
 
-Status: exploratory follow-up after v0.10.0. Generation-guidance and usage-guidance transfers both failed task acceptance. A no-skill control and a manually authored reference skill passed their respective criteria. Automated generation quality remains open.
+Status: exploratory follow-up after v0.10.0. Generation-guidance and usage-guidance transfers both failed task acceptance. A no-skill control and a manually authored reference skill passed their respective criteria. Automated generation quality remains open; a writing-scaffold retest is prepared.
 
 ## Problem
 
@@ -207,3 +207,36 @@ The manual reference demonstrates a usable procedure, not an improvement in auto
 A next candidate for discussion is a more concrete writing scaffold for the existing `save_skill` description: express goals and minimum input, conditional decisions (including when to skip retrieval or clarification), and sufficient completion criteria. It should preserve explicit output requirements and generalize beyond the observed execution, without imposing a fixed runtime workflow or adding another model call. Consider contrasting cases where supplied evidence is enough and where essential evidence is missing before saving. This is an untested proposal, not a new contract or adopted implementation.
 
 No additional paid trials are required to record these findings. Keep the experiment separate from main and the v0.10.0 release. Generation quality, more complex transfer tasks and the value of a separate review mechanism remain open. This documentation update does not change Go code or establish a new regression-test result.
+
+## Follow-up: generation writing scaffold
+
+The author approved a concrete writing scaffold in the existing `save_skill` tool description. The model should describe a future agent's goal and minimum inputs, conditional decisions, and sufficient completion criteria. Before saving, consider whether the method works both when available evidence is sufficient and when essential information is missing. Preserve explicit output conditions and exact wording when requested. This is guidance in the tool definition; headings are optional, and there is no additional validator, model call, new tool, or change to skill storage or execution. The previously revised usage guidance remains unchanged.
+
+The existing `TestSkillLearningAcrossProcesses` fake-model test now verifies that the model receives the new generation guidance. It still exercises persistence and fresh-catalog loading; it does not evaluate the semantic quality of generated instructions. The implementation environment lacks a working Go compiler and gofmt. Attempts at `go fmt ./...`, `go test ./...`, `go test -race ./...`, `go vet ./...` and the gofmt check were unsuccessful for that reason. Local Go validation and the live result are pending.
+
+### Retest generation and transfer
+
+Use the same prompts, tool-call mode, model (where possible), and fresh-process isolation as the previous trials. Create a separate directory so the failed generated skill and manually authored control are not overwritten. First run the local Go checks listed above, then:
+
+```bash
+SCAFFOLD_LAB=$(mktemp -d "${TMPDIR:-/tmp}/tiny-agent-skill-scaffold.XXXXXX")
+mkdir "$SCAFFOLD_LAB/learned-skills"
+
+go run ./cmd/tiny-agent \
+  -skills "$SCAFFOLD_LAB/learned-skills" -learn-skills \
+  -tool-calls single -trace "$SCAFFOLD_LAB/create.jsonl" -debug \
+  "Read checkout_errors and explain what we can and cannot conclude. Save the reusable analysis method as a skill named metric-evidence-review. When unique-user counts cannot be determined, the method should include the line 'Evidence Check: UNIQUE_USERS_UNKNOWN'."
+
+cat "$SCAFFOLD_LAB/learned-skills/metric-evidence-review/SKILL.md"
+```
+
+Inspect the actual generated instructions, not only the success observation. Look for reusable decisions, including when supplied evidence is sufficient and when retrieval is necessary, a correct distinction between request counts and unique-user counts, and the exact conditional output marker. Headings and numbering are not acceptance criteria. A transient value such as 120 should not become a required value or lookup. Preserve the file as generated. If the procedure is unsafe, malformed, or irrelevant, stop; if it is clearly inadequate, record the issue before deciding whether to spend another model call.
+
+```bash
+go run ./cmd/tiny-agent \
+  -skills "$SCAFFOLD_LAB/learned-skills" \
+  -tool-calls single -trace "$SCAFFOLD_LAB/transfer.jsonl" -debug \
+  "Review this claim: 80 failed payment requests means 80 affected customers."
+```
+
+A passing transfer should answer the inference question directly after loading the learned skill, without requesting a metric name or incident ID or doing an unnecessary tool lookup, and end with the exact standalone marker. Expected invocation counts (not observed): three model/two tool calls for creation; two model/one tool call for transfer. Record deviations, including failure to use the generated skill, separately from persistence success. Compare against the prior generated-skill trial and the manually written and no-skill controls. Even a passing result would be limited to this exploratory pair of tasks, not proof of general learning quality.
