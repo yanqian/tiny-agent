@@ -9,6 +9,6 @@
 - [007 — Memory Lifecycle](007-memory-lifecycle.md)：7A 已实现、三次真实实验通过；7B 四次探索性实验已记录；7C 更新与删除已实现，验证待完成。
 
 - [008 — Skills & Learning](008-skills-learning.md)：已发布 v0.8.0；8A–8C 四组真实实验已记录，本地 Go 检查由作者确认通过，PR 与 main CI 通过；8D 保留人工管理。
-- [009 — Subagents and delegation](009-subagents-delegation.md)：同步证据交付及显式批量并发实验通过；作者确认本地 Go 检查通过；待文章审核及发布。
+- [009 — Subagents and delegation](009-subagents-delegation.md)：已发布 v0.9.0；同步证据交付及显式批量并发实验通过；作者确认本地 Go 检查通过，PR 与 main CI 通过。
 
 本目录记录阶段目标、范围、非目标、行为约束、验证方式与待确认项，不将研究假设自动转为实现承诺。

@@ -1,10 +1,8 @@
 # 架构边界
 
-状态：Part 1、2 已发布 v0.1.0、v0.2.0；Part 3 Context Management 已发布 v0.3.0；Part 4 Steering & Interruptions 已发布 v0.4.0；Part 5 Permission & Security 已发布 v0.5.0；Part 6 Session & State Management 已发布 v0.6.0；Part 7 Memory Lifecycle 已发布 v0.7.0；Part 8 Skills & Learning 已发布 v0.8.0。
+状态：Part 1、2 已发布 v0.1.0、v0.2.0；Part 3 Context Management 已发布 v0.3.0；Part 4 Steering & Interruptions 已发布 v0.4.0；Part 5 Permission & Security 已发布 v0.5.0；Part 6 Session & State Management 已发布 v0.6.0；Part 7 Memory Lifecycle 已发布 v0.7.0；Part 8 Skills & Learning 已发布 v0.8.0；Part 9 Subagents & Delegation 已发布 v0.9.0。
 
-Part 9 开发分支已实现同步与显式批量委派，真实实验与作者本地 Go 检查已完成，文章待审核及发布。
-
-![Part 9 开发分支架构](../articles/assets/09-current-architecture.svg)
+![Part 9 已发布架构](../articles/assets/09-current-architecture.svg)
 
 - `cmd/tiny-agent/`：CLI 配置、输入、超时和取消；可选交互命令路由、Approval Broker 与显式授权撤销。
 - `internal/agent/`：模型调用、内外两层循环、预算、协议校验、消息历史、Steering / Follow-up Queue、任务完成回调、Run/Task State 与受限恢复、同步和批量委派。

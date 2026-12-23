@@ -157,3 +157,10 @@ The batch settlement directly reports five total charged model calls and three r
 ### Author-local verification
 
 After the live batch run, the author confirmed that the requested local Go checks passed (go test, go test -race and go vet). This is author-reported verification of the latest delegated-execution revision; no individual command transcript, formatting listing or PR CI result was supplied. The workspace did not independently rerun Go or make paid API calls. The two delegation modes and the corrected evidence boundary are now live-validated for the recorded cases. Keep the original partial pass and defer dynamic budget scheduling, asynchronous or recursive delegation, long-lived subagents and performance comparisons. Article and Workshop are prepared for review on the development branch; release and CI remain pending.
+
+## Publication and verification (2026-12-23)
+
+- [PR #9](https://github.com/yanqian/tiny-agent/pull/9) merged into main at `3f08061e426836ebd5ea62665e92516bc9f0bde7` after article review.
+- [PR CI](https://github.com/yanqian/tiny-agent/actions/runs/51270107759) and [main CI](https://github.com/yanqian/tiny-agent/actions/runs/51270313255) passed formatting, Go tests and vet. The race test remains author-reported local validation, not a CI step.
+- The author created and pushed the annotated [v0.9.0 tag](https://github.com/yanqian/tiny-agent/tree/v0.9.0); its target was verified against the merge commit on 2026-12-23. Post-release documentation changes are on main without moving the tag.
+- No additional paid model experiments were required. The initial failed parent lookup is preserved alongside the successful evidence-handoff retest and batch trial. Dynamic scheduling, asynchronous or recursive delegation, automatic retries and performance comparisons remain out of scope.

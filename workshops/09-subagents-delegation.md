@@ -4,18 +4,17 @@ Companion to [Part 9](../articles/09-subagents-delegation.md). Delegate a read-o
 
 ## 1. Setup
 
-Go 1.26.1 or newer. Part 9 is on the development branch and has not yet been released. Review or save local changes before switching branches.
+Go 1.26.1 or newer. Use the released v0.9.0 tag for this workshop. Review or save local changes before switching versions.
 
 ```bash
-git fetch origin part-9-subagents-delegation
-git switch part-9-subagents-delegation
-git pull --ff-only origin part-9-subagents-delegation
+git fetch origin --tags
+git switch --detach v0.9.0
 go test ./...
 go test -race ./...
 go vet ./...
 ```
 
-For a new clone, use `git switch --track origin/part-9-subagents-delegation` if the local branch does not exist.
+For a fresh clone and API setup, see [Workshop 01](01-agent-loop.md).
 
 Set OPENAI_API_KEY and OPENAI_MODEL in your environment, as in [Workshop 01](01-agent-loop.md). The two live exercises may incur charges. The tests in section 4 require no API key. Only delegation is enabled in these live runs; no Session or Checkpoint files are created.
 
