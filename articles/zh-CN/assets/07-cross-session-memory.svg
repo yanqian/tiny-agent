@@ -1,0 +1,38 @@
+<svg xml:lang="zh-CN" xmlns="http://www.w3.org/2000/svg" width="900" height="342" viewBox="0 0 900 342" role="img" aria-labelledby="title desc">
+  <title id="title">在新会话中复用已保存的记忆</title>
+  <desc id="desc">会话 A 通过记忆工具保存用户对报告格式的偏好。会话 B 没有加载旧消息。Agent 从共享的记忆存储中读出这条偏好，在排查故障时按用户喜欢的格式写报告。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
+  </defs>
+  <rect width="900" height="342" rx="16" fill="#fafbfd"/>
+  <g font-family="Arial, Helvetica, 'Noto Sans CJK SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" fill="#243247" text-anchor="middle">
+    <rect x="25" y="20" width="390" height="206" rx="10" fill="none" stroke="#9aa5b5" stroke-dasharray="5 4"/>
+    <text x="43" y="44" font-size="14" text-anchor="start" fill="#475569">会话 A</text>
+    <rect x="485" y="20" width="390" height="206" rx="10" fill="none" stroke="#9aa5b5" stroke-dasharray="5 4"/>
+    <text x="503" y="44" font-size="14" text-anchor="start" fill="#475569">会话 B · 新对话</text>
+
+    <rect x="65" y="62" width="310" height="52" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="220" y="83">记住我的报告格式</text>
+    <text x="220" y="101" font-size="12">用户请求</text>
+    <rect x="65" y="150" width="310" height="52" rx="7" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
+    <text x="220" y="171">save_memory</text>
+    <text x="220" y="189" font-size="12">保存格式偏好</text>
+    <path d="M220 114V148" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+    <rect x="525" y="62" width="310" height="52" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="680" y="83">排查 demo-42</text>
+    <text x="680" y="101" font-size="12">恢复了 0 条消息</text>
+    <rect x="525" y="150" width="310" height="52" rx="7" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
+    <text x="680" y="171">按用户喜欢的格式写报告</text>
+    <text x="680" y="189" font-size="12">Review Code: CEDAR-27</text>
+    <path d="M680 114V148" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+    <rect x="155" y="278" width="590" height="48" rx="7" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+    <text x="450" y="297">记忆 JSON</text>
+    <text x="450" y="315" font-size="12">可复用的偏好，独立于会话历史</text>
+    <path d="M220 202V276" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <text x="231" y="257" text-anchor="start" font-size="12" fill="#475569">写入</text>
+    <path d="M680 278V204" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <text x="690" y="257" text-anchor="start" font-size="12" fill="#475569">读取</text>
+  </g>
+</svg>

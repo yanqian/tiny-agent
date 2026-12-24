@@ -1,5 +1,7 @@
 # Designing a Tiny Agent from Scratch — Part 2: The Tool System
 
+English · [简体中文](zh-CN/02-tool-system.md)
+
 In [Part 1](01-agent-loop.md), we built a minimal agent loop. The model could request a tool, the harness could execute it, and the result could guide the next model invocation.
 
 But a working loop is not enough. In one incident investigation, the model used an incident ID as a metric name. The tool ran correctly, yet the agent failed to retrieve the requested metric.

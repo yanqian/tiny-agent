@@ -1,5 +1,7 @@
 # Designing a Tiny Agent from Scratch — Part 7: Memory Lifecycle
 
+English · [简体中文](zh-CN/07-memory-lifecycle.md)
+
 In [Part 6](06-session-state-management.md), we learned how to preserve a conversation and recover an interrupted execution.
 
 Our agent can now continue a previous conversation after its process exits. But suppose we tell it how we want incident reports to be written:

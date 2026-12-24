@@ -1,5 +1,7 @@
 # Designing a Tiny Agent from Scratch — Part 8: Skills & Learning
 
+English · [简体中文](zh-CN/08-skills-learning.md)
+
 In [Part 7](07-memory-lifecycle.md), we gave the agent a way to remember reusable information. It can recall a user's preferred report format without loading an earlier conversation.
 
 But suppose we have developed a reliable method for investigating an incident:

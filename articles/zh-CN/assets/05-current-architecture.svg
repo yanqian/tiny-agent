@@ -1,0 +1,76 @@
+<svg xml:lang="zh-CN" xmlns="http://www.w3.org/2000/svg" width="1090" height="710" viewBox="0 0 1090 710" role="img" aria-labelledby="title desc">
+  <title id="title">Tiny Agent 第 5 章 · 系统架构</title>
+  <desc id="desc">初始任务在启动时直接交给 Agent 循环。命令行提交交互输入，并通过审批组件处理用户的审批决定。Agent 循环取出队列中的消息，协调上下文构建与模型调用，再调用工具运行时。工具运行时检查策略与授权，按需请求审批，并调用相应的工具处理函数。审批组件可以撤销共享的授权。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
+  </defs>
+  <rect width="1090" height="710" rx="16" fill="#fafbfd"/>
+  <g font-family="Arial, Helvetica, 'Noto Sans CJK SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" fill="#243247" text-anchor="middle" font-size="15">
+    <!-- Initial task and interactive control -->
+    <rect x="365" y="20" width="130" height="48" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="430" y="49">启动</text>
+    <rect x="637.5" y="20" width="260" height="48" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+    <text x="767.5" y="39">CLI</text><text x="767.5" y="56" font-size="12">可信控制通道</text>
+    <rect x="475" y="130" width="260" height="56" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="605" y="148" font-size="12">队列</text>
+    <path d="M605 155V178" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="540" y="173">插队指令</text><text x="670" y="173">后续任务</text>
+    <rect x="800" y="130" width="260" height="56" rx="7" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+    <text x="930" y="151">审批组件</text><text x="930" y="170" font-size="12">等待审批</text>
+    <!-- Agent and its context -->
+    <rect x="390" y="242" width="345" height="166" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="562.5" y="320" font-size="18">Agent 循环</text><text x="562.5" y="342" font-size="13">任务循环和执行循环</text>
+    <rect x="30" y="238" width="230" height="48" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="145" y="267">LLM</text>
+    <rect x="30" y="306" width="230" height="48" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="145" y="335">上下文管理器</text>
+    <rect x="30" y="374" width="230" height="48" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+    <text x="145" y="403">消息历史</text>
+    <!-- Authorization / dispatch row -->
+    <rect x="30" y="490" width="230" height="58" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+    <text x="145" y="512">权限策略</text><text x="145" y="532" font-size="12">可信配置</text>
+    <rect x="390" y="490" width="260" height="58" rx="7" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+    <text x="520" y="512">工具运行时</text><text x="520" y="532" font-size="12">执行前检查</text>
+    <rect x="800" y="490" width="210" height="58" rx="7" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
+    <text x="905" y="512">授权存储</text><text x="905" y="532" font-size="12">原始参数 + 版本号</text>
+    <rect x="390" y="610" width="260" height="48" rx="7" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+    <text x="520" y="639">工具处理函数</text>
+    <!-- Non-crossing orthogonal connectors -->
+    <g fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)">
+      <path d="M430 68V241"/>
+      <path d="M767.5 68V94H605V129"/>
+      <path d="M767.5 94H930V129"/>
+      <path d="M605 186V241"/>
+      <path d="M390 252H261"/>
+      <path d="M260 274H389"/>
+      <path d="M390 330H261"/>
+      <path d="M390 398H261"/>
+      <path d="M465 408V489"/>
+      <path d="M575 490V409"/>
+      <path d="M390 519H261"/>
+      <path d="M650 519H799"/>
+      <path d="M635 490V465H765V215H835V187"/>
+      <path d="M800 158H736"/>
+      <path d="M905 186V489"/>
+      <path d="M465 548V609"/>
+      <path d="M575 610V549"/>
+    </g>
+    <g font-size="12">
+      <text x="415" y="155" text-anchor="end">初始任务</text>
+      <text x="686" y="85">提交</text>
+      <text x="849" y="85">审批 / 撤销</text>
+      <text x="634" y="218">取出</text>
+      <text x="325" y="243">请求</text><text x="325" y="290">回复</text>
+      <text x="325" y="321">构建上下文</text>
+      <text x="325" y="389">读取 / 追加</text>
+      <text x="428" y="450">工具调用</text><text x="615" y="435">工具返回结果</text>
+      <text x="325" y="509">判定</text>
+      <text x="725" y="509">检查 / 保存</text>
+      <text x="778" y="310" text-anchor="start">ASK</text>
+      <text x="767.5" y="148">引导</text>
+      <text x="922" y="338" text-anchor="start">撤销</text>
+      <text x="423" y="583">执行</text><text x="615" y="583">结果</text>
+      <text x="520" y="687" font-size="13">权限状态与模型的消息历史分开保存。</text>
+    </g>
+  </g>
+</svg>

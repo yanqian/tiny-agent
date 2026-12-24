@@ -1,0 +1,59 @@
+<svg xml:lang="zh-CN" xmlns="http://www.w3.org/2000/svg" width="1080" height="453" viewBox="0 0 1080 453" role="img" aria-labelledby="title desc">
+  <title id="title">在现有执行流程的关键位置记录事件</title>
+  <desc id="desc">示例运行先调用模型，再执行工具，最后再次调用模型并结束。每次操作都有自己的操作 ID。整次运行的开始和结束事件共用同一个操作 ID。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
+    <marker id="event" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#a87d3a"/></marker>
+  </defs>
+  <rect width="1080" height="453" rx="16" fill="#fafbfd"/>
+  <g font-family="Arial, Helvetica, 'Noto Sans CJK SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#243247" text-anchor="middle">
+    <text x="214" y="34" font-weight="bold">Agent 循环</text>
+    <text x="746" y="34" font-weight="bold">同一次运行的跟踪事件</text>
+    <g fill="#e5eefc" stroke="#7295c6" stroke-width="1.5">
+      <rect x="44" y="54" width="340" height="52" rx="7"/>
+      <rect x="44" y="133" width="340" height="52" rx="7"/>
+      <rect x="44" y="212" width="340" height="52" rx="7"/>
+      <rect x="44" y="291" width="340" height="52" rx="7"/>
+      <rect x="44" y="370" width="340" height="52" rx="7"/>
+    </g>
+    <text x="214" y="86">开始运行</text>
+    <text x="214" y="165">调用模型</text>
+    <text x="214" y="244">执行工具</text>
+    <text x="214" y="323">调用模型</text>
+    <text x="214" y="402">结束运行</text>
+    <g stroke="#64748b" fill="none" stroke-width="1.6" marker-end="url(#arrow)">
+      <path d="M214 106V130"/>
+      <path d="M214 185V209"/>
+      <path d="M214 264V288"/>
+      <path d="M214 343V367"/>
+    </g>
+    <g fill="#fff0dc" stroke="#c19a56" stroke-width="1.5">
+      <rect x="456" y="54" width="580" height="52" rx="7"/>
+      <rect x="456" y="133" width="580" height="52" rx="7"/>
+      <rect x="456" y="212" width="580" height="52" rx="7"/>
+      <rect x="456" y="291" width="580" height="52" rx="7"/>
+      <rect x="456" y="370" width="580" height="52" rx="7"/>
+    </g>
+    <g stroke="#a87d3a" stroke-width="1.6" stroke-dasharray="6 5" fill="none" marker-end="url(#event)">
+      <path d="M384 80H453"/>
+      <path d="M384 159H453"/>
+      <path d="M384 238H453"/>
+      <path d="M384 317H453"/>
+      <path d="M384 396H453"/>
+    </g>
+    <g font-size="16">
+      <text x="746" y="78">run_started</text>
+      <text x="746" y="157">model_started / model_finished</text>
+      <text x="746" y="236">tool_started / tool_finished</text>
+      <text x="746" y="315">model_started / model_finished</text>
+      <text x="746" y="394">run_finished</text>
+    </g>
+    <g font-size="13" fill="#64748b">
+      <text x="746" y="96">操作 A</text>
+      <text x="746" y="175">操作 B</text>
+      <text x="746" y="254">操作 C</text>
+      <text x="746" y="333">操作 D</text>
+      <text x="746" y="412">操作 A</text>
+    </g>
+  </g>
+</svg>

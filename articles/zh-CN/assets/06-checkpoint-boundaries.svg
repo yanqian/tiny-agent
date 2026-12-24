@@ -1,0 +1,47 @@
+<svg xml:lang="zh-CN" xmlns="http://www.w3.org/2000/svg" width="820" height="424" viewBox="0 0 820 424" role="img" aria-labelledby="title desc">
+  <title id="title">在每次操作前后保存检查点</title>
+  <desc id="desc">任务开始时保存 ready，调用模型前后分别保存 model_calling 和 model_returned，执行工具前后分别保存 tool_executing 和 tool_returned。随后继续循环，调用下一个工具或再次调用模型。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
+    <marker id="back" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
+  </defs>
+  <rect width="820" height="424" rx="16" fill="#fafbfd"/>
+  <g font-family="Arial, Helvetica, 'Noto Sans CJK SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" fill="#243247" text-anchor="middle" font-size="15">
+    <text x="222" y="28" font-size="15" text-anchor="middle" fill="#475569">执行进度</text>
+    <text x="623" y="28" font-size="15" text-anchor="middle" fill="#475569">最新检查点（每次运行一个文件）</text>
+    <rect x="82" y="47" width="280" height="42" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+<text x="222" y="73" font-size="15">开始任务</text>
+    <rect x="483" y="47" width="280" height="42" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+<text x="623" y="73" font-size="15">ready</text>
+    <rect x="82" y="108" width="280" height="42" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+<text x="222" y="134" font-size="15">调用模型前</text>
+    <rect x="483" y="108" width="280" height="42" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+<text x="623" y="134" font-size="15">model_calling</text>
+    <rect x="82" y="169" width="280" height="42" rx="7" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
+<text x="222" y="195" font-size="15">已记录模型返回结果</text>
+    <rect x="483" y="169" width="280" height="42" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+<text x="623" y="195" font-size="15">model_returned</text>
+    <rect x="82" y="230" width="280" height="42" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+<text x="222" y="256" font-size="15">执行工具前</text>
+    <rect x="483" y="230" width="280" height="42" rx="7" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+<text x="623" y="256" font-size="15">tool_executing</text>
+    <rect x="82" y="291" width="280" height="42" rx="7" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
+<text x="222" y="317" font-size="15">已记录工具返回结果</text>
+    <rect x="483" y="291" width="280" height="42" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+<text x="623" y="317" font-size="15">tool_returned</text>
+    <path d="M222 89V106" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M222 150V167" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M222 211V228" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M222 272V289" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M362 68H481" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M362 129H481" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M362 190H481" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M362 251H481" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M362 312H481" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M222 333V358" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <rect x="82" y="360" width="280" height="42" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="222" y="386" font-size="15">继续调用工具或模型</text>
+    <text x="623" y="372" font-size="13" text-anchor="middle" fill="#475569">发出请求前保存一次状态，</text>
+    <text x="623" y="390" font-size="13" text-anchor="middle" fill="#475569">记录返回结果后再保存一次。</text>
+  </g>
+</svg>

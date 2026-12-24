@@ -1,0 +1,43 @@
+<svg xml:lang="zh-CN" xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="title desc">
+  <title id="title">工具执行前后，保存检查点失败会怎样</title>
+  <desc id="desc">第一个测试中，模型返回后的快照已保存，下一次保存失败，工具处理函数没有执行。第二个测试中，执行中的快照已保存，带幂等键的外部写入成功，但保存工具结果失败。新 Agent 读取执行中的快照，用同一个键恢复任务。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
+  </defs>
+  <rect width="1200" height="320" rx="16" fill="#fafbfd"/>
+  <g font-family="Arial, Helvetica, 'Noto Sans CJK SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" fill="#243247" font-size="17" text-anchor="middle">
+    <text x="30" y="30" text-anchor="start" font-weight="bold">A. 调用工具前保存失败</text>
+    <rect x="30" y="49" width="318" height="70" rx="7" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+    <text x="189" y="76">已保存检查点</text>
+    <text x="189" y="99" font-size="14">model_returned</text>
+    <rect x="441" y="49" width="318" height="70" rx="7" fill="#fbe7e5" stroke="#bb7b75" stroke-width="1.5"/>
+    <text x="600" y="76">检查点保存失败</text>
+    <text x="600" y="99" font-size="14">执行工具前</text>
+    <rect x="852" y="49" width="318" height="70" rx="7" fill="#f0f2f5" stroke="#9aa5b5" stroke-width="1.5"/>
+    <text x="1011" y="76">未创建工单</text>
+    <text x="1011" y="99" font-size="14">运行失败 · 保留上次快照</text>
+    <path d="M348 84H438" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M759 84H849" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M30 149H1170" stroke="#dbe1e8" stroke-dasharray="5 5"/>
+    <text x="30" y="178" text-anchor="start" font-weight="bold">B. 写入外部系统后保存失败</text>
+    <rect x="30" y="198" width="246" height="86" rx="7" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+    <text x="153" y="227">已保存检查点</text>
+    <text x="153" y="250" font-size="14">tool_executing</text>
+    <text x="153" y="268" font-size="14">原幂等键</text>
+    <rect x="328" y="198" width="246" height="86" rx="7" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
+    <text x="451" y="227">工单写入成功</text>
+    <text x="451" y="250" font-size="14">已创建一张工单</text>
+    <text x="451" y="268" font-size="14">工具执行成功</text>
+    <rect x="626" y="198" width="246" height="86" rx="7" fill="#fbe7e5" stroke="#bb7b75" stroke-width="1.5"/>
+    <text x="749" y="227">检查点保存失败</text>
+    <text x="749" y="250" font-size="14">工具结果未保存</text>
+    <text x="749" y="268" font-size="14">运行失败</text>
+    <rect x="924" y="198" width="246" height="86" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="1047" y="227">新 Agent 恢复任务</text>
+    <text x="1047" y="250" font-size="14">复用已保存的键</text>
+    <text x="1047" y="268" font-size="14">返回原工单 · 运行完成</text>
+    <path d="M276 241H325" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M574 241H623" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M872 241H921" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+  </g>
+</svg>

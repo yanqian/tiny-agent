@@ -1,5 +1,7 @@
 # Designing a Tiny Agent from Scratch — Part 1: The Agent Loop
 
+English · [简体中文](zh-CN/01-agent-loop.md)
+
 Building an AI agent is surprisingly easy. Building one that is reliable, controllable, and extensible is a different engineering problem.
 
 As a backend engineer, I want to understand the software around the model rather than start with a framework. How does an agent decide when to stop? What happens when its context grows? Who decides whether a proposed action is allowed?

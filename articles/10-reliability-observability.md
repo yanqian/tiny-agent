@@ -1,5 +1,7 @@
 # Designing a Tiny Agent from Scratch — Part 10: Reliability & Observability
 
+English · [简体中文](zh-CN/10-reliability-observability.md)
+
 In [Part 9](09-subagents-delegation.md), the agent delegated an incident investigation to a child. The child found the right information, but the parent made an unnecessary metric lookup that failed. It still produced a correct report.
 
 The Run completed. Was it a good execution?

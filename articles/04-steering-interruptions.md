@@ -1,5 +1,7 @@
 # Designing a Tiny Agent from Scratch — Part 4: Steering & Interruptions
 
+English · [简体中文](zh-CN/04-steering-interruptions.md)
+
 In [Part 3](03-context-management.md), we separated the original message history from the context sent to the model. The agent could manage a growing history, but the user could still provide input only before the run started.
 
 What if the user changes their mind while a tool is running? What if they want to queue another task rather than interrupt the current one?

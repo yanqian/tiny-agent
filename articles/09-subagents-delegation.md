@@ -1,5 +1,7 @@
 # Designing a Tiny Agent from Scratch — Part 9: Subagents & Delegation
 
+English · [简体中文](zh-CN/09-subagents-delegation.md)
+
 In [Part 8](08-skills-learning.md), we gave the agent reusable methods for completing tasks. The same Agent Loop still performs all the work.
 
 Consider a larger investigation. We might want to inspect several incidents, review their metrics and combine the findings into a report. A single agent can do all of this, but each intermediate interaction becomes part of its History.

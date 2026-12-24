@@ -1,0 +1,57 @@
+<svg xml:lang="zh-CN" xmlns="http://www.w3.org/2000/svg" width="760" height="480" viewBox="0 0 760 480" role="img" aria-labelledby="title desc">
+  <title id="title">Tiny Agent 第 3 章 · 组件关系</title>
+  <desc id="desc">Agent 循环协调 LLM 客户端、上下文管理器、消息历史和工具运行时。上下文管理器使用 token 估算器。工具运行时保存工具定义并调用相应的处理函数。为便于阅读，图中省略了中间返回路径、工具定义的传递和辅助模型调用。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
+  </defs>
+  <rect width="760" height="480" rx="16" fill="#fafbfd"/>
+  <g font-family="Arial, Helvetica, 'Noto Sans CJK SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" fill="#243247" text-anchor="middle">
+    <rect x="280" y="30" width="200" height="62" rx="8" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+    <text x="380" y="58" font-size="17">上下文管理器</text>
+    <text x="380" y="78" font-size="12">筛选 · 压缩</text>
+    <rect x="555" y="30" width="180" height="62" rx="8" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="645" y="58" font-size="17">token 估算器</text>
+    <text x="645" y="78" font-size="12">本地估算</text>
+    <rect x="25" y="175" width="180" height="62" rx="8" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="115" y="203" font-size="17">LLM 客户端</text>
+    <text x="115" y="223" font-size="12">消息 · 用量</text>
+    <rect x="280" y="175" width="200" height="62" rx="8" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="380" y="203" font-size="17">Agent 循环</text>
+    <text x="380" y="223" font-size="12">预算 · 状态</text>
+    <rect x="555" y="175" width="180" height="62" rx="8" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
+    <text x="645" y="203" font-size="17">消息历史</text>
+    <text x="645" y="223" font-size="12">原始消息</text>
+    <rect x="25" y="300" width="180" height="62" rx="8" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+    <text x="115" y="328" font-size="17">工具定义</text>
+    <text x="115" y="348" font-size="12">工具契约 · 参数结构</text>
+    <rect x="280" y="300" width="200" height="62" rx="8" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+    <text x="380" y="328" font-size="17">工具运行时</text>
+    <text x="380" y="348" font-size="12">注册表 · 请求分发</text>
+    <rect x="280" y="410" width="200" height="55" rx="8" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+    <text x="380" y="434.5" font-size="17">工具处理函数</text>
+    <text x="380" y="454.5" font-size="12">参数校验 · 业务逻辑</text>
+    <g stroke="#64748b" stroke-width="1.7" fill="none" marker-end="url(#arrow)">
+      <path d="M480 61H554"/>
+      <path d="M345 175V93"/>
+      <path d="M415 92V174"/>
+      <path d="M280 191H206"/>
+      <path d="M205 221H279"/>
+      <path d="M480 206H554"/>
+      <path d="M380 237V299"/>
+      <path d="M280 331H206"/>
+      <path d="M380 362V409"/>
+    </g>
+    <g font-size="11" fill="#475569">
+      <text x="517" y="51">估算</text>
+      <text x="335" y="128" text-anchor="end">构建</text>
+      <text x="425" y="124" text-anchor="start">选出的</text>
+      <text x="425" y="139" text-anchor="start">上下文</text>
+      <text x="242" y="183">请求</text>
+      <text x="242" y="236">回复</text>
+      <text x="517" y="196">追加</text>
+      <text x="390" y="272" text-anchor="start">工具调用</text>
+      <text x="242" y="321">工具定义</text>
+      <text x="390" y="390" text-anchor="start">执行</text>
+    </g>
+  </g>
+</svg>

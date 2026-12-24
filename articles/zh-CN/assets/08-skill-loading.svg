@@ -1,0 +1,56 @@
+<svg xml:lang="zh-CN" xmlns="http://www.w3.org/2000/svg" width="1200" height="370" viewBox="0 0 1200 370" role="img" aria-labelledby="title desc">
+  <title id="title">发现技能，按需加载</title>
+  <desc id="desc">进程内的技能目录包含名称、描述和完整正文。首次调用模型之前，只有名称和描述会追加到临时系统消息。LLM 可以提出调用 load_skill。工具运行时检查权限后，完整正文会作为普通工具返回结果写入消息历史。后续请求中，模型能否看到这段正文取决于上下文筛选的结果。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
+  </defs>
+  <rect width="1200" height="370" rx="16" fill="#fafbfd"/>
+  <g font-family="Arial, Helvetica, 'Noto Sans CJK SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" fill="#243247" text-anchor="middle" font-size="16">
+    <rect x="20" y="20" width="570" height="330" rx="12" fill="none" stroke="#9aa5b5" stroke-dasharray="6 5"/>
+    <text x="40" y="49" font-size="18" text-anchor="start">发现技能</text>
+    <rect x="40" y="76" width="210" height="234" rx="8" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+    <text x="145" y="101">技能目录</text>
+    <text x="145" y="120" font-size="13" fill="#475569">本地快照</text>
+    <rect x="55" y="158" width="180" height="72" rx="6" fill="#fff" stroke="#c19a56"/>
+    <text x="145" y="188" font-size="14">名称</text>
+    <text x="145" y="208" font-size="14">描述</text>
+    <rect x="55" y="241" width="180" height="53" rx="6" fill="#f0f2f5" stroke="#9aa5b5"/>
+    <text x="145" y="263" font-size="14">完整正文</text>
+    <text x="145" y="281" font-size="12" fill="#475569">尚未发送</text>
+
+    <rect x="323" y="76" width="247" height="234" rx="8" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="446.5" y="101">临时请求</text>
+    <rect x="338" y="113" width="217" height="131" rx="6" fill="#fff" stroke="#7295c6"/>
+    <text x="350" y="133" font-size="12" text-anchor="start" fill="#475569">[0] role: system</text>
+    <text x="350" y="153" font-size="13" text-anchor="start">原始系统提示词</text>
+    <rect x="350" y="164" width="193" height="61" rx="5" fill="#fff0dc" stroke="#c19a56"/>
+    <text x="446.5" y="183" font-size="13">可用技能</text>
+    <text x="446.5" y="202" font-size="12">名称和描述</text>
+    <text x="350" y="238" font-size="11.5" text-anchor="start" fill="#475569">只在相关时使用</text>
+    <rect x="338" y="254" width="217" height="39" rx="6" fill="#fff" stroke="#7295c6"/>
+    <text x="350" y="278" font-size="13" text-anchor="start">[1] role: user</text>
+    <path d="M235 194H348" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <text x="286" y="181" font-size="12" fill="#475569">元数据</text>
+
+    <rect x="610" y="20" width="570" height="330" rx="12" fill="none" stroke="#9aa5b5" stroke-dasharray="6 5"/>
+    <text x="630" y="49" font-size="18" text-anchor="start">按需加载</text>
+    <rect x="635" y="76" width="212" height="77" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="741" y="106">LLM</text>
+    <text x="741" y="128" font-size="13">选择相关技能</text>
+    <rect x="943" y="76" width="212" height="77" rx="7" fill="#e3f3eb" stroke="#5a9a7c" stroke-width="1.5"/>
+    <text x="1049" y="106">load_skill(name)</text>
+    <text x="1049" y="128" font-size="13">工具运行时检查权限</text>
+    <path d="M847 114H941" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <text x="894" y="103" font-size="12" fill="#475569">工具调用</text>
+    <rect x="943" y="233" width="212" height="77" rx="7" fill="#fff0dc" stroke="#c19a56" stroke-width="1.5"/>
+    <text x="1049" y="263">工具返回结果</text>
+    <text x="1049" y="285" font-size="13">完整的技能正文</text>
+    <path d="M1049 153V231" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <text x="1062" y="197" font-size="12" text-anchor="start" fill="#475569">返回</text>
+    <rect x="635" y="233" width="212" height="77" rx="7" fill="#e5eefc" stroke="#7295c6" stroke-width="1.5"/>
+    <text x="741" y="263">下一次模型请求</text>
+    <text x="741" y="285" font-size="13">继续 Agent 循环</text>
+    <path d="M943 271H849" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <text x="895" y="260" font-size="12" fill="#475569">消息历史</text>
+  </g>
+</svg>

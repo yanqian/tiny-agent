@@ -1,5 +1,7 @@
 # Designing a Tiny Agent from Scratch — Part 5: Permission & Security
 
+English · [简体中文](zh-CN/05-permission-security.md)
+
 In [Part 4](04-steering-interruptions.md), we allowed users to steer an agent while it was running. A new instruction could stop the remaining tool calls in the current batch.
 
 But what if the model requests the same tool again?
