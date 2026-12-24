@@ -1,5 +1,7 @@
 # Part 5 — Permission & Security
 
+[简体中文](../zh-CN/specs/005-permission-security.md)
+
 Status: Phase 5A–5F implemented and validated; eleven feature experiment traces, deterministic adversarial tests, author review, final local regression and default smoke test completed. Published as [v0.5.0](https://github.com/yanqian/tiny-agent/tree/v0.5.0) on 2026-12-14.
 
 - The model proposes a tool call; Runtime authorizes it before invoking its registered handler.

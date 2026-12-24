@@ -1,6 +1,6 @@
 # 从零设计 Tiny Agent · 第 10 章：可靠性与可观测性
 
-[English](../10-reliability-observability.md) · [中文目录](README.md) · [本章代码 v0.10.0](https://github.com/yanqian/tiny-agent/tree/v0.10.0)
+[English](../10-reliability-observability.md) · [中文目录](README.md) · [配套资料](../../docs/zh-CN/README.md) · [本章代码 v0.10.0](https://github.com/yanqian/tiny-agent/tree/v0.10.0)
 
 [第 9 章](09-subagents-delegation.md)里有一次调查，子 Agent 已经查到了正确的指标，父 Agent 又查了一遍，还把指标名写错了。那次查询失败了，最后交出来的报告却是对的。
 
@@ -170,7 +170,7 @@ Trace 能帮我们看见故障发生在哪里。要确认程序在那个位置�
 
 如果只统计“完成了多少次运行”，这些差别就消失了。但这里也只有几次历史实验。一次复测少用了一次模型调用，还不足以证明改动普遍能提高效率。调用少，也未必回答得好。
 
-[离线评估报告](../../docs/research/10-reliability-observability.md#10c-evaluate-the-task-not-only-the-run)保留了通过和部分通过的案例、判断依据，以及哪些指标缺少数据。我们没有把它们合成一个总体成功率，也没有为打分额外发起付费请求。
+[离线评估报告](../../docs/zh-CN/research/10-reliability-observability.md#10c--怎样判断用户交代的任务有没有做好)保留了通过和部分通过的案例、判断依据，以及哪些指标缺少数据。我们没有把它们合成一个总体成功率，也没有为打分额外发起付费请求。
 
 ## 6. 回看整个架构
 
@@ -186,7 +186,7 @@ Tiny Agent 距离生产系统还有很长的路。分布式执行、通用的外
 
 ---
 
-[执行跟踪的埋点](../../internal/agent/trace.go) · [Trace 写入器](../../internal/trace/trace.go) · [可靠性测试](../../internal/checkpoint/reliability_test.go) · [动手实验](../../workshops/10-reliability-observability.md) · [研究笔记](../../docs/research/10-reliability-observability.md) · [行为规格](../../docs/specs/010-reliability-observability.md) · [设计决策](../../docs/decisions/010-reliability-observability.md)
+[执行跟踪的埋点](../../internal/agent/trace.go) · [Trace 写入器](../../internal/trace/trace.go) · [可靠性测试](../../internal/checkpoint/reliability_test.go) · [动手实验](../../workshops/zh-CN/10-reliability-observability.md) · [研究笔记](../../docs/zh-CN/research/10-reliability-observability.md) · [行为规格](../../docs/zh-CN/specs/010-reliability-observability.md) · [设计决策](../../docs/zh-CN/decisions/010-reliability-observability.md)
 
 ---
 

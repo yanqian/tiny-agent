@@ -1,5 +1,7 @@
 # Tiny Agent — Project Context Handoff
 
+[简体中文](zh-CN/handoff.md)
+
 交接日期：2026-12-01。来源：用户提供的 ChatGPT 会话交接信息，按主题保留内容并统一排版。这里记录讨论背景；其中关于外部项目的描述仍需官方文档与源码验证，设计倾向不等于已经采纳的架构决策。
 
 ## 1. Project Vision

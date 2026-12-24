@@ -1,5 +1,7 @@
 # Part 6 — Observed execution records
 
+[简体中文](../../../zh-CN/research/examples/part-6/README.md)
+
 These are the original JSON file contents from the author's local synthetic Tiny Agent experiments, supplied on 2026-12-18 (Singapore time). The files were reviewed individually for credentials, private information, and real business data; none was found. Call IDs, Run IDs, and idempotency keys belong only to these demo operations. The files were copied without changing their JSON bytes or original base filenames. The live `.tiny-agent/` directory remains ignored by Git.
 
 ## Sessions

@@ -1,5 +1,7 @@
 # Workshop 09 — Subagents & Delegation
 
+[简体中文](zh-CN/09-subagents-delegation.md)
+
 Companion to [Part 9](../articles/09-subagents-delegation.md). Delegate a read-only investigation, then run two independent tasks concurrently. Use synthetic information only.
 
 ## 1. Setup

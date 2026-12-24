@@ -1,5 +1,7 @@
 # Memory Lifecycle — 讨论笔记
 
+[简体中文](../zh-CN/research/07-memory-lifecycle.md)
+
 来源：[用户交接记录](../handoff.md)，整理日期：2026-12-01。状态：讨论整理，未完成外部源码验证，未作为已采纳决策。
 
 讨论区分 Working（当前任务）、Episodic（历史经历）、Semantic（长期知识和偏好）与 Procedural（Skills/方法）Memory。这是一种分析方式，不能据此断言各框架都采用相同分类。

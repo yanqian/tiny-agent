@@ -1,5 +1,7 @@
 # 007 — Start with tool-driven Memory
 
+[简体中文](../zh-CN/decisions/007-memory-lifecycle.md)
+
 Status: starting direction confirmed; three 7A live experiments passed on 2026-12-19. Final local deterministic regression confirmed on 2026-12-21; PR and merged-main CI passed; v0.7.0 is published.
 
 Question: How can an Agent reuse durable information without continuing the same Session or loading all historical conversations?

@@ -1,5 +1,7 @@
 # Part 4 — Steering & Interruptions
 
+[简体中文](../zh-CN/specs/004-steering-interruptions.md)
+
 Status: 4A–4D author-reported local tests and race detector passed; interactive CLI implemented; PR CI and three author-supplied live demonstrations passed their behavioral objectives; three additional steering-with-compaction traces recorded, including an observed budget-conflict failure path. Article and diagrams approved by the author; final default smoke and local race regression passed. Published as [v0.4.0](https://github.com/yanqian/tiny-agent/tree/v0.4.0).
 
 - A single-run SteeringQueue accepts nonblank user messages concurrently and drains FIFO at safe points. Only Agent.Run mutates history.

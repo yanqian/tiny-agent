@@ -1,5 +1,7 @@
 # Workshop 03 — Context Management
 
+[简体中文](zh-CN/03-context-management.md)
+
 Companion to [Part 3](../articles/03-context-management.md). Three live tasks demonstrate the trade-off; results can vary.
 
 ## 1. Setup and deterministic tests

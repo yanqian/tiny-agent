@@ -1,5 +1,7 @@
 # Workshop 07 — Memory Lifecycle
 
+[简体中文](zh-CN/07-memory-lifecycle.md)
+
 Companion to [Part 7](../articles/07-memory-lifecycle.md). Save a reusable preference in one Session and recall it in a new Session. Update, no-op and deletion exercises are optional. Use synthetic information only.
 
 ## 1. Setup

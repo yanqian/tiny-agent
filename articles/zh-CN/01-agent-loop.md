@@ -1,6 +1,6 @@
 # 从零设计 Tiny Agent · 第 1 章：Agent 循环
 
-[English](../01-agent-loop.md) · [中文目录](README.md) · [本章代码 v0.1.0](https://github.com/yanqian/tiny-agent/tree/v0.1.0)
+[English](../01-agent-loop.md) · [中文目录](README.md) · [配套资料](../../docs/zh-CN/README.md) · [本章代码 v0.1.0](https://github.com/yanqian/tiny-agent/tree/v0.1.0)
 
 让一个 AI Agent 跑起来，比想象中容易。难的是让它可靠地完成任务，让用户能控制它，也给以后的扩展留出余地。
 
@@ -8,7 +8,7 @@
 
 这些问题，做系统设计时我们经常会遇到。所以这个系列先放下现成框架，从一小段 Go 程序写起。遇到具体问题，再看看需要加什么组件。
 
-想边读边动手，可以打开[第 1 章配套实验](../../workshops/01-agent-loop.md)。里面有环境配置、单元测试、真实模型调用和常见问题的排查方法。
+想边读边动手，可以打开[第 1 章配套实验](../../workshops/zh-CN/01-agent-loop.md)。里面有环境配置、单元测试、真实模型调用和常见问题的排查方法。
 
 > 第 6 节记录了我在本地调用真实模型 API 的两次实验。故障数据是模拟的。本章的 Go 代码已在本地通过验证。
 
@@ -342,7 +342,7 @@ step 3: tool calls=0
 | 是否查到正确的指标值 | 否 | 是 |
 | 是否完成调查 | 否 | 是 |
 
-两种提示词各跑了一次。实验没有记录确切的模型标识和采样参数。仅凭这两条记录，无法估计成功率，也无法保证换过提示词就一定能成功。想在自己的环境里重跑并记录结果，可以参考[配套实验](../../workshops/01-agent-loop.md)。
+两种提示词各跑了一次。实验没有记录确切的模型标识和采样参数。仅凭这两条记录，无法估计成功率，也无法保证换过提示词就一定能成功。想在自己的环境里重跑并记录结果，可以参考[配套实验](../../workshops/zh-CN/01-agent-loop.md)。
 
 实验 B 让我们看到了反馈循环是怎么起作用的。模型先拿到工具结果，再根据结果决定下一步。实验 A 则提醒我们，模型交出一份符合协议的最终回答，任务仍然可能没做完。
 
@@ -453,9 +453,9 @@ go vet ./...
 
 ## 参考资料与延伸阅读
 
-- [第 1 章配套实验](../../workshops/01-agent-loop.md)
+- [第 1 章配套实验](../../workshops/zh-CN/01-agent-loop.md)
 - [Agent 循环实现](../../internal/agent/agent.go)
-- [第 1 阶段行为规格](../../docs/specs/001-agent-loop.md)
+- [第 1 阶段行为规格](../../docs/zh-CN/specs/001-agent-loop.md)
 - [OpenAI 函数调用指南](https://platform.openai.com/docs/guides/function-calling)
 - [Go 的 context 包](https://pkg.go.dev/context)
 - [本章的中文研究初稿](../../docs/research/01-agent-loop-draft-zh.md)

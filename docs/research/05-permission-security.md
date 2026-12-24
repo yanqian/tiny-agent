@@ -1,5 +1,7 @@
 # Permission & Security — 讨论笔记
 
+[简体中文](../zh-CN/research/05-permission-security.md)
+
 来源：[用户交接记录](../handoff.md)，整理日期：2026-12-01。状态：讨论整理，未完成外部源码验证，未作为已采纳决策。
 
 讨论原则：LLM 不应成为最终权限决策者。候选流程在 Tool Call 与 Tool Executor 之间加入 PermissionManager，返回 ALLOW / ASK / DENY；策略考虑 Subject、Action、Resource、Scope、Arguments 与 Task Context。

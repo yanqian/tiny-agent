@@ -1,5 +1,7 @@
 # Part 10 — Reliability & Observability
 
+[简体中文](../zh-CN/research/10-reliability-observability.md)
+
 ## 10A: Observe actual execution
 
 Part 9's delegation experiment showed two independent child loops and six model calls, but the human-readable logs required manual counting. Part 3 also observed that a printed model-step message does not necessarily mean a request was sent. A checkpoint records a recovery boundary, not all observed operations.

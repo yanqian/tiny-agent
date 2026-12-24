@@ -1,5 +1,7 @@
 # Part 2 — Detailed experiment narrative (archive)
 
+[简体中文](../zh-CN/research/02-tool-system-experiments.md)
+
 > Part 2 release candidate. Includes 32 observed live tasks. Final default configuration and target-toolchain checks are pending release validation.
 
 In [Part 1](../../articles/01-agent-loop.md), we built a tiny agent loop. It worked: the model requested tools, the harness executed them, and observations returned to the model. Yet one of our investigations failed because the model used an incident ID as a metric name.

@@ -1,5 +1,7 @@
 # 010 — Reliability & Observability
 
+[简体中文](../zh-CN/specs/010-reliability-observability.md)
+
 ## 10A: Structured execution trace
 
 - The CLI accepts optional `-trace PATH`. The parent directory must exist, and the file must not exist. Open with exclusive creation and mode 0600; startup failure stops execution before any model call. Without the flag, retain the existing behavior.

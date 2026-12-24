@@ -1,6 +1,6 @@
 # 从零设计 Tiny Agent · 第 3 章：上下文管理
 
-[English](../03-context-management.md) · [中文目录](README.md) · [本章代码 v0.3.0](https://github.com/yanqian/tiny-agent/tree/v0.3.0)
+[English](../03-context-management.md) · [中文目录](README.md) · [配套资料](../../docs/zh-CN/README.md) · [本章代码 v0.3.0](https://github.com/yanqian/tiny-agent/tree/v0.3.0)
 
 在[第 2 章](02-tool-system.md)里，我们把工具的定义和执行分开了。模型每次回复、工具每次返回结果，我们都把它们追加到消息历史里。下一次调用模型时，再把整段历史一起发过去。
 
@@ -39,7 +39,7 @@ API 要等推理结束后才会返回实际用量。负责组织模型调用和�
 
 一开始，我们把消息和工具定义序列化成 JSON，再数 token。小规模实验中，这个估法偏差较大。后来改成逐字段计数，估算时跳过关联工具调用和返回结果的 ID，数字就更接近实际值了。发给模型的请求里仍然保留原来的 ID。
 
-以同一份包含三次调用的记录为例。按 JSON 估算是 1,133 个 token，逐字段估算并跳过 ID 是 885 个，API 报告的实际用量是 809 个。单凭这组数字，推断不出服务商如何编码 ID，也不能保证我们的估算每次都会偏高。完整对比见[研究笔记](../../docs/research/03-context-management.md)。
+以同一份包含三次调用的记录为例。按 JSON 估算是 1,133 个 token，逐字段估算并跳过 ID 是 885 个，API 报告的实际用量是 809 个。单凭这组数字，推断不出服务商如何编码 ID，也不能保证我们的估算每次都会偏高。完整对比见[研究笔记](../../docs/zh-CN/research/03-context-management.md)。
 
 我们只提供一个可配置的输入预算，按估算值执行。这样既不用还原服务商的计量方式，也不用持续记录用量来校准估算器。设置预算时，调用方要给估算误差和模型输出留出空间。
 
@@ -117,7 +117,7 @@ type CompactionState struct {
 
 第一次摘要保留了故障影响、受影响人数未知这一点，以及指标名称。最新的原始工具结果里也有指标数值。写报告需要的证据已经齐了，模型却又调用了一次 `read_incident`。后面几次摘要逐渐丢掉了最初对故障影响的描述，最后给出的答案也缺了这部分内容。
 
-这次实验暴露出两个问题。一个是摘要能否保住事实，另一个是模型读完摘要后，能否判断任务做到了哪一步、接下来该做什么。即使事实都在，模型也可能重复已经做过的工作。显式记录执行状态或许能帮上忙，我们留到后面的章节再讨论。[研究笔记](../../docs/research/03-context-management.md#compaction-fidelity-and-continuation--follow-up-analysis-2026-12-03)里记录了具体依据和仍待验证的问题。
+这次实验暴露出两个问题。一个是摘要能否保住事实，另一个是模型读完摘要后，能否判断任务做到了哪一步、接下来该做什么。即使事实都在，模型也可能重复已经做过的工作。显式记录执行状态或许能帮上忙，我们留到后面的章节再讨论。[研究笔记](../../docs/zh-CN/research/03-context-management.md#摘要压缩能否保住事实接着完成任务2026-12-03-复盘)里记录了具体依据和仍待验证的问题。
 
 ## 5. 到底省了多少？
 
@@ -164,7 +164,7 @@ Tiny Agent 默认发送完整历史。滑动窗口和摘要压缩都需要手动
 
 ---
 
-[上下文管理器](../../internal/contextmanager/) · [Agent 循环](../../internal/agent/agent.go) · [动手实验](../../workshops/03-context-management.md) · [研究笔记](../../docs/research/03-context-management.md) · [行为规格](../../docs/specs/003-context-management.md)
+[上下文管理器](../../internal/contextmanager/) · [Agent 循环](../../internal/agent/agent.go) · [动手实验](../../workshops/zh-CN/03-context-management.md) · [研究笔记](../../docs/zh-CN/research/03-context-management.md) · [行为规格](../../docs/zh-CN/specs/003-context-management.md)
 
 ---
 

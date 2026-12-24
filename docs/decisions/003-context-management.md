@@ -1,5 +1,7 @@
 # 003 — Context management boundaries
 
+[简体中文](../zh-CN/decisions/003-context-management.md)
+
 Status: adopted for Part 3; published in v0.3.0; final default smoke test, PR CI and main CI passed.
 
 Keep original in-memory history separate from the selected context. Preserve complete tool-call batches and their correlated results. Pin system and user messages, retain tool definitions, and use a configurable estimated input budget. Use field counting without correlation IDs for the estimate only; keep all IDs in requests. Actual Usage is observation only; reject usage-calibration state as unnecessary complexity.

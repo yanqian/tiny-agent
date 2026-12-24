@@ -1,5 +1,7 @@
 # Part 8 — Skills & Learning
 
+[简体中文](../zh-CN/research/08-skills-learning.md)
+
 2026-12-22: initial discussion, selected design and implementation preparation.
 
 ## Question and direction

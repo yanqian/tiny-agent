@@ -1,5 +1,7 @@
 # Experiment: Improve generated skill quality
 
+[简体中文](../zh-CN/research/skill-generation-quality.md)
+
 Exploratory follow-up after v0.10.0. The template alone still led to an unnecessary lookup. In a [later trial with three run summaries](#learning-from-three-run-summaries), the model generated conditional instructions. On a new task, it identified three users both with and without loading those instructions.
 
 ## Problem

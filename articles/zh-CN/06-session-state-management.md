@@ -1,6 +1,6 @@
 # 从零设计 Tiny Agent · 第 6 章：会话与状态管理
 
-[English](../06-session-state-management.md) · [中文目录](README.md) · [本章代码 v0.6.0](https://github.com/yanqian/tiny-agent/tree/v0.6.0)
+[English](../06-session-state-management.md) · [中文目录](README.md) · [配套资料](../../docs/zh-CN/README.md) · [本章代码 v0.6.0](https://github.com/yanqian/tiny-agent/tree/v0.6.0)
 
 [第 5 章](05-permission-security.md)里，我们把提议和执行分开了。模型提出下一步要做什么，负责控制 Agent 执行的那层程序（Harness）决定是否允许。
 
@@ -227,9 +227,9 @@ go run ./cmd/tiny-agent -resume "$RUN_ID" -extra-steps 2 -debug
 - **并发由调用方控制。** 恢复需要手动发起。先确认原进程已经停止，也没有其他进程在写同一份状态。
 - **两边分开保存。** Agent 保存执行状态，外部服务保存业务结果。遇到结果不明、又无法安全重试的操作，程序会停下来，交给人处理。
 
-具体支持哪些执行阶段、关联会话时有哪些限制，见[行为规格](../../docs/specs/006-session-state-management.md)。
+具体支持哪些执行阶段、关联会话时有哪些限制，见[行为规格](../../docs/zh-CN/specs/006-session-state-management.md)。
 
-在这些模拟场景中，我们通过实际运行验证了跨进程延续会话、恢复部分中断的任务，以及用幂等键恢复工单操作。换一个外部服务或换一种崩溃时机，数据能否保持一致，还要看具体实现。最后，我们在本地跑了回归检查，还用默认配置发起真实请求做了冒烟测试，都通过了，详情见[研究笔记](../../docs/research/06-session-state-management.md)。
+在这些模拟场景中，我们通过实际运行验证了跨进程延续会话、恢复部分中断的任务，以及用幂等键恢复工单操作。换一个外部服务或换一种崩溃时机，数据能否保持一致，还要看具体实现。最后，我们在本地跑了回归检查，还用默认配置发起真实请求做了冒烟测试，都通过了，详情见[研究笔记](../../docs/zh-CN/research/06-session-state-management.md)。
 
 能保存对话之后，又有了一个问题。Agent 做过的事情越来越多，难道要永远记住所有内容吗？哪些信息值得留下，哪些应该忘掉？
 
@@ -237,7 +237,7 @@ go run ./cmd/tiny-agent -resume "$RUN_ID" -extra-steps 2 -debug
 
 ---
 
-[会话](../../internal/session/session.go) · [运行状态](../../internal/agent/state.go) · [检查点存储](../../internal/checkpoint/store.go) · [恢复逻辑](../../internal/agent/resume.go) · [工单示例](../../internal/tool/ticket.go) · [动手实验](../../workshops/06-session-state-management.md) · [实验记录样本](../../docs/research/examples/part-6/README.md) · [研究笔记](../../docs/research/06-session-state-management.md) · [行为规格](../../docs/specs/006-session-state-management.md) · [设计决策](../../docs/decisions/006-session-state-management.md)
+[会话](../../internal/session/session.go) · [运行状态](../../internal/agent/state.go) · [检查点存储](../../internal/checkpoint/store.go) · [恢复逻辑](../../internal/agent/resume.go) · [工单示例](../../internal/tool/ticket.go) · [动手实验](../../workshops/zh-CN/06-session-state-management.md) · [实验记录样本](../../docs/zh-CN/research/examples/part-6/README.md) · [研究笔记](../../docs/zh-CN/research/06-session-state-management.md) · [行为规格](../../docs/zh-CN/specs/006-session-state-management.md) · [设计决策](../../docs/zh-CN/decisions/006-session-state-management.md)
 
 ---
 

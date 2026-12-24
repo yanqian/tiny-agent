@@ -1,5 +1,7 @@
 # Tool System — Research notes
 
+[简体中文](../zh-CN/research/02-tool-system.md)
+
 ## Starting point
 
 Part 1 observed a real failure: the model proposed read_incident("demo-42") and read_metric("demo-42") in the same response. The second argument satisfied the JSON schema but was not a valid metric name. Serial execution did not resolve the data dependency. The model subsequently saw checkout_errors and the error observation but did not retry. A more explicit user prompt produced a successful three-invocation run.

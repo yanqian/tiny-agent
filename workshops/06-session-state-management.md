@@ -1,5 +1,7 @@
 # Workshop 06 — Session & State Management
 
+[简体中文](zh-CN/06-session-state-management.md)
+
 Companion to [Part 6](../articles/06-session-state-management.md). Start with session continuity and budget recovery, then optionally reproduce an interrupted read and the two external side-effect windows. All data and tool effects are synthetic.
 
 ## 1. Setup

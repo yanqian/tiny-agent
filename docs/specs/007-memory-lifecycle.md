@@ -1,5 +1,7 @@
 # Part 7A — Memory Persistence
 
+[简体中文](../zh-CN/specs/007-memory-lifecycle.md)
+
 Status: implemented; all three 7A live experiments passed on 2026-12-19. Final local deterministic regression and formatting checks passed on 2026-12-21; PR and merged-main CI passed on 2026-12-21. See [observed results](../research/07-memory-lifecycle.md#observed-live-experiments-2026-12-19).
 
 ## Scope

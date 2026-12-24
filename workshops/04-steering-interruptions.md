@@ -1,5 +1,7 @@
 # Workshop 04 — Steering & Interruptions
 
+[简体中文](zh-CN/04-steering-interruptions.md)
+
 Companion to [Part 4](../articles/04-steering-interruptions.md). Use the synthetic demo tools; no real external changes are involved.
 
 ## 1. Setup

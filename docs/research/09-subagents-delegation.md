@@ -1,5 +1,7 @@
 # Part 9 — Subagents & Delegation
 
+[简体中文](../zh-CN/research/09-subagents-delegation.md)
+
 ## Question
 
 Single Agent Loop can already coordinate multiple tools. A subagent adds an independent history and execution boundary for a delegated subtask; concurrency is a separate concern. This does not inherently reduce total calls, latency or errors.

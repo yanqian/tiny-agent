@@ -10,7 +10,7 @@
 
 A hands-on exploration of how AI agent harnesses work, built from scratch in Go, one engineering problem at a time.
 
-[简体中文 · 全十章](articles/zh-CN/README.md)
+[简体中文](README.zh-CN.md) · [中文全十章](articles/zh-CN/README.md)
 
 ## What is Tiny Agent?
 

@@ -1,6 +1,6 @@
 # 从零设计 Tiny Agent · 第 4 章：运行中如何引导和中断 Agent
 
-[English](../04-steering-interruptions.md) · [中文目录](README.md) · [本章代码 v0.4.0](https://github.com/yanqian/tiny-agent/tree/v0.4.0)
+[English](../04-steering-interruptions.md) · [中文目录](README.md) · [配套资料](../../docs/zh-CN/README.md) · [本章代码 v0.4.0](https://github.com/yanqian/tiny-agent/tree/v0.4.0)
 
 在[第 3 章](03-context-management.md)里，我们把原始消息历史和发给模型的上下文分开了。Agent 已经能应对不断增长的历史，用户却仍然只能在它开始工作之前提要求。
 
@@ -85,9 +85,9 @@ for i, message := range history {
 
 如果这些必须保留的内容已经装不下，Agent 就明确报错，避免用户毫不知情地丢掉指令。代价是，运行得越久，光是固定要带上的内容就可能越来越多。怎么合并指令、怎么解决指令冲突，我们留待以后研究。指令保留在上下文里，模型也未必会照办。
 
-我们开启压缩，分别用 450 和 355 个 token 的估算预算做了两次实验。两次都保留了新指令，模型也都用中文回答，区分了失败的请求次数和受影响的用户人数。预算为 450 时没有触发压缩，到 355 时才实际生成了摘要。这次回答漏掉了一些故障细节。**保住了指令，仍然可能丢掉事实，任务也未必能完整做完。** 具体估算值和实际用量见[实验对比](../../docs/research/04-steering-interruptions.md#steering-with-compaction)。
+我们开启压缩，分别用 450 和 355 个 token 的估算预算做了两次实验。两次都保留了新指令，模型也都用中文回答，区分了失败的请求次数和受影响的用户人数。预算为 450 时没有触发压缩，到 355 时才实际生成了摘要。这次回答漏掉了一些故障细节。**保住了指令，仍然可能丢掉事实，任务也未必能完整做完。** 具体估算值和实际用量见[实验对比](../../docs/zh-CN/research/04-steering-interruptions.md#指令引导与摘要压缩同时开启)。
 
-还有一次，新指令恰好在模型生成摘要时到达。压缩后的上下文估计要用 322 个 token，离 325 个的上限只剩 3 个。加上新指令，就超了。Agent 重新构建上下文，在主推理开始前报出了预算错误。这样既保留了新指令，也避免把已经过时的上下文发给模型。刚刚还放得下的上下文，一条新消息就可能让它超出预算。详见[这次失败的执行记录](../../docs/research/04-steering-interruptions.md#steering-arriving-during-compaction)。
+还有一次，新指令恰好在模型生成摘要时到达。压缩后的上下文估计要用 322 个 token，离 325 个的上限只剩 3 个。加上新指令，就超了。Agent 重新构建上下文，在主推理开始前报出了预算错误。这样既保留了新指令，也避免把已经过时的上下文发给模型。刚刚还放得下的上下文，一条新消息就可能让它超出预算。详见[这次失败的执行记录](../../docs/zh-CN/research/04-steering-interruptions.md#压缩过程中收到插队指令)。
 
 ## 4. 一次运行可以有多个任务
 
@@ -135,7 +135,7 @@ Agent 循环仍然负责协调执行。可选的交互式命令行可以向两�
 
 ---
 
-[Agent 循环](../../internal/agent/agent.go) · [指令引导](../../internal/agent/steering.go) · [后续任务](../../internal/agent/followup.go) · [动手实验](../../workshops/04-steering-interruptions.md) · [研究笔记](../../docs/research/04-steering-interruptions.md) · [行为规格](../../docs/specs/004-steering-interruptions.md)
+[Agent 循环](../../internal/agent/agent.go) · [指令引导](../../internal/agent/steering.go) · [后续任务](../../internal/agent/followup.go) · [动手实验](../../workshops/zh-CN/04-steering-interruptions.md) · [研究笔记](../../docs/zh-CN/research/04-steering-interruptions.md) · [行为规格](../../docs/zh-CN/specs/004-steering-interruptions.md)
 
 ---
 

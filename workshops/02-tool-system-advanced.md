@@ -1,5 +1,7 @@
 # Workshop 02 — Advanced Experiments
 
+[简体中文](zh-CN/02-tool-system-advanced.md)
+
 Companion to [Part 2](../articles/02-tool-system.md). This workshop reproduces the four exploratory comparisons and the final release-candidate smoke test.
 
 ## 0. Setup

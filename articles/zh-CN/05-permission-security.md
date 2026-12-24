@@ -1,6 +1,6 @@
 # 从零设计 Tiny Agent · 第 5 章：权限与安全
 
-[English](../05-permission-security.md) · [中文目录](README.md) · [本章代码 v0.5.0](https://github.com/yanqian/tiny-agent/tree/v0.5.0)
+[English](../05-permission-security.md) · [中文目录](README.md) · [配套资料](../../docs/zh-CN/README.md) · [本章代码 v0.5.0](https://github.com/yanqian/tiny-agent/tree/v0.5.0)
 
 [第 4 章](04-steering-interruptions.md)里，我们让用户在 Agent 运行时也能补充指令。新指令到来后，Agent 可以跳过当前这批还没执行的工具调用。
 
@@ -182,7 +182,7 @@ Agent 循环仍然负责对话和任务流程。工具运行时在执行工具�
 
 ---
 
-[工具运行时](../../internal/tool/runtime.go) · [权限策略](../../internal/permission/policy.go) · [授权记录](../../internal/permission/grant.go) · [安全测试](../../internal/agent/security_test.go) · [动手实验](../../workshops/05-permission-security.md) · [研究笔记](../../docs/research/05-permission-security.md) · [行为规格](../../docs/specs/005-permission-security.md)
+[工具运行时](../../internal/tool/runtime.go) · [权限策略](../../internal/permission/policy.go) · [授权记录](../../internal/permission/grant.go) · [安全测试](../../internal/agent/security_test.go) · [动手实验](../../workshops/zh-CN/05-permission-security.md) · [研究笔记](../../docs/zh-CN/research/05-permission-security.md) · [行为规格](../../docs/zh-CN/specs/005-permission-security.md)
 
 ---
 

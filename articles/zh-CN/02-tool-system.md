@@ -1,6 +1,6 @@
 # 从零设计 Tiny Agent · 第 2 章：工具系统
 
-[English](../02-tool-system.md) · [中文目录](README.md) · [本章代码 v0.2.0](https://github.com/yanqian/tiny-agent/tree/v0.2.0)
+[English](../02-tool-system.md) · [中文目录](README.md) · [配套资料](../../docs/zh-CN/README.md) · [本章代码 v0.2.0](https://github.com/yanqian/tiny-agent/tree/v0.2.0)
 
 在[上一章](01-agent-loop.md)里，我们写出了一个最小的 Agent 循环。模型提出要调用哪个工具，负责组织执行的程序（Harness）就去调用它，再把结果交回模型。模型看到结果，再决定下一步。
 
@@ -221,7 +221,7 @@ Agent 循环把它们串在一起。先从运行时取出工具定义，放进�
 
 CLI 默认使用补充过的工具说明和结构化错误。想做对照，也可以切回原来的版本。我们还保留了两个实验开关，一个给模型提供出错后如何恢复的提示，另一个限制模型每条回复最多请求一个工具。理解基本的工具系统，暂时用不到这两个开关。无论怎样设置，处理函数都按顺序执行。
 
-这个版本还没有依赖调度器、自动重试机制、权限管理器或任务完成校验器。[研究笔记](../../docs/research/02-tool-system.md)保留了全部 32 次探索性实验，记录了失败的尝试，也讨论了每条回复只允许一次工具调用和允许多次调用各有什么利弊。想亲手复现主要的对比，照着[配套实验](../../workshops/02-tool-system.md)跑两次真实任务就行。
+这个版本还没有依赖调度器、自动重试机制、权限管理器或任务完成校验器。[研究笔记](../../docs/zh-CN/research/02-tool-system.md)保留了全部 32 次探索性实验，记录了失败的尝试，也讨论了每条回复只允许一次工具调用和允许多次调用各有什么利弊。想亲手复现主要的对比，照着[配套实验](../../workshops/zh-CN/02-tool-system.md)跑两次真实任务就行。
 
 ## 6. 下一步
 
@@ -233,9 +233,9 @@ CLI 默认使用补充过的工具说明和结构化错误。想做对照，也�
 
 ---
 
-[工具包](../../internal/tool/) · [Agent 循环](../../internal/agent/agent.go) · [配套实验](../../workshops/02-tool-system.md) · [研究笔记](../../docs/research/02-tool-system.md)
+[工具包](../../internal/tool/) · [Agent 循环](../../internal/agent/agent.go) · [配套实验](../../workshops/zh-CN/02-tool-system.md) · [研究笔记](../../docs/zh-CN/research/02-tool-system.md)
 
-*验证范围和实验局限详见[本章规格说明](../../docs/specs/002-tool-system.md)。*
+*验证范围和实验局限详见[本章规格说明](../../docs/zh-CN/specs/002-tool-system.md)。*
 
 ---
 

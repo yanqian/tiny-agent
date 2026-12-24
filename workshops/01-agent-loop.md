@@ -1,5 +1,7 @@
 # Workshop 01 — Run and Explore the Agent Loop
 
+[简体中文](zh-CN/01-agent-loop.md)
+
 Companion to [Part 1: The Agent Loop](../articles/01-agent-loop.md).
 
 In this workshop you will run the Go implementation, observe how the model calls tools, reproduce an investigation, and explore its execution boundaries. You do not need to change any source code.

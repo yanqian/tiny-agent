@@ -1,5 +1,7 @@
 # 009 — Reuse the Agent Loop for a delegated task
 
+[简体中文](../zh-CN/decisions/009-subagents-delegation.md)
+
 Status: design accepted by the author on 2026-12-22. The initial synchronous trial had an extra failed lookup; the structured-evidence retest and bounded batch trial passed. The author confirmed local Go checks on the latest revision. PR and main CI passed; released as v0.9.0 on 2026-12-23.
 
 **Question:** how should an agent delegate work without expanding the execution engine?

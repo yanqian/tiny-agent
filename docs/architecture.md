@@ -1,5 +1,7 @@
 # 架构边界
 
+[简体中文](zh-CN/architecture.md)
+
 状态：Part 1、2 已发布 v0.1.0、v0.2.0；Part 3 Context Management 已发布 v0.3.0；Part 4 Steering & Interruptions 已发布 v0.4.0；Part 5 Permission & Security 已发布 v0.5.0；Part 6 Session & State Management 已发布 v0.6.0；Part 7 Memory Lifecycle 已发布 v0.7.0；Part 8 Skills & Learning 已发布 v0.8.0；Part 9 Subagents & Delegation 已发布 v0.9.0；Part 10 Reliability & Observability 已发布 v0.10.0。
 
 ![Part 10 已发布架构](../articles/assets/10-current-architecture.svg)

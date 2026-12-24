@@ -1,5 +1,7 @@
 # Part 6 — Session & State Management
 
+[简体中文](../zh-CN/research/06-session-state-management.md)
+
 ## Phase 6A: Conversation continuity
 
 Source: author-provided terminal output, 2026-12-17 (Singapore time), on branch

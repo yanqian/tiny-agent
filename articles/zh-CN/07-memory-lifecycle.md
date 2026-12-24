@@ -1,6 +1,6 @@
 # 从零设计 Tiny Agent · 第 7 章：记忆的生命周期
 
-[English](../07-memory-lifecycle.md) · [中文目录](README.md) · [本章代码 v0.7.0](https://github.com/yanqian/tiny-agent/tree/v0.7.0)
+[English](../07-memory-lifecycle.md) · [中文目录](README.md) · [配套资料](../../docs/zh-CN/README.md) · [本章代码 v0.7.0](https://github.com/yanqian/tiny-agent/tree/v0.7.0)
 
 [第 6 章](06-session-state-management.md)里，我们把对话和执行进度分别保存了下来。进程退出后，Agent 能接着上次的对话往下聊，也能从某些中断点继续执行。
 
@@ -64,7 +64,7 @@ save_memory(content, origin)
 
 还有个细节。用户说了“今后”，却没要求“记住”，模型仍然把来源标成了 `user_requested`。所以，**模型填的来源字段不能当作用户同意保存的凭据。**
 
-具体过程见[自主写入实验记录](../../docs/research/07-memory-lifecycle.md#phase-7b--autonomous-memory-exploratory-trials-2026-12-19)。
+具体过程见[自主写入实验记录](../../docs/zh-CN/research/07-memory-lifecycle.md#7b-阶段--探索自主写入记忆2026-12-19)。
 
 ## 3. 怎样把记忆放进上下文？
 
@@ -194,7 +194,7 @@ delete_memory(id)
 
 记忆需要显式启用。本地 JSON 文件假设只有一个写入者顺序写入。记忆工具一旦写入成功，后面即使整次运行失败，这次变更也会保留下来。它不随会话一起提交。两个修改记忆的工具都没有声明可以安全重试。目前也不保证跨进程一致性，无法验证记录来源是否可信，不支持自动过期或清除所有相关历史。
 
-我们在模拟场景中实际验证了跨会话复用、偏好更新、遗忘，以及输入完全相同时跳过写入。实验也暴露出模型自主判断何时写入还不够稳定，有时还会多调用一次模型。最终的本地格式检查、回归测试、竞态检测和 `go vet` 均已通过，详见[研究笔记](../../docs/research/07-memory-lifecycle.md)。
+我们在模拟场景中实际验证了跨会话复用、偏好更新、遗忘，以及输入完全相同时跳过写入。实验也暴露出模型自主判断何时写入还不够稳定，有时还会多调用一次模型。最终的本地格式检查、回归测试、竞态检测和 `go vet` 均已通过，详见[研究笔记](../../docs/zh-CN/research/07-memory-lifecycle.md)。
 
 现在 Agent 能在不同任务之间积累零散的事实和偏好。如果我们想让它下次排查故障时，连这次用过的调查方法也能用上呢？
 
@@ -202,7 +202,7 @@ delete_memory(id)
 
 ---
 
-[记忆存储](../../internal/memory/store.go) · [记忆工具](../../internal/tool/memory.go) · [上下文注入](../../internal/agent/memory.go) · [动手实验](../../workshops/07-memory-lifecycle.md) · [研究笔记](../../docs/research/07-memory-lifecycle.md) · [行为规格](../../docs/specs/007-memory-lifecycle.md) · [设计决策](../../docs/decisions/007-memory-lifecycle.md)
+[记忆存储](../../internal/memory/store.go) · [记忆工具](../../internal/tool/memory.go) · [上下文注入](../../internal/agent/memory.go) · [动手实验](../../workshops/zh-CN/07-memory-lifecycle.md) · [研究笔记](../../docs/zh-CN/research/07-memory-lifecycle.md) · [行为规格](../../docs/zh-CN/specs/007-memory-lifecycle.md) · [设计决策](../../docs/zh-CN/decisions/007-memory-lifecycle.md)
 
 ---
 

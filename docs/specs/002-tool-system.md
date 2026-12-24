@@ -1,5 +1,7 @@
 # Part 2 — Tool System
 
+[简体中文](../zh-CN/specs/002-tool-system.md)
+
 Status: Phase 2A–2E implemented; 32 exploratory live tasks recorded. Final combined-default smoke test passed (author-supplied trace), and target-toolchain CI passed on the code-identical PR revision recorded below. Version tag pending.
 
 ## Goal

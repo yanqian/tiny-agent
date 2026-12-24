@@ -1,5 +1,7 @@
 # Part 6A — Conversation sessions
 
+[简体中文](../zh-CN/specs/006-session-state-management.md)
+
 Status: Phase 6A live experiments 1–4 observed on 2026-12-17; see [research notes](../research/06-session-state-management.md). Author confirmed Phase 6B go fmt, go test and go vet on 2026-12-17 after pulling 6135ad9; see research notes. Phase 6C checkpoint implementation available; the 6D recovery experiments use its incomplete checkpoints. Phase 6D implemented; author confirmed local Go checks and both live recovery experiments on 2026-12-18. Phase 6E implemented; both live side-effect recovery experiments passed on 2026-12-18; the author confirmed final local Go formatting, tests, race tests, vet and the default live smoke test on 2026-12-19.
 
 - A CLI run without `-session` preserves the v0.5.0 behavior: no persistent history.

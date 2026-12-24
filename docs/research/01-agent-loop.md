@@ -1,5 +1,7 @@
 # Agent Loop — 讨论笔记
 
+[简体中文](../zh-CN/research/01-agent-loop.md)
+
 来源：[用户交接记录](../handoff.md)，整理日期：2026-12-01。状态：讨论整理，未完成外部源码验证，未作为已采纳决策。
 
 讨论模型是 LLM、Tools、Memory 与 Loop；`_step()` 表示一次迭代，`run()` 管理整个执行过程。这是概念模型和命名线索，不是已经确认的 Go API，也不意味着第一版要实现持久化 Memory。

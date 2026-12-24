@@ -1,5 +1,7 @@
 # 005 — Authorization at the runtime boundary
 
+[简体中文](../zh-CN/decisions/005-permission-security.md)
+
 Status: adopted and published in v0.5.0; release validation and author review completed.
 
 Problem: model proposals, observations and conversational instructions cannot be trusted as authorization.

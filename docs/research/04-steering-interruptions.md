@@ -1,5 +1,7 @@
 # Steering & Interruptions — 讨论笔记
 
+[简体中文](../zh-CN/research/04-steering-interruptions.md)
+
 来源：[用户交接记录](../handoff.md)，整理日期：2026-12-01。状态：讨论整理，未完成外部源码验证，未作为已采纳决策。
 
 讨论以消费时机区分 Steering Queue 与 Follow-up Queue：前者在当前任务 Safe Point 注入消息，后者在当前任务结束后消费。倾向通过 UI/API 明确指定投递语义，消息内容与路由分离。这是设计倾向，尚未采纳具体队列实现。

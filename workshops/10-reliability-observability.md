@@ -1,5 +1,7 @@
 # Workshop 10 — Reliability & Observability
 
+[简体中文](zh-CN/10-reliability-observability.md)
+
 Companion to [Part 10](../articles/10-reliability-observability.md). Inspect a recorded execution, test two persistence failures, and evaluate task quality. The main exercises require no API key or paid model call.
 
 ## 1. Setup

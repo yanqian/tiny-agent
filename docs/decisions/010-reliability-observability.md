@@ -1,5 +1,7 @@
 # 010 — Observe execution at the existing boundaries
 
+[简体中文](../zh-CN/decisions/010-reliability-observability.md)
+
 Status: 10A–10C decisions accepted; 10A live Trace and 10B local integration tests passed as reported by the author; 10C historical evaluation recorded. Article review completed; final author-local regression and PR/main CI passed. Released as v0.10.0.
 
 **Question:** How can we understand what actually happened in a run, including compacted model calls, failed tools and concurrent child runs?

@@ -1,6 +1,6 @@
 # 从零设计 Tiny Agent · 第 8 章：技能与学习
 
-[English](../08-skills-learning.md) · [中文目录](README.md) · [本章代码 v0.8.0](https://github.com/yanqian/tiny-agent/tree/v0.8.0)
+[English](../08-skills-learning.md) · [中文目录](README.md) · [配套资料](../../docs/zh-CN/README.md) · [本章代码 v0.8.0](https://github.com/yanqian/tiny-agent/tree/v0.8.0)
 
 [第 7 章](07-memory-lifecycle.md)里，我们让 Agent 记住了用户喜欢的报告格式。哪怕换个会话，不加载原来的对话，它也能按这个格式写报告。
 
@@ -94,7 +94,7 @@ load_skill("incident-investigation")
 
 到目前为止，每份技能都是人写的。Agent 刚做完一件事，能不能自己把其中可复用的做法整理出来，留给下次用？
 
-[最初的 8C 实验](../../docs/research/08-skills-learning.md#observed-8c-live-results-2026-12-22)从一个空的技能目录开始。我们请 Agent 读取 `checkout_errors`，把分析方法保存为 `metric-evidence-review`。方法里还要写明一条要求，一旦无法确定受影响的用户人数，报告里就要加上 `Evidence Check: UNIQUE_USERS_UNKNOWN` 这一行。
+[最初的 8C 实验](../../docs/zh-CN/research/08-skills-learning.md#8c-真实模型实验结果2026-12-22)从一个空的技能目录开始。我们请 Agent 读取 `checkout_errors`，把分析方法保存为 `metric-evidence-review`。方法里还要写明一条要求，一旦无法确定受影响的用户人数，报告里就要加上 `Evidence Check: UNIQUE_USERS_UNKNOWN` 这一行。
 
 ```text
 read_metric("checkout_errors")
@@ -173,7 +173,7 @@ U7, U2, U7, U2, U9, U7
 
 **这份技能帮上忙了吗？** 第一次，模型只看到了技能名称和描述，就算对了人数。第二次，我们明确要求加载正文，多用了一次模型调用，算出来的人数相同。这能确认第二次模型读到了这套方法。至于它有没有让答案变得更好，或者换一道只给请求总数的新题时表现如何，我们还不知道。
 
-提示词、生成的文件和几次失败的尝试都保留在[实验记录](../../docs/research/skill-generation-quality.md#learning-from-three-run-summaries)里。
+提示词、生成的文件和几次失败的尝试都保留在[实验记录](../../docs/zh-CN/research/skill-generation-quality.md#从三份运行摘要中学习)里。
 
 ## 6. 技能能给出做法，不能授予权限
 
@@ -191,7 +191,7 @@ U7, U2, U7, U2, U9, U7
 | 版本管理 | 文件纳入 Git 后，按提交记录追踪改动 |
 | 让改动生效 | 重启进程，重新读取目录 |
 
-工具的处理函数能校验模型提交的字段，却无法判断这套方法对下一个任务有没有帮助。即使删掉了技能文件，以前加载过的正文也可能还保存在会话历史或检查点里。其他限制见[研究笔记](../../docs/research/08-skills-learning.md)。
+工具的处理函数能校验模型提交的字段，却无法判断这套方法对下一个任务有没有帮助。即使删掉了技能文件，以前加载过的正文也可能还保存在会话历史或检查点里。其他限制见[研究笔记](../../docs/zh-CN/research/08-skills-learning.md)。
 
 ## 7. 现在的架构
 
@@ -199,13 +199,13 @@ U7, U2, U7, U2, U9, U7
 
 这一章只增加了一份只读的技能目录和两个工具。模型照常提出下一步要做什么，Agent 循环协调执行，工具运行时判断是否允许调用。临时加入请求的技能名称和描述，以及加载后返回的正文，都交给已有的上下文管理器处理。
 
-[动手实验](../../workshops/08-skills-learning.md)使用 v0.8.0 复现最初的练习。后来比较多次运行的实验，复用的还是这两个工具。Tiny Agent 目前不会自动收集或回顾过去的运行记录。
+[动手实验](../../workshops/zh-CN/08-skills-learning.md)使用 v0.8.0 复现最初的练习。后来比较多次运行的实验，复用的还是这两个工具。Tiny Agent 目前不会自动收集或回顾过去的运行记录。
 
 到现在为止，所有工作都由一个 Agent 循环完成。到了[第 9 章](09-subagents-delegation.md)，我们试试把一部分工作交给子 Agent。
 
 ---
 
-[技能目录](../../internal/skill/catalog.go) · [加载技能](../../internal/tool/skill.go) · [创建技能](../../internal/tool/save_skill.go) · [上下文注入](../../internal/agent/skill.go) · [动手实验](../../workshops/08-skills-learning.md) · [研究笔记](../../docs/research/08-skills-learning.md) · [行为规格](../../docs/specs/008-skills-learning.md) · [设计决策](../../docs/decisions/008-skills-learning.md)
+[技能目录](../../internal/skill/catalog.go) · [加载技能](../../internal/tool/skill.go) · [创建技能](../../internal/tool/save_skill.go) · [上下文注入](../../internal/agent/skill.go) · [动手实验](../../workshops/zh-CN/08-skills-learning.md) · [研究笔记](../../docs/zh-CN/research/08-skills-learning.md) · [行为规格](../../docs/zh-CN/specs/008-skills-learning.md) · [设计决策](../../docs/zh-CN/decisions/008-skills-learning.md)
 
 ---
 

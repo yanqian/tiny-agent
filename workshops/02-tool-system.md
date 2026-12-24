@@ -1,5 +1,7 @@
 # Workshop 02 — Build and Explore the Tool System
 
+[简体中文](zh-CN/02-tool-system.md)
+
 Companion to [Part 2](../articles/02-tool-system.md). The main exercise is one A/B comparison (two live tasks); deeper experiments are optional.
 
 ## 1. Setup and tests

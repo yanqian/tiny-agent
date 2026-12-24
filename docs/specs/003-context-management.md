@@ -1,5 +1,7 @@
 # Part 3 — Context Management
 
+[简体中文](../zh-CN/specs/003-context-management.md)
+
 Status: initial scope approved; Phase 3A live traces recorded; Phase 3B author-reported local tests and vet passed; Phase 3C CI passed and live comparison recorded; Phase 3D optional compaction implemented; PR CI and exploratory live validation recorded. Article and architecture reviewed by the author; default-configuration smoke test passed. Published as [v0.3.0](https://github.com/yanqian/tiny-agent/tree/v0.3.0).
 
 ## Contract

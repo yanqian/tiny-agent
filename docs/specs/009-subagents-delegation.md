@@ -1,5 +1,7 @@
 # 009 — Subagents and delegation
 
+[简体中文](../zh-CN/specs/009-subagents-delegation.md)
+
 Status: the initial synchronous implementation passed author-reported Go checks and partially passed its first live experiment (delegation and budget settlement succeeded; redundant unsuccessful lookup). The structured-evidence retest passed in the supplied live trace: exact observations returned and no redundant parent lookup. Updated local Go checks were subsequently confirmed by the author after the batch trial. See [observed results and follow-up](../research/09-subagents-delegation.md#observed-live-result-2026-12-22). Released as v0.9.0 on 2026-12-23; PR and main CI passed.
 
 - Opt-in `-delegate` registers `delegate_task(task)` in the parent's normal Runtime. It accepts exactly one nonblank string; the model cannot choose tools, permission or budget. The demo CLI policy permits it when enabled; restrictive policies are unchanged.

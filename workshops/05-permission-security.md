@@ -1,5 +1,7 @@
 # Workshop 05 — Permission & Security
 
+[简体中文](zh-CN/05-permission-security.md)
+
 Companion to [Part 5](../articles/05-permission-security.md). All incident updates are synthetic and in memory.
 
 ## 1. Setup

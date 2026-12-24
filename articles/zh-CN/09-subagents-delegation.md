@@ -1,6 +1,6 @@
 # 从零设计 Tiny Agent · 第 9 章：子 Agent 与任务委派
 
-[English](../09-subagents-delegation.md) · [中文目录](README.md) · [本章代码 v0.9.0](https://github.com/yanqian/tiny-agent/tree/v0.9.0)
+[English](../09-subagents-delegation.md) · [中文目录](README.md) · [配套资料](../../docs/zh-CN/README.md) · [本章代码 v0.9.0](https://github.com/yanqian/tiny-agent/tree/v0.9.0)
 
 [第 8 章](08-skills-learning.md)里，我们让 Agent 把做过的任务整理成技能，留给下次使用。真正干活的，还是同一个 Agent 循环。
 
@@ -165,7 +165,7 @@ childBudget := min(4, (remaining - 1) / numberOfChildren)
 
 共用的模型实现、只读工具处理函数和上下文用量估算器都要支持并发使用。CLI 对共享分词器的访问以及同一批次的跟踪回调做了串行化处理。
 
-[研究笔记](../../docs/research/09-subagents-delegation.md)保留了第一次失败的查询、修正后的复测和批量委派日志。脚本化测试覆盖并发重叠、状态隔离、预算耗尽、权限、取消、部分失败和拒绝重放。作者在本地跑过 Go 检查。这些测试能验证程序在给定输入下的行为，模型在其他任务上能否稳定做出恰当判断，还得另行评估。
+[研究笔记](../../docs/zh-CN/research/09-subagents-delegation.md)保留了第一次失败的查询、修正后的复测和批量委派日志。脚本化测试覆盖并发重叠、状态隔离、预算耗尽、权限、取消、部分失败和拒绝重放。作者在本地跑过 Go 检查。这些测试能验证程序在给定输入下的行为，模型在其他任务上能否稳定做出恰当判断，还得另行评估。
 
 ## 7. 现在的架构
 
@@ -177,7 +177,7 @@ childBudget := min(4, (remaining - 1) / numberOfChildren)
 
 ---
 
-[委派工具](../../internal/tool/delegate.go) · [子任务执行与结果汇总](../../internal/agent/delegate.go) · [批量委派测试](../../internal/agent/delegate_batch_test.go) · [动手实验](../../workshops/09-subagents-delegation.md) · [研究笔记](../../docs/research/09-subagents-delegation.md) · [行为规格](../../docs/specs/009-subagents-delegation.md) · [设计决策](../../docs/decisions/009-subagents-delegation.md)
+[委派工具](../../internal/tool/delegate.go) · [子任务执行与结果汇总](../../internal/agent/delegate.go) · [批量委派测试](../../internal/agent/delegate_batch_test.go) · [动手实验](../../workshops/zh-CN/09-subagents-delegation.md) · [研究笔记](../../docs/zh-CN/research/09-subagents-delegation.md) · [行为规格](../../docs/zh-CN/specs/009-subagents-delegation.md) · [设计决策](../../docs/zh-CN/decisions/009-subagents-delegation.md)
 
 ---
 

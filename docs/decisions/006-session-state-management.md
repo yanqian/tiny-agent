@@ -1,5 +1,7 @@
 # 006 — Persist completed conversation history first
 
+[简体中文](../zh-CN/decisions/006-session-state-management.md)
+
 Status: Phase 6A confirmed and live experiments observed; Phase 6B full-snapshot design confirmed and author regression passed; Phase 6C operation-level checkpoints implemented; Phase 6D execution recovery implemented, author-confirmed regression and both live experiments passed on 2026-12-18; Phase 6E implemented and both live side-effect recovery experiments passed on 2026-12-18, with author-confirmed final local Go checks and default-mode live smoke test passing on 2026-12-19.
 
 Question: How can a second invocation continue the previous conversation when Run's history currently dies with the process?

@@ -1,5 +1,7 @@
 # 008 — Skills & Learning: discovery and loading
 
+[简体中文](../zh-CN/specs/008-skills-learning.md)
+
 Status: 8A/8B implemented. Both planned live trials met their criteria on 2026-12-22; the author confirmed local go fmt, go test, go test -race and go vet passed. The implementation workspace lacked the compiler; subsequent PR and main CI passed for the v0.8.0 release. See [observed results](../research/08-skills-learning.md#observed-live-results-2026-12-22).
 
 ## Behavior

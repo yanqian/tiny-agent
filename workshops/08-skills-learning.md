@@ -1,5 +1,7 @@
 # Workshop 08 — Skills & Learning
 
+[简体中文](zh-CN/08-skills-learning.md)
+
 Companion to [Part 8](../articles/08-skills-learning.md). Learn a reusable method in one process and apply it to a different task in a fresh process. The two original discovery trials are optional. Use synthetic information only.
 
 ## 1. Setup
